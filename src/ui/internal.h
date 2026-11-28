@@ -27,6 +27,7 @@ struct atom_event {
 	int x, y;        /* device pixels, window coordinates */
 	uint32_t button; /* evdev BTN_* */
 	bool inside;
+	bool repeat;    /* a synthetic key repeat */
 	uint32_t key;    /* evdev KEY_* */
 	uint32_t cp;     /* the character the key types, or 0 */
 	unsigned mods;   /* ATOM_MOD_* */

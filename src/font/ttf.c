@@ -100,6 +100,11 @@ int atom_ttf_load(struct atom_ttf *f, const uint8_t *data, size_t len,
 		return -1;
 	}
 
+	if (find_table(f, "GPOS", &f->gpos, &f->gpos_len) != 0)
+		f->gpos_len = 0;
+	if (find_table(f, "kern", &f->kern, &f->kern_len) != 0)
+		f->kern_len = 0;
+
 	if (find_table(f, "head", &off, &tlen) != 0 || tlen < 54) {
 		snprintf(err, errlen, "no head table");
 		return -1;

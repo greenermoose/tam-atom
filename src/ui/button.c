@@ -74,7 +74,7 @@ static bool button_event(atom_widget *w, const struct atom_event *ev)
 	case ATOM_EV_PRESS:
 		return true;
 	case ATOM_EV_KEY:
-		if (ev->mods == 0 && (ev->key == ATOM_KEY_SPACE ||
+		if (!ev->repeat && ev->mods == 0 && (ev->key == ATOM_KEY_SPACE ||
 		    ev->key == ATOM_KEY_ENTER || ev->key == ATOM_KEY_KPENTER)) {
 			atom__emit(w, ATOM_CLICKED);
 			return true;

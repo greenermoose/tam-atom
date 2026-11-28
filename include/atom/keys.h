@@ -106,6 +106,10 @@ void atom_kbd_locks(struct atom_kbd *k, uint32_t locked);
 /* ATOM_MOD_* from the keys held now. */
 unsigned atom_kbd_mods(const struct atom_kbd *k);
 bool atom_key_is_modifier(uint32_t code);
+/* Canonical XKB name for a key in the current layout and modifier state.
+ * Returns 0 on success, -1 for an unmapped key or a short buffer. */
+int atom_kbd_keysym_name(const struct atom_kbd *k, uint32_t code,
+	char *out, size_t size);
 
 /* Compiled-in layout lookup. */
 const struct atom_layout *atom_layout_default(void);

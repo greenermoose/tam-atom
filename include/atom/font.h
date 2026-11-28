@@ -3,8 +3,7 @@
  * faces for missing characters, a cache of rendered glyph masks at four
  * sub-pixel positions, and text measuring, fitting, ellipsizing and line
  * breaking. No FreeType and no fontconfig: the outlines come from ttf.c
- * and raster.c (lifted from tam-last). Kerning (GPOS pair adjustment) is
- * P02. */
+ * and raster.c (lifted from tam-last). */
 #ifndef ATOM_FONT_H
 #define ATOM_FONT_H
 
@@ -38,6 +37,8 @@ struct atom_face {
 struct atom_glyph {
 	uint32_t cp;      /* with used: the key, with phase */
 	uint8_t phase;
+	uint8_t face_index; /* 0 for main, 1..n for fallbacks */
+	uint16_t gid;
 	bool used;
 	int16_t left, top; /* mask origin from the pen position and baseline */
 	uint16_t w, h;

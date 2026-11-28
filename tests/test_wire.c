@@ -267,6 +267,7 @@ static void test_multi_window_routing(void)
 	memset(&dpy, 0, sizeof(dpy));
 	atom_wire_init(&dpy.wire, sv[0]);
 	dpy.keyboard = atom_wire_new_id(&dpy.wire, ATOM_IF_KEYBOARD, &dpy);
+	dpy.seat = atom_wire_new_id(&dpy.wire, ATOM_IF_SEAT, &dpy);
 
 	struct atom_wl_window_events cbs;
 	memset(&cbs, 0, sizeof(cbs));
@@ -330,8 +331,22 @@ static void test_multi_window_routing(void)
 	CHECK(atom_wl_display_dispatch(&dpy) == 0);
 	CHECK(r1.closes == 0 && r2.closes == 1);
 
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 25);
+	atom_msg_u32(&m, 300);
+	CHECK(atom_wire_send(&srv, dpy.keyboard, ATOM_KEYBOARD_REPEAT_INFO, &m) == 0);
+	CHECK(atom_wire_flush(&srv) == 0);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(dpy.repeat_rate == 25 && dpy.repeat_delay == 300);
+
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 0); /* the seat lost its keyboard */
+	CHECK(atom_wire_send(&srv, dpy.seat, ATOM_SEAT_CAPABILITIES, &m) == 0);
+	CHECK(atom_wire_flush(&srv) == 0);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(dpy.kbd_focus == NULL && dpy.keyboard == 0 && r2.focus_out == 1);
+	CHECK(dpy.repeat_rate == 0 && dpy.repeat_delay == 0);
 	atom_wl_window_close(&w2);
-	CHECK(dpy.kbd_focus == NULL);
 	atom_wl_display_close(&dpy);
 	atom_wire_close(&srv);
 }

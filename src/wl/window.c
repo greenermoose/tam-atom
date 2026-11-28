@@ -580,7 +580,12 @@ static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 				if (dpy->seat_version >= 3)
 					atom_keyboard_release(w, dpy->keyboard);
 				dpy->keyboard = 0;
+				struct atom_wl_window *win = dpy->kbd_focus;
 				dpy->kbd_focus = NULL;
+				dpy->repeat_rate = 0;
+				dpy->repeat_delay = 0;
+				if (win != NULL && win->ev->focus_out != NULL)
+					win->ev->focus_out(win->ud);
 			}
 		}
 		break;

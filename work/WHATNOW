@@ -1,50 +1,36 @@
 WHATNOW
 
-What tam-atom is doing now and what comes next. Read this first;
-revise it at the end of every session (work/README-work).
+What tam-atom is doing now and what comes next. Read this first.
+Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W1
+Updated: 2026-11-28, with W2
 
 STATE
 
-  Version 0.1.0 on branch dev, public at github.com/greenermoose/
-  tam-atom (dev pushed 2026-11-28). Follows the
-  tam-idol 1.5.0 standard. Phase PH01 (plans/P01-foundation.md) is in
-  progress: 0.1.0 landed in W1 with the survey (ideas/), architecture
-  (arch/), ROADMAP and plans P01-P09, and the first toolkit: loop,
-  draw, font, theme, keys, wl and ui layers; window, box, label,
-  button and separator widgets; sandbox/atom-demo. make test and make
-  sanitize pass; the headless check maps the demo under tam-pane.
-  Nothing is installed (nothing uses tam-atom yet).
+  Version 0.2.0 on dev. The text and input foundations in P02 are in
+  place. W2 adds horizontal pair kerning, key repeat, keysym names,
+  scoped accelerators and arrow-key focus. Fred tried the foundation
+  demo on the desktop and said it works.
 
 NEXT
 
-  1. P01 0.1.1: Fred runs build/atom-demo under tam-pane at 1x and at a
-     fractional scale and reviews the look (arch/look.md); fix what he
-     finds. Idle is 0 CPU ticks and 0 wakeups under the headless
-     tam-pane (arch/rendering.md); confirm on the desktop.
-  2. P02 0.2.0 (plans/P02-tam-keys-widget-set.md): GPOS pair kerning,
-     key repeat, keysym names compatible with xkbcommon's, scoped
-     accelerators, arrow-key focus.
-  3. P02 0.2.1 to 0.2.4: scroller and list, entry, popups and panes,
-     tam-keys styles and shortcuts inhibit, ticking off the census in
-     P02.
+  1. P02 0.2.1: themed scroller, virtualized single-selection list and
+     table with spans. See plans/P02-tam-keys-widget-set.md.
+  2. P02 0.2.2 to 0.2.4: text entry and clipboard, popups and panes,
+     tam-keys styles and shortcut inhibition. Complete the P02 census.
+  3. P03 0.3.0: try the tam-keys port with make UI=atom. Switch the
+     default at 0.3.1 when the parity checks and Fred's trial pass.
 
 WAITING FOR FRED
 
-  - Try atom-demo on the desktop (P01 0.1.1).
-  - Review the draft plans P02-P09; open points are listed at the end
-    of each (label markup in P02, EFL fallback in P03, form schemas in
-    P05, SVG icons in P06, accessibility in P07, the bar host in P08,
-    where the wire layer lives in P09).
+  - P01 scale, look and idle review details beyond the desktop launch.
+  - Review the remaining draft plan decisions when their slices start.
 
 WATCH OUT
 
   - The Wayland, font and keymap code is a copy of tam-last 0.2.5's
-    (UPSTREAM.md). Check fixes in either copy against the other until
-    P09 removes the duplicate.
-  - Widget code reaches the theme and window through src/ui/internal.h
-    and src/ui/win.h; apps must only use include/atom/.
-  - Text has no kerning yet (Noto Sans needs GPOS): expected, not a bug.
-  - make test runs the headless check only when ../tam-pane/build has a
-    tam-pane binary; otherwise it says "skipped".
+    (UPSTREAM.md). Check fixes in either copy against the other.
+  - Apps use the public headers in include/atom.
+  - Key names follow the toolkit's compiled layouts. Check names and
+    physical-key matching against the active layouts during the port.
+  - The headless check requires a built tam-pane and a Wayland socket.

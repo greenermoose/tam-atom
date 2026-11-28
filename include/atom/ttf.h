@@ -11,6 +11,7 @@ struct atom_ttf {
 	const uint8_t *data;
 	size_t len;
 	uint32_t glyf, glyf_len, loca, loca_len, hmtx, hmtx_len;
+	uint32_t gpos, gpos_len, kern, kern_len;
 	uint32_t cmap;     /* offset of the chosen cmap subtable */
 	uint16_t cmap_fmt; /* 4 or 12 */
 	int loca_long;
@@ -37,6 +38,8 @@ int atom_ttf_load(struct atom_ttf *f, const uint8_t *data, size_t len,
 uint32_t atom_ttf_glyph(const struct atom_ttf *f, uint32_t cp);
 /* Advance width in font units. */
 int atom_ttf_advance(const struct atom_ttf *f, uint32_t glyph);
+/* Horizontal pair adjustment in font units. */
+int atom_ttf_kern(const struct atom_ttf *f, uint32_t left, uint32_t right);
 /* Fill o with the glyph's outline, composites resolved. Returns 0, or -1
  * on malformed data or a limit. An empty glyph (space) gives 0 points. */
 int atom_ttf_outline(const struct atom_ttf *f, uint32_t glyph,

@@ -3,9 +3,9 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.1.0 (`dev`)
-- **Progress:** PH01 Foundation in progress (0.1.0 landed); next is the
-  tam-keys widget set (PH02), then tam-keys moves onto tam-atom (PH03).
+- **Current version:** 0.2.0 (`dev`)
+- **Progress:** PH02 tam-keys widget set in progress (0.2.0). PH03 ports tam-keys.
+  PH01 desktop review details remain open.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
   1.0 freezes the API.
@@ -15,7 +15,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | Phase | Versions | Goal | Plan | Status |
 |---|---|---|---|---|
 | PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | In progress |
-| PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Planned |
+| PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | In progress |
 | PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | Planned |
 | PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | Planned |
 | PH05 | 0.5.x | Controls and forms: switches, sliders, chips, meters, calendar | [P05-controls-and-forms.md](plans/P05-controls-and-forms.md) | Planned |
@@ -54,7 +54,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.2.0 | GPOS kerning, key repeat, keysym names, accelerators, focus by arrow keys | Planned |
+| 0.2.0 | GPOS kerning, key repeat, keysym names, accelerators, focus by arrow keys | Done (2026-11-28) |
 | 0.2.1 | Scroller with themed scrollbars, virtualized list, table | Planned |
 | 0.2.2 | Single-line and multi-line entry, selection, clipboard, text-input-v3 | Planned |
 | 0.2.3 | Panes, dropdown (xdg_popup), tooltip, confirmation dialog | Planned |

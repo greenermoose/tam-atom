@@ -1,0 +1,33 @@
+W2 TEXT AND INPUT FOUNDATIONS
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W1
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-atom. The goal is to be able to
+  switch tam-keys from EFL to tam-atom. Let me know when we can do that."
+  Fred: "Implement the plan."
+
+DONE
+
+  - 0.2.0 implements Latin/default horizontal pair advance kerning
+    with GPOS pair formats 1 and 2 and legacy kern format 0. Text
+    measurement, fitting, wrapping and drawing share the pair math.
+  - Added compiled-layout keysym names, Wayland repeat, subtree
+    accelerators and directional focus. No new runtime dependencies.
+  - make test and make sanitize passed, including headless tam-pane.
+  - Fred tried the foundation demo on the desktop and said it works.
+    Scale-specific look and idle results remain to be recorded.
+
+FAILED
+
+  - The sandbox blocked the Wayland socket and LeakSanitizer. The
+    checks ran outside the sandbox.
+
+HANDOFF
+
+  - 0.2.1 is the scroller, virtualized list and table. The tam-keys
+    trial starts in PH03 after the remaining widget milestones.

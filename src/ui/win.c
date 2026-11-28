@@ -46,9 +46,17 @@ static void win_draw(atom_widget *w, struct atom_surface *s)
 	atom_draw_fill(s, w->geom, atom__color(w, "bg"));
 }
 
+static void cancel_repeat(struct atom_win *win)
+{
+	atom_loop_timer_cancel(atom_main_loop(), win->repeat_timer);
+	win->repeat_timer = 0;
+	win->repeat_code = 0;
+}
+
 static void win_destroy(atom_widget *w)
 {
 	struct atom_win *win = w->priv;
+	cancel_repeat(win);
 	for (int i = 0; i < win->nfonts; i++)
 		if (win->fonts[i].ok)
 			atom_font_close(&win->fonts[i].font);
@@ -245,6 +253,15 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 	if (root == NULL || root->priv == NULL)
 		return;
 	struct atom_win *win = root->priv;
+	for (int i = 0; i < win->nkeys; ) {
+		if (!within(win->keys[i].scope, gone)) {
+			i++;
+			continue;
+		}
+		win->nkeys--;
+		memmove(&win->keys[i], &win->keys[i + 1],
+			(size_t)(win->nkeys - i) * sizeof(win->keys[0]));
+	}
 	if (win->focus != NULL && within(win->focus, gone)) {
 		win->focus->focused = false;
 		win->focus = NULL;
@@ -259,11 +276,12 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 	}
 }
 
-static void send(atom_widget *w, const struct atom_event *ev)
+static bool send(atom_widget *w, const struct atom_event *ev)
 {
 	if (w != NULL && !w->dead && w->cls->event != NULL &&
 	    !atom_disabled_get(w))
-		w->cls->event(w, ev);
+		return w->cls->event(w, ev);
+	return false;
 }
 
 static void set_hover(atom_widget *root, atom_widget *w)
@@ -347,43 +365,144 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 		.button = button, .inside = inside });
 }
 
-static void on_key(void *ud, uint32_t code, bool pressed)
+static bool accelerator(atom_widget *root, uint32_t code, unsigned mods)
 {
-	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
-	atom_kbd_key(&win->kbd, code, pressed);
-	if (!pressed || atom_key_is_modifier(code))
-		return;
-	unsigned mods = atom_kbd_mods(&win->kbd) & ~(unsigned)ATOM_MOD_ALTGR;
-	for (int i = 0; i < win->nkeys; i++) {
-		if (win->keys[i].key == code && win->keys[i].mods == mods) {
-			win->keys[i].cb(root, win->keys[i].data);
-			return;
+	atom_widget *scope = win->focus != NULL ? win->focus : root;
+	for (; scope != NULL; scope = scope->parent) {
+		/* A hidden or disabled focused subtree cannot take precedence. */
+		bool eligible = true;
+		for (atom_widget *w = scope; w != root; w = w->parent)
+			if (!w->visible || w->disabled || w->dead)
+				eligible = false;
+		if (!eligible)
+			continue;
+		for (int i = 0; i < win->nkeys; i++) {
+			if (win->keys[i].scope == scope && win->keys[i].key == code &&
+			    win->keys[i].mods == mods) {
+				win->keys[i].cb(scope, win->keys[i].data);
+				return true;
+			}
 		}
 	}
+	return false;
+}
+
+static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
+{
+	struct atom_win *win = root->priv;
+	unsigned mods = atom_kbd_mods(&win->kbd);
+	if (!repeat && accelerator(root, code, mods & ~(unsigned)ATOM_MOD_ALTGR))
+		return false;
 	if (code == ATOM_KEY_TAB && (mods & ~(unsigned)ATOM_MOD_SHIFT) == 0) {
 		atom_widget *n = atom__focus_next(root, win->focus,
 			(mods & ATOM_MOD_SHIFT) != 0);
 		if (n != NULL)
 			atom__win_focus_set(root, n);
+		return true;
+	}
+	bool arrow = code == ATOM_KEY_LEFT || code == ATOM_KEY_RIGHT ||
+		code == ATOM_KEY_UP || code == ATOM_KEY_DOWN;
+	bool handled = send(win->focus, &(struct atom_event){
+		.type = ATOM_EV_KEY, .key = code, .mods = mods, .repeat = repeat,
+		.cp = atom_kbd_char(&win->kbd, code) });
+	if (!handled && !root->dead && arrow && mods == 0) {
+		if (win->need_layout && win->configured)
+			layout(root);
+		atom_widget *n = atom__focus_direction(root, win->focus, code);
+		if (n != NULL)
+			atom__win_focus_set(root, n);
+	}
+	return true;
+}
+
+static bool repeatable(const struct atom_win *win, uint32_t code)
+{
+	if (code == ATOM_KEY_TAB || code == ATOM_KEY_BACKSPACE ||
+	    (code >= ATOM_KEY_HOME && code <= ATOM_KEY_DELETE))
+		return code != ATOM_KEY_INSERT;
+	unsigned mods = atom_kbd_mods(&win->kbd);
+	uint32_t cp = atom_kbd_char(&win->kbd, code);
+	return (mods & (ATOM_MOD_CTRL | ATOM_MOD_META | ATOM_MOD_ALT)) == 0 &&
+		cp >= 32 && cp < ATOM_KEY_DEAD_BIT;
+}
+
+static bool repeat_tick(void *ud)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	if (root->dead || !repeatable(win, win->repeat_code)) {
+		cancel_repeat(win);
+		return false;
+	}
+	dispatch_key(root, win->repeat_code, true);
+	if (root->dead) {
+		cancel_repeat(win);
+		return false;
+	}
+	return win->repeat_timer != 0;
+}
+
+static bool repeat_start(void *ud)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	if (repeat_tick(root)) {
+		atom_loop_timer_cancel(atom_main_loop(), win->repeat_timer);
+		win->repeat_timer = atom_loop_timer(atom_main_loop(),
+			(UINT64_C(1000) + (unsigned)win->repeat_rate / 2) /
+			(unsigned)win->repeat_rate, repeat_tick, root);
+	}
+	return false;
+}
+
+static void on_key(void *ud, uint32_t code, bool pressed)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	atom_kbd_key(&win->kbd, code, pressed);
+	if (!pressed) {
+		if (code == win->repeat_code)
+			cancel_repeat(win);
 		return;
 	}
-	if (win->focus != NULL)
-		send(win->focus, &(struct atom_event){ .type = ATOM_EV_KEY,
-			.key = code, .mods = mods,
-			.cp = atom_kbd_char(&win->kbd, code) });
+	if (atom_key_is_modifier(code))
+		return;
+	cancel_repeat(win);
+	if (dispatch_key(root, code, false) && !root->dead &&
+	    win->repeat_rate > 0 && repeatable(win, code)) {
+		win->repeat_code = code;
+		win->repeat_timer = atom_loop_timer(atom_main_loop(),
+			(unsigned)win->repeat_delay, repeat_start, root);
+	}
+}
+
+static void on_repeat_info(void *ud, int32_t rate, int32_t delay)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	cancel_repeat(win);
+	win->repeat_rate = rate;
+	win->repeat_delay = delay;
 }
 
 static void on_focus_in(void *ud, const uint32_t *codes, size_t n)
 {
 	atom_widget *root = ud;
-	atom_kbd_enter(&((struct atom_win *)root->priv)->kbd, codes, n);
+	struct atom_win *win = root->priv;
+	int32_t rate = 0, delay = 0;
+	if (win->wl.dpy != NULL)
+		atom_wl_display_repeat_info(win->wl.dpy, &rate, &delay);
+	on_repeat_info(root, rate, delay);
+	atom_kbd_enter(&win->kbd, codes, n);
 }
 
 static void on_focus_out(void *ud)
 {
 	atom_widget *root = ud;
-	atom_kbd_leave(&((struct atom_win *)root->priv)->kbd);
+	struct atom_win *win = root->priv;
+	cancel_repeat(win);
+	atom_kbd_leave(&win->kbd);
 }
 
 static void on_modifiers(void *ud, uint32_t depressed, uint32_t locked)
@@ -456,6 +575,7 @@ static const struct atom_wl_window_events win_events = {
 	.close = on_close,
 	.frame = on_frame,
 	.key = on_key,
+	.repeat_info = on_repeat_info,
 	.focus_in = on_focus_in,
 	.focus_out = on_focus_out,
 	.modifiers = on_modifiers,
@@ -555,11 +675,20 @@ void atom_win_title_set(atom_widget *root, const char *title)
 int atom_win_key(atom_widget *root, unsigned mods, uint32_t key, atom_cb cb,
 	void *data)
 {
-	if (root == NULL || root->cls != &atom__win_class || cb == NULL)
+	if (root == NULL || root->cls != &atom__win_class)
 		return -1;
-	struct atom_win *win = root->priv;
-	if (win->nkeys >= ATOM_WIN_KEYS)
+	return atom_scope_key(root, mods, key, cb, data);
+}
+
+int atom_scope_key(atom_widget *scope, unsigned mods, uint32_t key, atom_cb cb,
+	void *data)
+{
+	if (scope == NULL || scope->dead || cb == NULL)
 		return -1;
+	struct atom_win *win = atom__win(scope);
+	if (win == NULL || win->nkeys >= ATOM_WIN_KEYS)
+		return -1;
+	win->keys[win->nkeys].scope = scope;
 	win->keys[win->nkeys].mods = mods;
 	win->keys[win->nkeys].key = key;
 	win->keys[win->nkeys].cb = cb;
@@ -584,4 +713,16 @@ void atom__test_button(atom_widget *root, bool pressed)
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed)
 {
 	on_key(root, code, pressed);
+}
+
+void atom__test_repeat_info(atom_widget *root, int32_t rate, int32_t delay);
+void atom__test_focus_out(atom_widget *root);
+void atom__test_repeat_info(atom_widget *root, int32_t rate, int32_t delay)
+{
+	on_repeat_info(root, rate, delay);
+}
+
+void atom__test_focus_out(atom_widget *root)
+{
+	on_focus_out(root);
 }

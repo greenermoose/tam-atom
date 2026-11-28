@@ -29,6 +29,9 @@ struct atom_win {
 	char *title;
 	atom_widget *focus, *hover, *grab;
 	struct atom_kbd kbd;
+	int32_t repeat_rate, repeat_delay;
+	int repeat_timer;
+	uint32_t repeat_code;
 	struct {
 		enum atom_font_role role;
 		int px; /* device pixels */
@@ -37,6 +40,7 @@ struct atom_win {
 	} fonts[ATOM_WIN_FONTS];
 	int nfonts;
 	struct {
+		atom_widget *scope;
 		unsigned mods;
 		uint32_t key;
 		atom_cb cb;
@@ -60,5 +64,8 @@ atom_widget *atom__hit(atom_widget *w, int x, int y);
 /* The next (or previous) focusable widget after from, wrapping. */
 atom_widget *atom__focus_next(atom_widget *root, atom_widget *from,
 	bool backward);
+
+atom_widget *atom__focus_direction(atom_widget *root, atom_widget *from,
+	uint32_t code);
 
 #endif

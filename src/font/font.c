@@ -247,6 +247,8 @@ static void render(struct atom_font *f, struct atom_glyph *g)
 {
 	uint32_t gid;
 	struct atom_face *fc = face_for(f, g->cp, &gid);
+	g->gid = (uint16_t)gid;
+	g->face_index = fc == &f->face ? 0 : (uint8_t)(fc - f->fallback + 1);
 	g->adv64 = (int32_t)lroundf((float)atom_ttf_advance(&fc->ttf, gid) *
 		fc->sx * 64.0f);
 	if (g->cp == ' ' || g->cp == '\t' || g->cp == '\n')

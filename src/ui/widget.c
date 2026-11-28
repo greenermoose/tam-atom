@@ -519,3 +519,37 @@ atom_widget *atom__focus_next(atom_widget *root, atom_widget *from,
 	}
 	return NULL;
 }
+
+atom_widget *atom__focus_direction(atom_widget *root, atom_widget *from,
+	uint32_t code)
+{
+	if (from == NULL)
+		return atom__focus_next(root, NULL, false);
+	bool horizontal = code == ATOM_KEY_LEFT || code == ATOM_KEY_RIGHT;
+	bool forward = code == ATOM_KEY_RIGHT || code == ATOM_KEY_DOWN;
+	const struct atom_rect a = from->geom;
+	atom_widget *best = NULL;
+	int64_t best_score = INT64_MAX;
+	for (atom_widget *w = walk_next(root); w != NULL; w = walk_next(w)) {
+		if (w == from || !can_focus(w) || w->geom.w <= 0 || w->geom.h <= 0)
+			continue;
+		const struct atom_rect b = w->geom;
+		/* Double the centers to preserve half-pixel distinctions. */
+		int64_t dx = 2 * ((int64_t)b.x - a.x) + b.w - a.w;
+		int64_t dy = 2 * ((int64_t)b.y - a.y) + b.h - a.h;
+		int64_t along = horizontal ? dx : dy;
+		int64_t across = horizontal ? dy : dx;
+		if (!forward)
+			along = -along;
+		if (along <= 0)
+			continue;
+		if (across < 0)
+			across = -across;
+		int64_t score = along + 2 * across;
+		if (score < best_score) {
+			best_score = score;
+			best = w;
+		}
+	}
+	return best;
+}

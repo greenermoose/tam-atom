@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Keyboard state and layouts (lifted from tam-last): the characters keys
  * type with Shift, Caps Lock and AltGr, other layouts, and compose. */
+#include <string.h>
+
 #include "check.h"
 #include "atom/keys.h"
 
@@ -46,6 +48,31 @@ int main(void)
 		CHECK(atom_kbd_char(&k, ATOM_KEY_Z) == 'y');
 	}
 	CHECK(atom_layout_find("no-such-layout") == NULL);
+
+	atom_kbd_init(&k);
+	char name[32];
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_A, name, sizeof(name)) == 0 &&
+		strcmp(name, "a") == 0);
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_PAGEUP, name, sizeof(name)) == 0 &&
+		strcmp(name, "Prior") == 0);
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_KP7, name, sizeof(name)) == 0 &&
+		strcmp(name, "KP_Home") == 0);
+	atom_kbd_modifiers(&k, 0, ATOM_XKB_MOD2);
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_KP7, name, sizeof(name)) == 0 &&
+		strcmp(name, "KP_7") == 0);
+	atom_kbd_modifiers(&k, ATOM_XKB_SHIFT, 0);
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_1, name, sizeof(name)) == 0 &&
+		strcmp(name, "exclam") == 0);
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_TAB, name, sizeof(name)) == 0 &&
+		strcmp(name, "ISO_Left_Tab") == 0);
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_F24, name, sizeof(name)) == 0 &&
+		strcmp(name, "F24") == 0);
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_VOLUMEUP, name, sizeof(name)) == 0 &&
+		strcmp(name, "XF86AudioRaiseVolume") == 0);
+	CHECK(atom_kbd_keysym_name(&k, UINT32_MAX, name, sizeof(name)) == -1 &&
+		name[0] == '\0');
+	CHECK(atom_kbd_keysym_name(&k, ATOM_KEY_VOLUMEUP, name, 4) == -1 &&
+		name[0] == '\0');
 
 	/* Compose: a dead key then a letter. */
 	struct atom_compose c;

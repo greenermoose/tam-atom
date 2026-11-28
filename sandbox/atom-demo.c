@@ -65,8 +65,8 @@ static void build(atom_widget *win, struct demo *d)
 
 	atom_widget *about = atom_label_add(col,
 		"Small, fast and plain: C17 with only the C library and libtam "
-		"underneath. Tab moves between the buttons, Space or Enter "
-		"presses one, and Escape closes the window.");
+		"underneath. Tab and the arrows move between buttons. Space or Enter "
+		"presses one, Ctrl+R resets the count, and Escape closes the window.");
 	atom_label_wrap_set(about, true);
 	atom_expand(about, 1, 1);
 
@@ -79,6 +79,7 @@ static void build(atom_widget *win, struct demo *d)
 	atom_on(press, ATOM_CLICKED, on_count, d);
 	atom_widget *reset = atom_button_add(row, "Reset");
 	atom_on(reset, ATOM_CLICKED, on_reset, d);
+	atom_scope_key(row, ATOM_MOD_CTRL, ATOM_KEY_R, on_reset, d);
 	atom_widget *gap = atom_box_add(row, ATOM_HORIZONTAL);
 	atom_expand(gap, 1, 0);
 	atom_widget *close = atom_button_add(row, "Close");

@@ -20,8 +20,65 @@ static long mask_sum(const uint8_t *m, int w, int h)
 	return s;
 }
 
+/* One Latin kern feature and one pair-positioning lookup. */
+#define GPOS_PREFIX \
+	0,1, 0,0, 0,10, 0,30, 0,44, \
+	0,1, 'l','a','t','n',0,8, 0,4,0,0, 0,0, 255,255, 0,1, 0,0, \
+	0,1, 'k','e','r','n',0,8, 0,0,0,1,0,0, \
+	0,1,0,4, 0,2,0,0,0,1,0,8
+
+static void test_kerning(void)
+{
+	static const uint8_t pair[] = {
+		GPOS_PREFIX,
+		0,1,0,12,0,4,0,0,0,1,0,18, /* PairPos format 1 */
+		0,1,0,1,0,1,             /* coverage glyph 1 */
+		0,1,0,2,255,136          /* glyph 2, -120 */
+	};
+	static const uint8_t classes[] = {
+		GPOS_PREFIX,
+		0,2,0,24,0,4,0,0,0,30,0,38,0,2,0,2,
+		0,0,0,0,0,0,255,156,     /* 2x2 matrix, last entry -100 */
+		0,1,0,1,0,1,             /* coverage glyph 1 */
+		0,1,0,1,0,1,0,1,         /* glyph 1 -> class 1 */
+		0,1,0,2,0,1,0,1          /* glyph 2 -> class 1 */
+	};
+	static const uint8_t legacy[] = {
+		0,0,0,1, 0,0,0,20,0,1, 0,1,0,6,0,0,0,0, 0,1,0,2,255,176
+	};
+	struct atom_ttf f = {.data = pair, .gpos_len = sizeof(pair), .num_glyphs = 4};
+	CHECK(atom_ttf_kern(&f, 1, 2) == -120);
+	CHECK(atom_ttf_kern(&f, 2, 1) == 0);
+	f.data = classes;
+	f.gpos_len = sizeof(classes);
+	CHECK(atom_ttf_kern(&f, 1, 2) == -100);
+	CHECK(atom_ttf_kern(&f, 1, 3) == 0);
+	f.data = legacy;
+	f.gpos_len = 0;
+	f.kern_len = sizeof(legacy);
+	CHECK(atom_ttf_kern(&f, 1, 2) == -80);
+
+	uint8_t damaged[sizeof(classes)];
+	f.data = damaged;
+	f.kern_len = 0;
+	memcpy(damaged, classes, sizeof(classes));
+	for (size_t cut = 0; cut < sizeof(classes); cut++) {
+		f.gpos_len = cut;
+		(void)atom_ttf_kern(&f, 1, 2);
+	}
+	f.gpos_len = sizeof(classes);
+	srand(29);
+	for (unsigned i = 0; i < 3000; i++) {
+		memcpy(damaged, classes, sizeof(classes));
+		for (unsigned j = 0; j < 4; j++)
+			damaged[(size_t)rand() % sizeof(classes)] = (uint8_t)rand();
+		(void)atom_ttf_kern(&f, 1, 2);
+	}
+}
+
 int main(void)
 {
+	test_kerning();
 	struct fx fx;
 	size_t len = fx_build(&fx);
 	struct atom_ttf f;

@@ -82,11 +82,21 @@ quit-on-last-window policy).
 
 - **Tab** and **Shift+Tab** move focus through focusable widgets in the
   order they were made. A click does not take focus.
-- A focused button presses with **Space** or **Enter**.
+- Arrow keys move focus in the direction pressed when the focused widget
+  leaves them unused. Tab and navigation repeat at the compositor's rate.
+- A focused button presses once with **Space** or **Enter**.
 - **Window keys** run before the focused widget sees the key, wherever
   focus is: `atom_win_key(win, ATOM_MOD_CTRL, ATOM_KEY_Q, on_quit, app)`.
   Keys are evdev codes (`ATOM_KEY_*` from `atom/evdev.h`) with exact
   modifiers (`ATOM_MOD_*`).
+- `atom_scope_key(widget, mods, key, cb, data)` binds a key while focus
+  is in that widget's subtree. The nearest scope handles the key first,
+  then the window can provide a fallback. Scope deletion removes the
+  binding. Use this to handle Escape inside a panel before a window-wide
+  dismiss action.
+- `atom_kbd_keysym_name()` formats a key from compiled-layout keyboard
+  state, including the names sent by the tam-pane shortcut catalog.
+  A caller can use the physical code when no name is mapped.
 - `keys/keybindings.md` lists the bindings tam-atom gives every app.
 
 ## Styles

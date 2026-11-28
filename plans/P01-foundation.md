@@ -1,7 +1,7 @@
 # P01: Foundation (0.1.x)
 
 **Status:** in progress (`0.1.0` landed on `dev` 2026-11-28; 0.1.1 waits
-for Fred to try the demo)
+on the scale and idle checks)
 
 ## Goal
 
@@ -53,8 +53,9 @@ Fred decided on 2026-11-28 (W1):
   - Tests: loop, draw, ttf, text, theme, keys, wire, ui; deps check
     (libc and libm only); headless check under tam-pane.
 - **0.1.1** (planned)
-  - Fred runs `build/atom-demo` on tam-pane at 1x and at a fractional
-    scale and reviews the look; fixes from that review.
+  - Fred tried `build/atom-demo` on the desktop on 2026-11-28 and
+    reported that it works. The checks at 1x and fractional scale and
+    the look review still need recorded results.
   - Confirm on the desktop what the headless run showed (0 CPU ticks
     and 0 wakeups in 4 idle seconds, `arch/rendering.md`).
 

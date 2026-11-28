@@ -46,7 +46,7 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
 |---|---|
 | libwayland-client, wayland-scanner | `src/wl/` (lifted from tam-last) |
 | FreeType, fontconfig | `src/font/` and a short font list |
-| HarfBuzz, FriBidi | simple left-to-right text; kerning in P02; complex scripts are an open point (P07) |
+| HarfBuzz, FriBidi | simple left-to-right text; horizontal pair kerning; complex scripts are an open point (P07) |
 | xkbcommon | `src/keys/` and compiled-in layouts |
 | cairo, pixman, GL/EGL | `src/draw/` (software) |
 | glib, GObject, Eo | plain C structs and callbacks |

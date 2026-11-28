@@ -6,11 +6,15 @@
 
 #include "check.h"
 #include "atom/atom.h"
+#include "win.h"
 
 /* Test hooks in src/ui/win.c. */
 void atom__test_pointer(atom_widget *root, double x, double y);
 void atom__test_button(atom_widget *root, bool pressed);
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
+
+void atom__test_repeat_info(atom_widget *root, int32_t rate, int32_t delay);
+void atom__test_focus_out(atom_widget *root);
 
 static int clicks, closes, destroys, escapes;
 
@@ -51,6 +55,89 @@ static void self_delete(atom_widget *w, void *data)
 static void settle(void)
 {
 	atom_loop_iterate(atom_main_loop(), 0);
+}
+
+static void count_key(atom_widget *scope, void *data)
+{
+	(void)scope;
+	(*(int *)data)++;
+}
+
+static void test_navigation(void)
+{
+	atom_widget *win = atom_win_offscreen(320, 150, 150);
+	atom_widget *row = atom_box_add(win, ATOM_HORIZONTAL);
+	atom_widget *inner = atom_box_add(row, ATOM_HORIZONTAL);
+	atom_widget *a = atom_button_add(inner, "A");
+	atom_widget *b = atom_button_add(row, "B");
+	atom_widget *c = atom_button_add(row, "C");
+	atom_win_render(win);
+	int window_hits = 0, row_hits = 0, inner_hits = 0;
+	CHECK(atom_win_key(win, 0, ATOM_KEY_ESC, count_key, &window_hits) == 0);
+	CHECK(atom_scope_key(row, 0, ATOM_KEY_ESC, count_key, &row_hits) == 0);
+	CHECK(atom_scope_key(inner, 0, ATOM_KEY_ESC, count_key, &inner_hits) == 0);
+	atom_focus(a);
+	atom__test_key(win, ATOM_KEY_ESC, true);
+	CHECK(inner_hits == 1 && row_hits == 0 && window_hits == 0);
+	atom_disabled_set(b, true);
+	atom__test_key(win, ATOM_KEY_RIGHT, true);
+	CHECK(atom_focused(c));
+	atom__test_key(win, ATOM_KEY_RIGHT, true);
+	CHECK(atom_focused(c));
+	atom__test_key(win, ATOM_KEY_ESC, true);
+	CHECK(row_hits == 1 && window_hits == 0);
+	atom_visible_set(inner, false);
+	atom__test_key(win, ATOM_KEY_LEFT, true);
+	CHECK(atom_focused(c));
+	atom_del(row);
+	settle();
+	atom__test_key(win, ATOM_KEY_ESC, true);
+	CHECK(window_hits == 1 && row_hits == 1 && inner_hits == 1);
+	atom_del(win);
+	settle();
+}
+
+static void test_repeat(void)
+{
+	atom_widget *win = atom_win_offscreen(320, 150, 120);
+	atom_widget *a = atom_button_add(win, "A");
+	atom_widget *b = atom_button_add(win, "B");
+	struct atom_win *state = atom__win(win);
+	atom_focus(a);
+	atom__test_repeat_info(win, 25, 0);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	CHECK(atom_focused(b) && state->repeat_timer != 0);
+	settle();
+	CHECK(atom_focused(a) && state->repeat_timer != 0);
+	atom__test_key(win, ATOM_KEY_TAB, false);
+	CHECK(state->repeat_timer == 0);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	atom__test_focus_out(win);
+	CHECK(state->repeat_timer == 0);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	atom__test_repeat_info(win, 0, 0);
+	CHECK(state->repeat_timer == 0);
+	int hits = 0;
+	atom_on(a, ATOM_CLICKED, count_key, &hits);
+	atom_focus(a);
+	atom__test_repeat_info(win, 25, 0);
+	atom__test_key(win, ATOM_KEY_SPACE, true);
+	settle();
+	CHECK(hits == 1);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	CHECK(state->repeat_timer > 0);
+	atom_del(win); /* a repeat timer is still armed */
+	settle();
+
+	win = atom_win_offscreen(320, 150, 120);
+	a = atom_button_add(win, "A");
+	atom_focus(a);
+	CHECK(atom_scope_key(a, 0, ATOM_KEY_ESC, self_delete, NULL) == 0);
+	atom__test_key(win, ATOM_KEY_ESC, true);
+	settle();
+	CHECK(atom__win(win)->nkeys == 0);
+	atom_del(win);
+	settle();
 }
 
 static struct atom_rect centre_of(atom_widget *w, double *x, double *y)
@@ -214,6 +301,8 @@ int main(void)
 	CHECK(atom_button_add(lab, "no") == NULL);
 	CHECK(atom_label_add(NULL, "no") == NULL);
 
+	test_navigation();
+	test_repeat();
 	CHECK(strcmp(atom_version(), ATOM_VERSION_STRING) == 0);
 	atom_shutdown();
 	CHECK_DONE("test_ui");

@@ -7,21 +7,23 @@ add their own with `atom_win_key()` and document them in their own
 `keys/keybindings.md`. tam-atom never binds `Meta`, which belongs to
 tam-pane, or `Meta+Alt`, which is for text macros.
 
-## Every window (0.1.0)
+## Every window
 
 - `Tab` moves focus to the next focusable widget, in the order the
   widgets were made, wrapping at the end.
 - `Shift+Tab` moves focus to the previous one.
+- Arrow keys move focus geometrically if the focused widget leaves the key
+  unused. Holding a navigation key repeats at the compositor’s rate.
 - `Space` or `Enter` (and keypad `Enter`) presses a focused button.
 
 ## The demo (`sandbox/atom-demo.c`)
 
 - `Escape` closes the demo window (dismiss).
+- `Ctrl+R` resets the count when a demo button has focus.
 - `Ctrl+Q` quits (`quit`, as in every Tamlinux program).
 
 ## Planned
 
-- Arrow keys move focus in the direction pressed (P02).
 - Entries follow the standard's editing keys: `Ctrl+Z/X/C/V`,
   `Ctrl+Left/Right` by word, `Shift`+navigation to select, with the
   `Alt` fallbacks the standard lists (P02).

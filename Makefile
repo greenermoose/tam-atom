@@ -51,7 +51,7 @@ COMPOSE_SRC = layouts/compose
 # takes only the objects a program uses.
 SRCS = src/loop/loop.c \
 	src/draw/draw.c \
-	src/font/ttf.c src/font/raster.c src/font/font.c src/font/text.c \
+	src/font/ttf.c src/font/kern.c src/font/raster.c src/font/font.c src/font/text.c \
 	src/theme/theme.c src/theme/tamarack.c \
 	src/keys/keymap.c src/keys/compose.c \
 	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \

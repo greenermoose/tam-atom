@@ -1,6 +1,6 @@
 # P02: tam-keys widget set (0.2.x)
 
-**Status:** not started (draft for Fred's review)
+**Status:** in progress (0.2.0 implemented, 0.2.1 next)
 
 ## Goal
 
@@ -32,7 +32,7 @@ feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
 
 ## Versions
 
-- **0.2.0** Text and input foundations
+- **0.2.0** Text and input foundations (done 2026-11-28)
   - GPOS pair kerning (formats 1 and 2, the `kern` feature), with a
     fuzz test; `kern` table support for fonts that have one.
   - Key repeat from `wl_keyboard.repeat_info`, on a loop timer that

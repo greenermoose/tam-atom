@@ -77,6 +77,12 @@ void atom_win_title_set(atom_widget *win, const char *title);
  * before the focused widget sees the key. Returns 0, or -1 when full. */
 int atom_win_key(atom_widget *win, unsigned mods, uint32_t key, atom_cb cb,
 	void *data);
+/* A binding for scope and its descendants. The nearest matching scope
+ * handles the key before window bindings; deletion removes the binding.
+ * The callback receives scope. Escape can use the same mechanism. */
+int atom_scope_key(atom_widget *scope, unsigned mods, uint32_t key, atom_cb cb,
+	void *data);
+
 
 /* Boxes lay their children out in a row or a column. */
 atom_widget *atom_box_add(atom_widget *parent, enum atom_orient o);

@@ -16,8 +16,38 @@ static long ink(const uint32_t *px, int n)
 	return s;
 }
 
+static void test_kerned_text(void)
+{
+	const char *path = atom_font_find(ATOM_FONT_SANS);
+	if (path == NULL || strstr(path, "NotoSans-Regular.ttf") == NULL)
+		return;
+	for (unsigned scale = 120; scale <= 150; scale += 30) {
+		struct atom_font f;
+		char err[160];
+		int loaded = atom_font_open(&f, path, 24.0f * scale / 120, err,
+			sizeof(err));
+		CHECK(loaded == 0);
+		if (loaded != 0)
+			return;
+		uint32_t pixels[96 * 60] = {0};
+		struct atom_surface s;
+		atom_surface_init(&s, pixels, 96, 60, 96);
+		CHECK(atom_ttf_kern(&f.face.ttf, atom_ttf_glyph(&f.face.ttf, 'A'),
+			atom_ttf_glyph(&f.face.ttf, 'V')) < 0);
+		int width = atom_text_width(&f, "AV", 2);
+		CHECK(width < atom_text_width(&f, "A", 1) + atom_text_width(&f, "V", 1));
+		CHECK(atom_text_fit(&f, "AV", 2, width) == 2);
+		CHECK(atom_text_fit(&f, "AV", 2, width - 1) == 1);
+		CHECK(atom_text_draw(&s, &f, 2, 45, "AV", 2, 0xffffffff) == 2 + width);
+		size_t next;
+		CHECK(atom_text_break(&f, "AVA", 3, width, &next) == 2 && next == 2);
+		atom_font_close(&f);
+	}
+}
+
 int main(void)
 {
+	test_kerned_text();
 	struct fx fx;
 	size_t len = fx_build(&fx);
 	struct atom_font f;
