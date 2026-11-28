@@ -1,0 +1,30 @@
+W8 TA BROWSING PREVIEW
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W7
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-atom"
+  Fred chose "Browsing first (Recommended)" and said
+  "Implement the plan."
+  Fred: "Change the plan. The build flag should become Ta."
+
+DONE
+
+  - Advanced to 0.3.0 and used the public toolkit API for the opt-in
+    tam-keys 0.2.0 preview. The functionality lives in tam-keys.
+  - Recorded the parity checklist and continuing work for P03.
+  - Normal and sanitizer suites passed including headless tam-pane.
+
+FAILED
+
+  The existing sandbox README lacks the section idol-check expects.
+
+HANDOFF
+
+  - Finish capture, macro recording, and editing. Check the preview
+    on the desktop with Fred before advancing to the default switch.

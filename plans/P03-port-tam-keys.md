@@ -1,6 +1,6 @@
 # P03: tam-keys on tam-atom (0.3.x)
 
-**Status:** not started (draft for Fred's review)
+**Status:** 0.3.0 browsing preview implemented. Desktop trial pending.
 
 ## Goal
 
@@ -14,17 +14,18 @@ tam-atom fixes what the port finds.
 
 - **0.3.0** Port begins
   - In tam-keys: a new `src/ui_atom.c` beside `src/ui.c`, chosen with
-    `make UI=atom`, so the EFL build keeps working during the port.
+    `make UI=Ta`. EFL remains the default during the port.
     tam-keys' pure model (`model.c`, `catalog.c`, `macros.c`,
     `backend.c`) is unchanged.
-  - A parity checklist in tam-keys' plan, one row per feature of 0.1.9
-    (Shortcuts tab, filters, inspector, availability table, capture
-    mode, macros tab and editor, keyboard bindings, CLI modes).
+  - The preview covers shortcuts and macro browsing, including filters,
+    the inspector, the availability table, and clipboard copy. The
+    tam-keys parity checklist tracks each 0.1.9 workflow and its evidence.
 - **0.3.1** Parity
+  - Finish shortcut capture, macro recording, and the macro editor.
   - Every checklist row passes on tam-pane at 1x and fractional scale.
   - EFL, wayland-client, wayland-protocols and xkbcommon leave tam-keys'
     Makefile; `readelf -d` shows libc and libm only.
-  - tam-keys' unit tests no longer link xkbcommon (tam-atom keysyms).
+  - Capture and recording use Ta keysyms and physical key codes.
 - **0.3.2** Review
   - Fred's review fixes; tam-keys' EFL-specific bugs closed with a note.
   - Memory and start-up time compared with the EFL build and recorded.

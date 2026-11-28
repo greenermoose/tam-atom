@@ -3,9 +3,9 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.2.4 (`dev`)
+- **Current version:** 0.3.0 (`dev`)
 - **Progress:** PH02 implementation complete (0.2.4), desktop trial pending.
-  PH03 ports tam-keys.
+  PH03 has an opt-in tam-keys browsing preview (0.3.0).
   The PH01 visual review is complete. The desktop idle check is pending.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
@@ -17,7 +17,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 |---|---|---|---|---|
 | PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | In progress |
 | PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Implemented. Desktop trial pending. |
-| PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | Planned |
+| PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | In progress |
 | PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | Planned |
 | PH05 | 0.5.x | Controls and forms: switches, sliders, chips, meters, calendar | [P05-controls-and-forms.md](plans/P05-controls-and-forms.md) | Planned |
 | PH06 | 0.6.x | Drawing and motion: paths, curves, plots, transitions, images | [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md) | Planned |
@@ -65,7 +65,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.3.0 | tam-keys builds on tam-atom behind a make flag, parity checklist written | Planned |
+| 0.3.0 | tam-keys browsing preview builds with `make UI=Ta`; parity checklist written | Implemented. Desktop trial pending. |
 | 0.3.1 | Parity reached; EFL, wayland-client and xkbcommon removed from tam-keys | Planned |
 | 0.3.2 | Fred's review fixes; tam-keys' EFL workaround bugs closed | Planned |
 

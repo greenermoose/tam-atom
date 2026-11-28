@@ -3,34 +3,34 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W7
+Updated: 2026-11-28, with W8
 
 STATE
 
-  Version 0.2.4 on dev. The P02 census maps tam-keys 0.1.9 to toolkit
-  widgets, styles, and input APIs. The gallery demonstrates whole-label
-  styles, cards, resize cursors, and opt-in shortcut capture.
+  Version 0.3.0 on dev. tam-keys 0.2.0 has a Ta browsing preview built
+  with make UI=Ta. The default tam-keys build uses EFL. The parity
+  checklist is in tam-keys' plans/P05-ta-parity.md.
   Fred ran the foundation demo and reviewed it on MSI, Dell, and HP.
 
 NEXT
 
-  1. P03 0.3.0: try the tam-keys port with make UI=atom and write its
-     parity checklist. See plans/P03-port-tam-keys.md.
-  2. P03 0.3.1: switch the default when parity checks and Fred's trial
-     pass.
+  1. P03 0.3.1: implement shortcut capture, macro recording and editing
+     against the parity checklist. Include keyboard scrolling checks.
+  2. Switch the default only after parity checks and Fred's trial pass.
 
 WAITING FOR FRED
 
+  - tam-keys desktop preview at 1x and fractional scale, with popup
+    filters, keyboard navigation, clipboard transfer, and output moves.
   - Desktop trial of the gallery and Signal Decoder on tam-pane,
     including real-seat popup grabs, text and IME, and shortcut capture.
   - P01 desktop idle measurement.
-  - Review remaining draft plan decisions when their slices start.
 
 WATCH OUT
 
-  - The Wayland, font and keymap code is a copy of tam-last 0.2.5's
-    (UPSTREAM.md). Check fixes in either copy against the other.
+  - tam-last and tam-atom share origins for Wayland, font and keymap
+    code (UPSTREAM.md). Check fixes in either copy against the other.
   - Apps use the public headers in include/atom.
   - Key names follow the toolkit's compiled layouts. Check names and
     physical-key matching against the active layouts during the port.
-  - The headless check requires a built tam-pane and a Wayland socket.
+  - Headless checks require a built tam-pane and a Wayland socket.
