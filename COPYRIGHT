@@ -1,0 +1,25 @@
+tam-atom copyright and license notices
+
+The portions of tam-atom written by a human are Copyright (C) 2026 Fred Horch.
+
+tam-atom is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version. See LICENSE for the full text.
+
+tam-atom is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE.
+
+
+CODE TAKEN FROM OTHER PROJECTS
+
+tam-last (https://github.com/greenermoose/tam-last), version 0.2.5:
+the Wayland client (src/wl/), the TrueType parser and rasterizer
+(src/font/ttf.c, src/font/raster.c), the keyboard state, layouts and
+compose rules (src/keys/, tools/gen-layouts.c, layouts/) and parts of
+the tests. UPSTREAM.md lists each piece and how it was changed.
+
+  The portions of tam-last written by a human are Copyright (C) 2026
+  Fred Horch. tam-last is free software under the GNU General Public
+  License, version 3 or later, the same license as tam-atom.

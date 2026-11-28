@@ -1,0 +1,83 @@
+W1 FOUNDATION: REPOSITORY, TOOLKIT SURVEY, ROADMAP AND 0.1.0
+
+Date: 2026-11-28
+AI harness: Claude Code 2.1.332
+AI model: Claude Opus 5.5 (claude-opus-5-5)
+Commits: the first two on dev (repository and survey; 0.1.0 code)
+
+GUIDANCE
+
+  Fred: "Create a tam-atom repo for own toolkit inspired by EFL, Qt,
+  and GTK, among others. The goal is to create our own toolkit written
+  in C17 that has no dependencies other than the system C libraries and
+  libtam. Use the tam-idol standard to create the repo in
+  [redacted: local path]. Do a survey of EFL, Qt, and GTK for ideas and
+  record your idea survey findings in ideas/. Start with the bare
+  minimum necessary to build tam-keys. Create plans for milestones and
+  a ROADMAP to a fully functional toolkit with which we can rewrite all
+  the fred.* apps that we originally wrote for Omarchy. The reason to
+  build our own toolkit is to maximize code efficiency and minimize
+  bloat from unnecessary dependencies. We also want full visibility
+  into the entire stack so we can fix bugs and not be working around
+  problems in an upstream toolkit that is necessary to build our apps.
+  Consider how other programs will use tam-atom and how it connects
+  with libtam. The toolkit code should be easy to build beautiful apps
+  with. The look and feel of Tamlinux apps should strongly resemble
+  EFL, but doesn't have to perfectly match it. If Qt or GTK have good
+  UI/UX ideas, blend those in. But we want to keep the modularity and
+  speed of EFL. Our apps should be fast and look professional but we
+  don't need to adorn them with gaudy eye candy."
+
+  Fred's answers to the plan's questions: put the repository beside
+  the other components (not directly under Code/); lift tam-last's
+  Wayland, font and keymap code into tam-atom and move tam-last onto it
+  later; this session does the repository, the survey, the plans and
+  the PH01 code (the tam-keys port is later); no GitHub remote yet.
+
+DONE
+
+  - Repository to the tam-idol 1.5.0 standard on branch dev, local
+    only. idol-check passes.
+  - Reference clones listed in ideas/sources and fetched with
+    tools/pull-references: efl (existing), qtbase, qtdeclarative, gtk,
+    lvgl, microui (shallow).
+  - Survey read from source: ideas/efl.md, qt.md, gtk.md, lvgl.md,
+    microui.md, tam-last.md, and synthesis.md (the chosen design by
+    topic).
+  - Architecture: arch/principles.md, layers.md, api.md, rendering.md,
+    look.md, libtam-boundary.md, dependencies.md.
+  - ROADMAP.md with PH01-PH09 and plans P01-P09 (P02 has the tam-keys
+    widget census taken from its src/ui.c; P08 the fred.* inventory).
+  - 0.1.0 code: loop, draw, font (lifted ttf/raster plus new
+    proportional text), theme (Tamarack dark built in), keys (lifted),
+    wl (lifted), ui (window, box, label, button, separator; focus,
+    window keys, damage-only frame-paced drawing, offscreen windows),
+    sandbox/atom-demo.c with --screenshot.
+  - Tests: make test passes (loop, draw, ttf, text, theme, keys, wire,
+    ui unit tests; deps check: atom-demo needs only libc and libm;
+    headless check: the demo maps under tam-pane's headless backend and
+    exits 0). make sanitize passes (ASan, UBSan, leak check).
+  - Screenshots at 1x and 1.5x checked by eye: same layout, crisp text.
+  - Idle measured under the headless tam-pane: 0 CPU ticks and 0
+    voluntary context switches in 4 seconds.
+
+FAILED
+
+  - The planned split into a non-Wayland and a Wayland archive did not
+    survive contact: the widget layer calls the window layer directly.
+    One static archive instead (arch/layers.md says why).
+  - The plan said kerning from the "kern" table; Noto Sans has none
+    (GPOS only), so 0.1.0 has no kerning. Moved to P02 0.2.0.
+  - tam-last's struct tl_event collided with the widget event struct
+    after renaming; the wire one is now struct atom_wire_event.
+  - The first buffer bookkeeping guessed freshness from size and
+    pointer, which a reused buffer could fool; buffers now carry a
+    generation number (a small change to the lifted shm.c).
+  - The 2x layout test expected exactly double; font metrics round per
+    size, so it allows a few pixels.
+
+HANDOFF
+
+  - Fred has not run atom-demo on the desktop yet: that is P01 0.1.1.
+  - Next is P02 0.2.0 (kerning, key repeat, keysym names,
+    accelerators, directional focus). WHATNOW has the list.

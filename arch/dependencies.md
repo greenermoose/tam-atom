@@ -1,0 +1,53 @@
+# Dependency ledger
+
+Every library tam-atom uses is listed here, with why it is needed. The
+goal is the C library and libtam, and nothing else
+(`arch/principles.md`). Update this file in the same change as any
+dependency change.
+
+## Direct dependencies (0.1.0)
+
+`readelf -d build/atom-demo` lists only `libc.so.6` and `libm.so.6` as
+NEEDED; `tests/deps.sh` checks it on every `make test`.
+
+- **The C library** (glibc on Arch; musl must work too)
+  - **Why:** system calls and standard C, with X/Open 7 interfaces
+    (`-D_XOPEN_SOURCE=700`: `shm_open`, `strdup`, `mmap`), plus
+    `_DEFAULT_SOURCE` in `src/wl/conn.c` for the `CMSG_*` macros.
+  - **Planned exit:** none; it is the goal.
+- **libm**
+  - **Why:** `roundf`, `floorf`, `ceilf`, `sqrtf` in the rasterizer and
+    font metrics.
+  - **Planned exit:** none; it is part of standard C.
+- **libtam** (static, `$(LIBTAM_PREFIX)/lib/libtam.a`)
+  - **Why:** `tam_ini` (themes), `tam_xdg_path` (the user theme),
+    `tam_utf8_decode` (text), `tam_log_*` (messages). See
+    `arch/libtam-boundary.md`.
+  - **Planned exit:** none; it is the goal.
+
+## Build-time only
+
+- **make and a C17 compiler.** Plain Make.
+- **ASan and UBSan** from the compiler, for `make sanitize`.
+- **A POSIX sh and readelf** for `tests/deps.sh` and `tests/headless.sh`;
+  **tam-pane** (optional) is the compositor the headless check runs.
+
+## Run time, not linked
+
+- **A Wayland compositor** with `wl_compositor` 4 or later, `wl_shm`,
+  `xdg_wm_base` and a seat. With `wp_viewporter` and
+  `wp_fractional_scale_manager_v1`, text is sharp at fractional scales.
+- **TrueType fonts** with glyf outlines (see `arch/look.md`). Fonts with
+  CFF outlines (`.otf`) are not read yet.
+
+## What other toolkits use that we do not
+
+| They use | tam-atom has instead |
+|---|---|
+| libwayland-client, wayland-scanner | `src/wl/` (lifted from tam-last) |
+| FreeType, fontconfig | `src/font/` and a short font list |
+| HarfBuzz, FriBidi | simple left-to-right text; kerning in P02; complex scripts are an open point (P07) |
+| xkbcommon | `src/keys/` and compiled-in layouts |
+| cairo, pixman, GL/EGL | `src/draw/` (software) |
+| glib, GObject, Eo | plain C structs and callbacks |
+| D-Bus | nothing yet; accessibility is decided in P07 |

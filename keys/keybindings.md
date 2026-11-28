@@ -1,0 +1,31 @@
+# tam-atom keybindings
+
+`tam-atom` follows the
+[Tamlinux keybinding standard](https://github.com/greenermoose/tam-idol/blob/dev/keys/keybindings.md).
+These are the bindings every tam-atom app gets from the toolkit. Apps
+add their own with `atom_win_key()` and document them in their own
+`keys/keybindings.md`. tam-atom never binds `Meta`, which belongs to
+tam-pane, or `Meta+Alt`, which is for text macros.
+
+## Every window (0.1.0)
+
+- `Tab` moves focus to the next focusable widget, in the order the
+  widgets were made, wrapping at the end.
+- `Shift+Tab` moves focus to the previous one.
+- `Space` or `Enter` (and keypad `Enter`) presses a focused button.
+
+## The demo (`sandbox/atom-demo.c`)
+
+- `Escape` closes the demo window (dismiss).
+- `Ctrl+Q` quits (`quit`, as in every Tamlinux program).
+
+## Planned
+
+- Arrow keys move focus in the direction pressed (P02).
+- Entries follow the standard's editing keys: `Ctrl+Z/X/C/V`,
+  `Ctrl+Left/Right` by word, `Shift`+navigation to select, with the
+  `Alt` fallbacks the standard lists (P02).
+- Lists: `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End` (P02).
+- Popups and dialogs close with `Escape`, one layer at a time (P02).
+- `Ctrl+Q` (quit) and `Ctrl+G` (guidance) as toolkit defaults an app can
+  replace (P02, with Fred's review of the defaults).

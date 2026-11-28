@@ -1,0 +1,108 @@
+# How an app uses tam-atom
+
+`include/atom/ui.h` is the widget API; `atom/atom.h` includes everything.
+`sandbox/atom-demo.c` is a complete app and the template for new ones.
+
+## The shape of an app
+
+```c
+#include <atom/atom.h>
+
+int main(void)
+{
+	atom_init();                       /* theme, main loop */
+	atom_widget *win = atom_win_add("Title", "org.tamlinux.app", 0, 0);
+	if (win == NULL) {                 /* no display */
+		fprintf(stderr, "app: %s\n", atom_error());
+		return 1;
+	}
+	build(win);                        /* make widgets */
+	int code = atom_run();             /* until atom_quit or last close */
+	atom_shutdown();
+	return code;
+}
+```
+
+Keep the app's model (data, parsing, I/O) in its own files with no
+tam-atom calls, as tam-keys keeps `model.c` apart from `ui.c`; then the
+model is tested without a display.
+
+## Widgets
+
+- **Created inside their parent, visible at once.** `atom_button_add(box,
+  "Save")` makes a button and appends it to the box. There is no
+  separate pack or show step (EFL needs three calls; GTK two).
+- **Owned by their parent.** `atom_del(w)` deletes w and everything in
+  it; deleting a window deletes the whole tree. Deletion is safe inside
+  a callback, including the widget's own: the widget is unhooked at once
+  and freed after the event.
+- **Opaque handles.** Apps reach widgets only through functions; the
+  struct is private to `src/ui`.
+- **Windows are roots.** Every other widget needs a parent; a window
+  lays its children out as a column with the theme's padding.
+
+## Layout
+
+Layout follows GTK 4's protocol with EFL's arithmetic (`ideas/gtk.md`,
+`ideas/efl.md`):
+
+1. Each widget reports a **minimum** and a **natural** size, across and
+   then down for the width it will get (so wrapped text knows its
+   height).
+2. A box gives every child its minimum, then shares what is left
+   towards natural sizes evenly (smallest gap first, so one more pixel
+   never makes a jump), then gives the rest by **expand weight**.
+3. Inside its share a child **fills**, or takes its natural size placed
+   by its **alignment**.
+
+```c
+atom_expand(w, 1, 0);                      /* take spare width */
+atom_align(w, ATOM_END, ATOM_CENTER);      /* right, middle */
+atom_min_size(w, 200, 0);                  /* at least 200 px wide */
+atom_box_spacing_set(box, 12);             /* -1 for the theme's */
+```
+
+Defaults: every widget fills; labels start at the left and sit in the
+middle vertically. An empty box with `atom_expand(gap, 1, 0)` pushes
+the widgets after it to the far end of a row.
+
+## Signals
+
+```c
+atom_on(button, ATOM_CLICKED, on_save, app);
+```
+
+A callback is `void cb(atom_widget *w, void *data)`. Several may watch
+one signal; they run in the order added. `atom_emit()` sends a signal as
+if it happened. Window close: with no `ATOM_CLOSE` handler the window is
+deleted, and deleting the last window quits `atom_run()` (EFL's
+quit-on-last-window policy).
+
+## Keyboard
+
+- **Tab** and **Shift+Tab** move focus through focusable widgets in the
+  order they were made. A click does not take focus.
+- A focused button presses with **Space** or **Enter**.
+- **Window keys** run before the focused widget sees the key, wherever
+  focus is: `atom_win_key(win, ATOM_MOD_CTRL, ATOM_KEY_Q, on_quit, app)`.
+  Keys are evdev codes (`ATOM_KEY_*` from `atom/evdev.h`) with exact
+  modifiers (`ATOM_MOD_*`).
+- `keys/keybindings.md` lists the bindings tam-atom gives every app.
+
+## Styles
+
+```c
+atom_style(button, "accent");     /* the main action */
+atom_style(label, "muted");       /* secondary text */
+```
+
+A style names intent; the theme decides the look (`arch/look.md`).
+Label styles: `muted`, `small`, `title`, `heading`, `accent`, `danger`,
+`info`. Button styles: `accent`, `danger`, `flat`.
+
+## Testing an app's UI
+
+`atom_win_offscreen(w, h, scale120)` makes a window that draws into
+memory; `atom_win_render(win)` lays out and draws now and returns the
+pixels. `atom_geometry(w)` gives each widget's rectangle. `tests/test_ui.c`
+shows input fed to an offscreen window.

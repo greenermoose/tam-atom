@@ -1,0 +1,126 @@
+# tam-atom roadmap
+
+tam-atom is the Tamlinux widget toolkit: C17, only the C library and
+libtam underneath, EFL's look and modularity with the best of Qt and GTK.
+
+- **Current version:** 0.1.0 (`dev`)
+- **Progress:** PH01 Foundation in progress (0.1.0 landed); next is the
+  tam-keys widget set (PH02), then tam-keys moves onto tam-atom (PH03).
+- **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
+  PH02, ...); the patch number counts milestones and fixes in the phase.
+  1.0 freezes the API.
+
+## Phase summary
+
+| Phase | Versions | Goal | Plan | Status |
+|---|---|---|---|---|
+| PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | In progress |
+| PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Planned |
+| PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | Planned |
+| PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | Planned |
+| PH05 | 0.5.x | Controls and forms: switches, sliders, chips, meters, calendar | [P05-controls-and-forms.md](plans/P05-controls-and-forms.md) | Planned |
+| PH06 | 0.6.x | Drawing and motion: paths, curves, plots, transitions, images | [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md) | Planned |
+| PH07 | 0.7.x | Theme integration and accessibility | [P07-theme-and-access.md](plans/P07-theme-and-access.md) | Planned |
+| PH08 | 0.8.x | The fred.* apps rewritten on tam-atom | [P08-fred-apps.md](plans/P08-fred-apps.md) | Planned |
+| PH09 | 0.9.x–1.0 | One stack: tam-last on tam-atom's layers, API freeze | [P09-one-stack.md](plans/P09-one-stack.md) | Planned |
+
+## Decided
+
+- 2026-11-28, Fred: build our own toolkit, `tam-atom`, in C17 with no
+  dependency but the C library and libtam, following tam-idol. Start
+  with the bare minimum to build tam-keys, and plan through to rewriting
+  the fred.* apps. The look strongly resembles EFL; good Qt and GTK
+  UI/UX ideas are blended in; EFL's modularity and speed are kept; apps
+  look professional without gaudy eye candy.
+- 2026-11-28, Fred: the repository lives in `~/Code/tamlinux/tam-atom`
+  beside the other components; it starts local on `dev` (no remote yet).
+- 2026-11-28, Fred: tam-atom lifts tam-last's Wayland wire code,
+  TrueType rasterizer and keymaps (UPSTREAM.md); a later phase moves
+  tam-last onto them so there is one copy (PH09).
+- 2026-11-28: software rendering only; one static archive (`libatom.a`)
+  with the layers kept apart in source (arch/layers.md).
+
+## Phases and milestones
+
+### Phase PH01: Foundation (0.1.x) — [P01-foundation.md](plans/P01-foundation.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.1.0 | Repository, EFL/Qt/GTK survey, layers, window/box/label/button/separator, demo, tests | Done (2026-11-28) |
+| 0.1.1 | Fred tries atom-demo on tam-pane at 1x and 1.25x; fixes from his review | Planned |
+
+### Phase PH02: tam-keys widget set (0.2.x) — [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.2.0 | GPOS kerning, key repeat, keysym names, accelerators, focus by arrow keys | Planned |
+| 0.2.1 | Scroller with themed scrollbars, virtualized list, table | Planned |
+| 0.2.2 | Single-line and multi-line entry, selection, clipboard, text-input-v3 | Planned |
+| 0.2.3 | Panes, dropdown (xdg_popup), tooltip, confirmation dialog | Planned |
+| 0.2.4 | Badge, pill and keycap styles; shortcuts inhibit; tam-keys widget census complete | Planned |
+
+### Phase PH03: tam-keys on tam-atom (0.3.x) — [P03-port-tam-keys.md](plans/P03-port-tam-keys.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.3.0 | tam-keys builds on tam-atom behind a make flag, parity checklist written | Planned |
+| 0.3.1 | Parity reached; EFL, wayland-client and xkbcommon removed from tam-keys | Planned |
+| 0.3.2 | Fred's review fixes; tam-keys' EFL workaround bugs closed | Planned |
+
+### Phase PH04: Desktop surfaces (0.4.x) — [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.4.0 | Layer-shell surfaces bound to an output, exclusive zones | Planned |
+| 0.4.1 | Anchored popups and tooltips on layer surfaces, keyboard focus on demand | Planned |
+| 0.4.2 | Translucent (ARGB) surfaces with exact opaque regions; a bar sample | Planned |
+
+### Phase PH05: Controls and forms (0.5.x) — [P05-controls-and-forms.md](plans/P05-controls-and-forms.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.5.0 | Check, switch, radio, chips, spinner | Planned |
+| 0.5.1 | Slider, progress bar and meter | Planned |
+| 0.5.2 | Card, section header, form layout, settings rows | Planned |
+| 0.5.3 | Calendar month grid with event dots | Planned |
+
+### Phase PH06: Drawing and motion (0.6.x) — [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.6.0 | Antialiased paths: fill, stroke, Catmull-Rom curves, gradients | Planned |
+| 0.6.1 | Canvas and plot widgets (curves, timelines, scrubbing) | Planned |
+| 0.6.2 | Restrained transitions driven by frame callbacks | Planned |
+| 0.6.3 | Own inflate and PNG decoder, fuzzed; image widget | Planned |
+
+### Phase PH07: Theme and accessibility (0.7.x) — [P07-theme-and-access.md](plans/P07-theme-and-access.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.7.0 | tam-theme-set writes tam-atom's theme; live dark/light switching | Planned |
+| 0.7.1 | High contrast, reduced motion, text scale | Planned |
+| 0.7.2 | Accessibility approach chosen with Fred and first step built | Planned |
+
+### Phase PH08: fred.* apps (0.8.x) — [P08-fred-apps.md](plans/P08-fred-apps.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.8.0 | Bar host decided with Fred; fred.tamversion and fred.sysinfo | Planned |
+| 0.8.1 | fred.clock, fred.weather, fred.tides | Planned |
+| 0.8.2 | fred.agents, fred.workspaces | Planned |
+| 0.8.3 | fred.monitor; fred.keyboard folded into tam-keys | Planned |
+
+### Phase PH09: One stack (0.9.x–1.0) — [P09-one-stack.md](plans/P09-one-stack.md)
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.9.0 | tam-last builds on tam-atom's wl, font and keys layers | Planned |
+| 0.9.1 | API review, man pages, examples | Planned |
+| 1.0.0 | API frozen; ready for the tam-gooee consolidation (D269) | Planned |
+
+## How a milestone is done
+
+A milestone is done when the acceptance checks in its phase plan pass
+(`make test` and `make sanitize` included), Fred has tried the build
+where the plan says so, and `VERSION`, the phase plan's status line and
+this file change in the same commit.

@@ -1,0 +1,11 @@
+# Reference clones of the toolkits tam-atom learns from, read by
+# tools/pull-references.
+# One project per line:  name  url  local-path  branch  depth
+# depth: "full" for a normal clone, or a number for a shallow clone.
+# Lines starting with # are comments. Add a project by adding a line.
+efl            https://git.enlightenment.org/enlightenment/efl.git  ~/Code/efl            master  full
+qtbase         https://github.com/qt/qtbase.git                     ~/Code/qtbase         dev     1
+qtdeclarative  https://github.com/qt/qtdeclarative.git              ~/Code/qtdeclarative  dev     1
+gtk            https://gitlab.gnome.org/GNOME/gtk.git               ~/Code/gtk            main    1
+lvgl           https://github.com/lvgl/lvgl.git                     ~/Code/lvgl           master  1
+microui        https://github.com/rxi/microui.git                   ~/Code/microui        master  1

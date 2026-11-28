@@ -1,0 +1,50 @@
+WHATNOW
+
+What tam-atom is doing now and what comes next. Read this first;
+revise it at the end of every session (work/README-work).
+
+Updated: 2026-11-28, with W1
+
+STATE
+
+  Version 0.1.0 on branch dev, local only (no remote yet). Follows the
+  tam-idol 1.5.0 standard. Phase PH01 (plans/P01-foundation.md) is in
+  progress: 0.1.0 landed in W1 with the survey (ideas/), architecture
+  (arch/), ROADMAP and plans P01-P09, and the first toolkit: loop,
+  draw, font, theme, keys, wl and ui layers; window, box, label,
+  button and separator widgets; sandbox/atom-demo. make test and make
+  sanitize pass; the headless check maps the demo under tam-pane.
+  Nothing is installed (nothing uses tam-atom yet).
+
+NEXT
+
+  1. P01 0.1.1: Fred runs build/atom-demo under tam-pane at 1x and at a
+     fractional scale and reviews the look (arch/look.md); fix what he
+     finds. Idle is 0 CPU ticks and 0 wakeups under the headless
+     tam-pane (arch/rendering.md); confirm on the desktop.
+  2. P02 0.2.0 (plans/P02-tam-keys-widget-set.md): GPOS pair kerning,
+     key repeat, keysym names compatible with xkbcommon's, scoped
+     accelerators, arrow-key focus.
+  3. P02 0.2.1 to 0.2.4: scroller and list, entry, popups and panes,
+     tam-keys styles and shortcuts inhibit, ticking off the census in
+     P02.
+
+WAITING FOR FRED
+
+  - Try atom-demo on the desktop (P01 0.1.1).
+  - Review the draft plans P02-P09; open points are listed at the end
+    of each (label markup in P02, EFL fallback in P03, form schemas in
+    P05, SVG icons in P06, accessibility in P07, the bar host in P08,
+    where the wire layer lives in P09).
+  - Whether and when to create the GitHub repository.
+
+WATCH OUT
+
+  - The Wayland, font and keymap code is a copy of tam-last 0.2.5's
+    (UPSTREAM.md). Check fixes in either copy against the other until
+    P09 removes the duplicate.
+  - Widget code reaches the theme and window through src/ui/internal.h
+    and src/ui/win.h; apps must only use include/atom/.
+  - Text has no kerning yet (Noto Sans needs GPOS): expected, not a bug.
+  - make test runs the headless check only when ../tam-pane/build has a
+    tam-pane binary; otherwise it says "skipped".

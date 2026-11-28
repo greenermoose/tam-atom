@@ -1,0 +1,156 @@
+TAM-ATOM - THE TAMLINUX WIDGET TOOLKIT
+
+tam-atom is the toolkit Tamlinux apps are built with: windows, layout,
+text, buttons and, phase by phase, everything the fred.* apps and
+tam-keys need. It is written in C17 and depends on nothing but the C
+library and libtam. It looks and moves like EFL, the toolkit behind
+Enlightenment, and borrows the best of Qt's and GTK's ideas, but it is
+our own code from the Wayland socket to the last pixel.
+
+Follows the tam-idol 1.5.0 standard.
+
+
+WHY
+
+  An app is only as fast, small and fixable as the stack under it. With
+  EFL, GTK or Qt, a Tamlinux app pulls in dozens of libraries, helper
+  daemons and a GPU path it does not need, and when one of them has a
+  bug we work around it instead of fixing it (tam-keys' EFL bug notes
+  are the story). tam-atom keeps the whole stack readable: about 8,000
+  lines in 0.1.0, all of which we can step through, test and change.
+
+  tam-last, our terminal, proved the way: its own Wayland client, its
+  own TrueType rasterizer and its own keymaps, linking only libc and
+  libm. tam-atom starts from that code and adds what apps need.
+
+
+WHAT IT DOES
+
+  0.1.0 is the foundation (PH01):
+
+  - A main loop that sleeps in poll() when there is nothing to do.
+  - Windows on Wayland with our own wire protocol code (no libwayland),
+    sharp at fractional scales through wp_viewporter, drawn only where
+    something changed and only when the compositor asks for a frame.
+  - Proportional text from TrueType fonts (no FreeType, no fontconfig):
+    measuring, ellipsis, wrapping, fallback faces for icons.
+  - A theme as data: the built-in Tamarack dark theme, which a short
+    INI file can change colour by colour.
+  - Widgets: window, box (rows and columns), label, button, separator,
+    with keyboard focus (Tab, Shift+Tab) and window-wide keys.
+  - Offscreen windows, for tests and screenshots.
+
+  Next: the widgets tam-keys needs (PH02), then tam-keys itself moves
+  off EFL (PH03). ROADMAP.md has the whole path to the fred.* apps.
+
+
+USING IT
+
+    #include <atom/atom.h>
+
+    static void on_close(atom_widget *w, void *data)
+    {
+        atom_del(atom_window(w));
+    }
+
+    int main(void)
+    {
+        atom_init();
+        atom_widget *win = atom_win_add("Hello", "org.tamlinux.hello",
+            0, 0);
+        atom_widget *box = atom_box_add(win, ATOM_VERTICAL);
+        atom_label_add(box, "Hello, world");
+        atom_widget *ok = atom_button_add(box, "Close");
+        atom_on(ok, ATOM_CLICKED, on_close, NULL);
+        return atom_run();
+    }
+
+  A widget is created inside its parent and shows at once; the parent
+  owns it, so deleting a window deletes everything in it. Sizes are in
+  logical pixels. sandbox/atom-demo.c is a complete small app and the
+  template for new ones; arch/api.md explains the API.
+
+  Build an app against an installed tam-atom with
+
+    cc -std=c17 app.c $(pkg-config --cflags --libs tam-atom libtam)
+
+  or, like the other Tamlinux programs, link ~/.local/lib/libatom.a and
+  ~/.local/lib/libtam.a directly.
+
+
+BUILDING
+
+  Needs: a C17 compiler, make, and libtam installed under LIBTAM_PREFIX
+  (default $HOME/.local, else ../libtam). Nothing else.
+
+    make              build build/libatom.a, build/tam-atom.pc and
+                      build/atom-demo
+    make test         unit tests, the dependency check, the headless
+                      check
+    make sanitize     the tests again, built with ASan and UBSan
+    make install      headers, library and tam-atom.pc to PREFIX
+                      (default $HOME/.local)
+    make uninstall    remove what install put there
+    make clean        remove build/
+
+  The headless check runs atom-demo under tam-pane (from
+  ../tam-pane/build, or TAM_PANE) on wlroots' headless backend, so it
+  never touches the running desktop. It is skipped when there is no
+  tam-pane build. The dependency check confirms that atom-demo needs
+  only libc and libm at run time.
+
+    build/atom-demo                           the demo window
+    build/atom-demo --screenshot out.ppm      draw it into a file
+    build/atom-demo --screenshot out.ppm --scale 150
+
+
+THEMES
+
+  The built-in theme is Tamarack dark (src/theme/tamarack.c). To change
+  it, write $XDG_CONFIG_HOME/tamlinux/atom/theme.ini (or point
+  $ATOM_THEME at a file) with only the values you want different:
+
+    [palette]
+    accent = #e2b44a
+
+    [style]
+    button.radius = 6
+    button.accent:hover.bg = #4d4321
+
+  arch/look.md explains the palette, the metrics and the style keys.
+  Fonts are found without fontconfig: Noto Sans for text, JetBrains
+  Mono for code and keycaps, TamlinuxIcons for icons; $ATOM_FONT_SANS,
+  $ATOM_FONT_SANS_BOLD, $ATOM_FONT_MONO and $ATOM_FONT_ICONS override.
+
+
+WHERE THINGS ARE
+
+  src/, include/   the toolkit, one layer per folder (arch/layers.md):
+    loop/          the main loop
+    draw/          software drawing and damage
+    font/          TrueType parsing, rasterizing, text
+    theme/         theme loading and the built-in Tamarack theme
+    keys/          keyboard state and compiled-in layouts
+    wl/            Wayland wire protocol, requests and windows
+    ui/            widgets
+  include/atom/    the public headers; atom.h includes them all
+  layouts/         keyboard layouts compiled into tables at build time
+  protocols/       the Wayland protocol files our requests follow
+  tests/           unit tests, the dependency and headless checks
+  tools/           gen-layouts and pull-references
+  sandbox/         atom-demo, the demo and app template
+  keys/            keybindings, linked to tam-idol's standard
+  arch/            architecture: principles, layers, API, rendering,
+                   the look, dependencies, the libtam boundary
+  ideas/           what we learned from EFL, Qt, GTK, LVGL, microui and
+                   tam-last; synthesis.md first
+  plans/           one plan per phase (P01, P02, ...)
+  bugs/            one record per bug (B1, B2, ...)
+  reviews/         one record per review (R1, R2, ...)
+  work/            WHATNOW (read it first) and one record per work
+                   session (W1, W2, ...)
+  ROADMAP.md       phases, milestones and status
+  UPSTREAM.md      every piece of code taken from another project
+  AI-BLAME.md      how AI work is recorded here
+  COPYRIGHT        copyright and license notices
+  LICENSE          GNU General Public License, version 3
