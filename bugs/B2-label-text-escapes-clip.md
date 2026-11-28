@@ -1,6 +1,6 @@
 # B2: Label text draws outside its scroller and the damage area
 
-- **Status:** Fix available
+- **Status:** Verified
 - **Severity:** medium
 - **Affected versions:** 0.1.0 to 0.3.2
 - **Fixed in:** 0.3.3
@@ -43,5 +43,6 @@ The label now narrows the clip:
 after a full frame and after scrolled frames that damage only the
 scroller. It failed before the fix (6 checks) and passes now.
 
-Still to do: Fred checks atom-demo 0.3.3 on the Dell, then mark this
-Verified with the build.
+Verified 2026-11-28: Fred ran atom-demo 0.3.3 (commit 3c3e54b,
+build/atom-demo from the tam-atom checkout) on the Dell and reported
+"Looks fixed on the Dell now".

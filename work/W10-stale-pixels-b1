@@ -38,7 +38,7 @@ FAILED
 
 HANDOFF
 
-  - Fred checks atom-demo 0.3.3 on the Dell: scroll both lists, drag
-    the divider, resize. Then mark B2 Verified with the build.
+  - Fred checked atom-demo 0.3.3 on the Dell: "Looks fixed on the Dell
+    now". B2 is Verified.
   - atom_draw_clip replaces the clip; consider an API that can only
     narrow it, so the next widget cannot repeat B2.
