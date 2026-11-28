@@ -1,32 +1,49 @@
 SANDBOX
 
-Run make sandbox from the repository root, then run these from this
-directory. A regular make also builds them here.
+This folder holds test files, demos, and small experiments for trying
+this repository's project out by hand. It is for playing with the
+program, separate from automated tests (tests/) and developer helpers
+(tools/).
 
-  ./orbit-courier  Collect three signals and bring them back to the dock.
-                   Use the arrows or click a direction. Space waits and
-                   R restarts. The drone moves with each turn.
 
-  ./palette-lab    Choose a palette and change the spacing in the live
-                   preview. Use the list with the mouse or arrow keys.
-                   Reset restores Tamarack and standard spacing.
+WHAT GOES HERE
 
-  ./signal-decoder Recover three messages intercepted from the relay.
-                   Search for a callsign, pick a signal, and shift each
-                   letter back by the number shown. Enter or Check tests
-                   your reply. Hint reveals the first word. Use the
-                   scratchpad to work out the rest. Drag the divider, filter
-                   decoded or undecoded signals, and use Reset to replay.
+  Sample input files, interactive demo scripts, and throwaway configs
+  that let someone exercise the program and see how it behaves. Nothing
+  here is installed by make install, and make test does not rely on it.
 
-  ./atom-demo      Try the toolkit's widget gallery. Drag the divider, filter
-                   shortcuts with the dropdown, and hover for hints. Use
-                   Tab to reach the text fields and buttons.
-                   --screenshot FILE.ppm renders it without a display.
 
-In both text demos, drag or use Shift with the arrows to select text.
-Use Ctrl+C and Ctrl+V for the clipboard, or select and middle-click to
-paste the primary selection. Ctrl+Z and Ctrl+Y undo and redo edits.
+IN THIS REPOSITORY
 
-Escape dismisses an open dropdown or confirmation, then closes the window. The programs run under Wayland.
-The source files use tam-atom's public API and can serve as small examples.
-Generated binaries are ignored by Git and removed by make clean.
+  Run make sandbox from the repository root, then run these from this
+  directory. A regular make also builds them here.
+
+    ./orbit-courier  Collect three signals and bring them back to the dock.
+                     Use the arrows or click a direction. Space waits and
+                     R restarts. The drone moves with each turn.
+
+    ./palette-lab    Choose a palette and change the spacing in the live
+                     preview. Use the list with the mouse or arrow keys.
+                     Reset restores Tamarack and standard spacing.
+
+    ./signal-decoder Recover three messages intercepted from the relay.
+                     Search for a callsign, pick a signal, and shift each
+                     letter back by the number shown. Enter or Check tests
+                     your reply. Hint reveals the first word. Use the
+                     scratchpad to work out the rest. Drag the divider, filter
+                     decoded or undecoded signals, and use Reset to replay.
+
+    ./atom-demo      Try the toolkit's widget gallery. Drag the divider, filter
+                     shortcuts with the dropdown, and hover for hints. Use
+                     Tab to reach the text fields and buttons.
+                     --screenshot FILE.ppm renders it without a display.
+
+  In both text demos, drag or use Shift with the arrows to select text.
+  Use Ctrl+C and Ctrl+V for the clipboard, or select and middle-click to
+  paste the primary selection. Ctrl+Z and Ctrl+Y undo and redo edits.
+
+  Escape dismisses an open dropdown or confirmation, then closes the
+  window. The programs run under Wayland. The source files use
+  tam-atom's public API and can serve as small examples. The headless
+  suite also builds and runs the gallery and Signal Decoder.
+  Generated binaries are ignored by Git and removed by make clean.

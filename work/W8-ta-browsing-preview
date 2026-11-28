@@ -12,6 +12,7 @@ GUIDANCE
   Fred chose "Browsing first (Recommended)" and said
   "Implement the plan."
   Fred: "Change the plan. The build flag should become Ta."
+  Fred: "Fix the missing section in the sandbox README"
 
 DONE
 
@@ -19,10 +20,11 @@ DONE
     tam-keys 0.2.0 preview. The functionality lives in tam-keys.
   - Recorded the parity checklist and continuing work for P03.
   - Normal and sanitizer suites passed including headless tam-pane.
+  - Restored the standard sandbox README section. idol-check passed.
 
 FAILED
 
-  The existing sandbox README lacks the section idol-check expects.
+  idol-check initially flagged the missing sandbox README section.
 
 HANDOFF
 
