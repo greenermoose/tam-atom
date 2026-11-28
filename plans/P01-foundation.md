@@ -1,7 +1,7 @@
 # P01: Foundation (0.1.x)
 
-**Status:** Fred completed the desktop visual review on 2026-11-28.
-The desktop idle check is pending.
+**Status:** Done (2026-11-28). Fred completed the desktop visual review
+and the desktop idle check passed on tam-pane.
 
 ## Goal
 
@@ -52,12 +52,13 @@ Fred decided on 2026-11-28 (W1):
     `--screenshot`.
   - Tests: loop, draw, ttf, text, theme, keys, wire, ui; deps check
     (libc and libm only); headless check under tam-pane.
-- **0.1.1** (visual review complete, desktop idle check pending)
+- **0.1.1** (done 2026-11-28)
   - Fred tried `build/atom-demo` on MSI, Dell, and HP displays at 1×
     and at the configured scales on MSI and Dell. He said it looked
     great everywhere.
-  - Confirm on the desktop what the headless run showed (0 CPU ticks
-    and 0 wakeups in 4 idle seconds, `arch/rendering.md`).
+  - Confirmed on the live `tam-pane` desktop (`0.3.4`): 0 CPU ticks and
+    0 voluntary context switches in 4 idle seconds, blocked in `poll`
+    (`arch/rendering.md`).
 
 ## Acceptance
 
@@ -66,6 +67,8 @@ Fred decided on 2026-11-28 (W1):
   and libm; the headless check maps the demo window and it exits 0.
 - `atom-demo --screenshot` at 1x and 1.5x draws the same layout, scaled.
 - Fred completed the visual review on MSI, Dell, and HP (2026-11-28).
+- Desktop idle check on live `tam-pane` passed: 0 CPU ticks and 0
+  voluntary context switches in 4 idle seconds (2026-11-28).
 
 ## Dependencies
 
@@ -83,4 +86,4 @@ Adds none: libc, libm and libtam (static). See `arch/dependencies.md`.
 
 ## Open points
 
-- Measure idle CPU ticks and wakeups on the desktop.
+None.

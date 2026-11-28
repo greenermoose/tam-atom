@@ -4,9 +4,9 @@ tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 - **Current version:** 0.3.4 (`dev`)
-- **Progress:** PH02 implementation complete (0.2.4), desktop trial pending.
+- **Progress:** PH01 is complete (visual review and desktop idle check
+  verified). PH02 implementation complete (0.2.4), desktop trial pending.
   PH03 has an opt-in tam-keys browsing preview (0.3.0).
-  The PH01 visual review is complete. The desktop idle check is pending.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
   1.0 freezes the API.
@@ -15,7 +15,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 | Phase | Versions | Goal | Plan | Status |
 |---|---|---|---|---|
-| PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | In progress |
+| PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | Done |
 | PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Implemented. Desktop trial pending. |
 | PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | In progress |
 | PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | Planned |
@@ -49,7 +49,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | Version | Milestone | Status |
 |---|---|---|
 | 0.1.0 | Repository, EFL/Qt/GTK survey, layers, window/box/label/button/separator, demo, tests | Done (2026-11-28) |
-| 0.1.1 | Review atom-demo at 1× and the configured display scales, then verify desktop idle | Visual review complete (2026-11-28). Idle check pending. |
+| 0.1.1 | Review atom-demo at 1× and the configured display scales, then verify desktop idle | Done (2026-11-28) |
 
 ### Phase PH02: tam-keys widget set (0.2.x) — [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md)
 

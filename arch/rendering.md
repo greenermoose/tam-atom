@@ -72,8 +72,10 @@ with ARGB buffers and opaque regions computed from the tree.
 
 - **Idle:** atom-demo mapped under the headless tam-pane, then left
   alone for 4 seconds: 0 CPU ticks and 0 voluntary context switches
-  (`/proc/<pid>/stat` and `status`), 2026-11-28, 0.1.0. On the desktop
-  with a real output this is still to be confirmed (P01 0.1.1).
+  (`/proc/<pid>/stat` and `status`), 2026-11-28, 0.1.0. Confirmed on the
+  live tam-pane desktop (2026-11-28, 0.3.4, P01 0.1.1): 0 CPU ticks, 0
+  voluntary context switches, and 0 non-voluntary context switches over
+  4 idle seconds while blocked in `poll`.
 
 ## Not done (yet)
 

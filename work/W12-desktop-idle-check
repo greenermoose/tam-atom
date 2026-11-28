@@ -1,0 +1,32 @@
+W12 DESKTOP IDLE CHECK
+
+Date: 2026-11-28
+AI harness: agy 1.5.19
+AI model: gemini-4-neon-medium
+
+GUIDANCE
+
+  Fred: "/plan tam-atom says idle check pending. Get that done."
+  Fred: "Approved. Proceed."
+
+DONE
+
+  - Measured build/atom-demo (0.3.4) mapped on the live tam-pane
+    desktop with no --exit-after timer: after a 1.5 s settle window,
+    sampled /proc/<pid>/stat, /proc/<pid>/status, and wchan across 4.0
+    idle seconds. Recorded 0 CPU ticks (utime 1->1, stime 0->0), 0
+    voluntary context switches (7->7), and 0 non-voluntary context
+    switches (0->0) while blocked in poll.
+  - Marked PH01 (0.1.1) complete in ROADMAP.md and
+    plans/P01-foundation.md, recorded the desktop measurement in
+    arch/rendering.md, and removed the pending item from work/WHATNOW.
+  - Ran make test and tam-idol/tools/idol-check.
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  PH01 is complete. Continue with the remaining tam-keys parity checks
+  and desktop trials listed in work/WHATNOW.

@@ -3,15 +3,17 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W11
+Updated: 2026-11-28, with W12
 
 STATE
 
-  Version 0.3.4 on dev. Scroll-only updates move the existing layout
-  (B3), improving thumb dragging in the tam-keys Availability table.
-  The toolkit and preview suites pass. The default tam-keys build
-  uses EFL. Its parity checklist is in plans/P05-ta-parity.md.
-  Fred ran the foundation demo and reviewed it on MSI, Dell, and HP.
+  Version 0.3.4 on dev. PH01 is complete: the desktop idle check passed
+  on live tam-pane (0 CPU ticks, 0 wakeups in 4s). Scroll-only updates
+  move the existing layout (B3), improving thumb dragging in the
+  tam-keys Availability table. The toolkit and preview suites pass. The
+  default tam-keys build uses EFL. Its parity checklist is in
+  plans/P05-ta-parity.md. Fred ran the foundation demo and reviewed it
+  on MSI, Dell, and HP.
 
 NEXT
 
@@ -24,7 +26,6 @@ WAITING FOR FRED
     filters, keyboard navigation, clipboard transfer, and output moves.
   - Desktop trial of the gallery and Signal Decoder on tam-pane,
     including real-seat popup grabs, text and IME, and shortcut capture.
-  - P01 desktop idle measurement.
 
 WATCH OUT
 
