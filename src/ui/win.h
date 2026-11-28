@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* A window's private state: the Wayland window (or offscreen pixels),
+ * its size and scale, damage, fonts, input state and window keys. */
+#ifndef ATOM_UI_WIN_H
+#define ATOM_UI_WIN_H
+
+#include "atom/keys.h"
+#include "atom/wl.h"
+#include "internal.h"
+
+#define ATOM_WIN_FONTS 12
+#define ATOM_WIN_KEYS 32
+
+struct atom_win {
+	bool offscreen;
+	struct atom_wl_window wl;
+	bool wl_open, configured;
+	uint32_t *offpx;          /* offscreen pixels */
+	int req_w, req_h;         /* asked for at creation, logical */
+	int lw, lh;               /* logical size */
+	int w, h;                 /* device size */
+	unsigned scale120;
+	bool need_layout;
+	bool scheduled;
+	struct atom_damage damage;    /* to draw in the next frame */
+	struct atom_damage last;      /* drawn in the frame before */
+	struct atom_buffer *last_buf; /* the buffer that frame went into */
+	unsigned good_gen[2];         /* buffers holding a whole frame */
+	char *title;
+	atom_widget *focus, *hover, *grab;
+	struct atom_kbd kbd;
+	struct {
+		enum atom_font_role role;
+		int px; /* device pixels */
+		struct atom_font font;
+		bool ok;
+	} fonts[ATOM_WIN_FONTS];
+	int nfonts;
+	struct {
+		unsigned mods;
+		uint32_t key;
+		atom_cb cb;
+		void *data;
+	} keys[ATOM_WIN_KEYS];
+	int nkeys;
+};
+
+static inline struct atom_win *atom__win(const atom_widget *w)
+{
+	return w->root != NULL ? (struct atom_win *)w->root->priv : NULL;
+}
+
+/* Lay out and draw what changed (the deferred job). */
+void atom__win_update(void *root);
+/* Draw the damaged parts of the tree into s. */
+void atom__win_paint(atom_widget *root, struct atom_surface *s,
+	const struct atom_damage *d);
+/* The deepest visible widget at (x, y), device pixels. */
+atom_widget *atom__hit(atom_widget *w, int x, int y);
+/* The next (or previous) focusable widget after from, wrapping. */
+atom_widget *atom__focus_next(atom_widget *root, atom_widget *from,
+	bool backward);
+
+#endif

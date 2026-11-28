@@ -1,0 +1,172 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* atom-demo: the tam-atom look and API in one small window, and the
+ * template for a new app. Build it with make; run build/atom-demo.
+ *
+ *   atom-demo                       open the window (Escape closes it,
+ *                                   Ctrl+Q quits)
+ *   atom-demo --screenshot F.ppm    draw it offscreen into a PPM file
+ *   atom-demo --scale 150           with --screenshot: at 1.5x
+ *   atom-demo --exit-after MS       close by itself (the headless check)
+ *   atom-demo --version
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <atom/atom.h>
+
+struct demo {
+	atom_widget *count;
+	int clicks;
+};
+
+static void on_count(atom_widget *button, void *data)
+{
+	(void)button;
+	struct demo *d = data;
+	char text[64];
+	d->clicks++;
+	snprintf(text, sizeof(text), "Pressed %d time%s.", d->clicks,
+		d->clicks == 1 ? "" : "s");
+	atom_label_text_set(d->count, text);
+}
+
+static void on_reset(atom_widget *button, void *data)
+{
+	(void)button;
+	struct demo *d = data;
+	d->clicks = 0;
+	atom_label_text_set(d->count, "Not pressed yet.");
+}
+
+static void on_close(atom_widget *w, void *data)
+{
+	(void)data;
+	atom_del(atom_window(w));
+}
+
+static void on_quit(atom_widget *w, void *data)
+{
+	(void)w;
+	(void)data;
+	atom_quit(0);
+}
+
+static void build(atom_widget *win, struct demo *d)
+{
+	atom_widget *col = atom_box_add(win, ATOM_VERTICAL);
+	atom_expand(col, 1, 1);
+
+	atom_widget *title = atom_label_add(col, "tam-atom");
+	atom_style(title, "title");
+	atom_widget *sub = atom_label_add(col, "The Tamlinux widget toolkit");
+	atom_style(sub, "muted");
+	atom_separator_add(col);
+
+	atom_widget *about = atom_label_add(col,
+		"Small, fast and plain: C17 with only the C library and libtam "
+		"underneath. Tab moves between the buttons, Space or Enter "
+		"presses one, and Escape closes the window.");
+	atom_label_wrap_set(about, true);
+	atom_expand(about, 1, 1);
+
+	d->count = atom_label_add(col, "Not pressed yet.");
+	atom_style(d->count, "info");
+
+	atom_widget *row = atom_box_add(col, ATOM_HORIZONTAL);
+	atom_widget *press = atom_button_add(row, "Press me");
+	atom_style(press, "accent");
+	atom_on(press, ATOM_CLICKED, on_count, d);
+	atom_widget *reset = atom_button_add(row, "Reset");
+	atom_on(reset, ATOM_CLICKED, on_reset, d);
+	atom_widget *gap = atom_box_add(row, ATOM_HORIZONTAL);
+	atom_expand(gap, 1, 0);
+	atom_widget *close = atom_button_add(row, "Close");
+	atom_on(close, ATOM_CLICKED, on_close, NULL);
+
+	/* Escape dismisses this little window; Ctrl+Q quits, as in every
+	 * Tamlinux program (keys/keybindings.md). */
+	atom_win_key(win, 0, ATOM_KEY_ESC, on_close, NULL);
+	atom_win_key(win, ATOM_MOD_CTRL, ATOM_KEY_Q, on_quit, NULL);
+	atom_focus(press);
+}
+
+static int screenshot(const char *path, unsigned scale120)
+{
+	struct demo d = { 0 };
+	atom_widget *win = atom_win_offscreen(460, 230, scale120);
+	if (win == NULL) {
+		fprintf(stderr, "atom-demo: cannot make an offscreen window\n");
+		return 1;
+	}
+	build(win, &d);
+	const struct atom_surface *s = atom_win_render(win);
+	FILE *f = fopen(path, "wb");
+	if (s == NULL || f == NULL) {
+		fprintf(stderr, "atom-demo: cannot write %s\n", path);
+		if (f != NULL)
+			fclose(f);
+		return 1;
+	}
+	fprintf(f, "P6\n%d %d\n255\n", s->w, s->h);
+	for (int y = 0; y < s->h; y++) {
+		for (int x = 0; x < s->w; x++) {
+			uint32_t p = s->px[(size_t)y * (size_t)s->stride + (size_t)x];
+			unsigned char rgb[3] = { (unsigned char)(p >> 16),
+				(unsigned char)(p >> 8), (unsigned char)p };
+			fwrite(rgb, 1, 3, f);
+		}
+	}
+	int bad = fclose(f) != 0;
+	atom_shutdown();
+	return bad;
+}
+
+static bool quit_timer(void *data)
+{
+	(void)data;
+	atom_quit(0);
+	return false;
+}
+
+int main(int argc, char **argv)
+{
+	const char *shot = NULL;
+	unsigned scale120 = 120;
+	long exit_after = -1;
+	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--version") == 0 || strcmp(argv[i], "-v") == 0) {
+			printf("atom-demo %s\n", atom_version());
+			return 0;
+		} else if (strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
+			shot = argv[++i];
+		} else if (strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
+			scale120 = (unsigned)strtoul(argv[++i], NULL, 10);
+		} else if (strcmp(argv[i], "--exit-after") == 0 && i + 1 < argc) {
+			exit_after = strtol(argv[++i], NULL, 10);
+		} else {
+			fprintf(stderr, "usage: atom-demo [--screenshot FILE.ppm "
+				"[--scale 120..960]] [--exit-after MS] [--version]\n");
+			return strcmp(argv[i], "--help") == 0 ? 0 : 2;
+		}
+	}
+	if (atom_init() != 0)
+		return 1;
+	if (shot != NULL)
+		return screenshot(shot, scale120);
+
+	struct demo d = { 0 };
+	atom_widget *win = atom_win_add("tam-atom demo", "org.tamlinux.atom-demo",
+		0, 0);
+	if (win == NULL) {
+		fprintf(stderr, "atom-demo: %s\n", atom_error());
+		return 1;
+	}
+	build(win, &d);
+	if (exit_after >= 0)
+		atom_loop_timer(atom_main_loop(), (uint64_t)exit_after, quit_timer,
+			NULL);
+	int code = atom_run();
+	atom_shutdown();
+	return code;
+}

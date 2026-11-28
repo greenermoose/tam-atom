@@ -1,0 +1,94 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The TrueType parser and the rasterizer, on a font built in memory, on
+ * damaged copies of it. Lifted from tam-last; test_text.c covers the
+ * proportional text layer. */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "check.h"
+#include "atom/raster.h"
+#include "atom/ttf.h"
+#include "ttf_fixture.h"
+
+static long mask_sum(const uint8_t *m, int w, int h)
+{
+	long s = 0;
+	for (int i = 0; i < w * h; i++)
+		s += m[i];
+	return s;
+}
+
+int main(void)
+{
+	struct fx fx;
+	size_t len = fx_build(&fx);
+	struct atom_ttf f;
+	char err[160];
+	struct atom_outline o = { 0 };
+
+	int loaded = atom_ttf_load(&f, fx.b, len, err, sizeof(err));
+	if (loaded != 0)
+		fprintf(stderr, "  fixture: %s\n", err);
+	CHECK(loaded == 0);
+	CHECK(f.units_per_em == 1000 && f.num_glyphs == 4);
+	CHECK(f.x_height == 500 && f.ascender == 800 && f.descender == -200);
+	CHECK(atom_ttf_glyph(&f, 'A') == 1 && atom_ttf_glyph(&f, 'C') == 3);
+	CHECK(atom_ttf_glyph(&f, 'Z') == 0 && atom_ttf_glyph(&f, 0x1F600) == 0);
+	CHECK(atom_ttf_advance(&f, 1) == 600);
+
+	CHECK(atom_ttf_outline(&f, 1, &o) == 0);
+	CHECK(o.npoints == 4 && o.ncontours == 1 && o.ends[0] == 3);
+	CHECK(o.x[2] == 500 && o.y[2] == 700);
+	CHECK(atom_ttf_outline(&f, 2, &o) == 0); /* the composite */
+	CHECK(o.npoints == 4 && o.x[0] == 100 && o.x[1] == 600);
+	CHECK(atom_ttf_outline(&f, 0, &o) == 0 && o.npoints == 0);
+
+	/* Exact area: a 10 x 14 pixel square covers 140 pixels' worth, wherever
+	 * it sits on the grid. */
+	uint8_t mask[32 * 32];
+	CHECK(atom_ttf_outline(&f, 1, &o) == 0);
+	CHECK(atom_raster(&o, 0.02f, 0.02f, 4.0f, 20.0f, mask, 32, 32) == 0);
+	CHECK(labs(mask_sum(mask, 32, 32) - 140 * 255) <= 2);
+	CHECK(mask[10 * 32 + 8] == 255 && mask[2 * 32 + 2] == 0);
+	CHECK(atom_raster(&o, 0.02f, 0.02f, 4.5f, 20.25f, mask, 32, 32) == 0);
+	CHECK(labs(mask_sum(mask, 32, 32) - 140 * 255) <= 140);
+	CHECK(mask[10 * 32 + 4] > 100 && mask[10 * 32 + 4] < 155); /* half */
+	/* Clipped at every edge without writing outside the mask. */
+	CHECK(atom_raster(&o, 0.1f, 0.1f, -10.0f, 40.0f, mask, 32, 32) == 0);
+	CHECK(mask[31 * 32 + 0] == 255 && mask[31 * 32 + 31] == 255);
+	CHECK(mask[0] == 255); /* the square runs off the top too */
+
+	/* Only control points: a rounded shape, smaller than its box. */
+	CHECK(atom_ttf_outline(&f, 3, &o) == 0 && o.npoints == 4);
+	CHECK(atom_raster(&o, 0.02f, 0.02f, 4.0f, 20.0f, mask, 32, 32) == 0);
+	long round_area = mask_sum(mask, 32, 32) / 255;
+	CHECK(round_area > 40 && round_area < 140);
+
+	/* Every truncation of the font, and random damage, fails safely. */
+	uint8_t copy[sizeof(fx.b)];
+	for (size_t cut = 0; cut < len; cut++) {
+		memcpy(copy, fx.b, cut);
+		if (atom_ttf_load(&f, copy, cut, err, sizeof(err)) == 0)
+			for (uint32_t g = 0; g < 4; g++)
+				(void)atom_ttf_outline(&f, g, &o);
+	}
+	srand(2);
+	for (int round = 0; round < 3000; round++) {
+		memcpy(copy, fx.b, len);
+		for (int k = 0; k < 4; k++)
+			copy[(size_t)rand() % len] = (uint8_t)rand();
+		if (atom_ttf_load(&f, copy, len, err, sizeof(err)) != 0)
+			continue;
+		for (uint32_t cp = 'A'; cp <= 'D'; cp++) {
+			uint32_t g = atom_ttf_glyph(&f, cp);
+			if (atom_ttf_outline(&f, g, &o) == 0)
+				(void)atom_raster(&o, 0.02f, 0.02f, 4, 20, mask, 32, 32);
+		}
+	}
+	CHECK(atom_ttf_load(&f, (const uint8_t *)"OTTO", 4, err, sizeof(err)) != 0);
+
+	atom_outline_free(&o);
+	CHECK_DONE("test_ttf");
+}

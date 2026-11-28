@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Keyboard state and layouts (lifted from tam-last): the characters keys
+ * type with Shift, Caps Lock and AltGr, other layouts, and compose. */
+#include "check.h"
+#include "atom/keys.h"
+
+int main(void)
+{
+	struct atom_kbd k;
+	atom_kbd_init(&k);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_A) == 'a');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_1) == '1');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_ENTER) == 0);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_ESC) == 0);
+
+	/* Shift held as a key (before any modifiers event)... */
+	atom_kbd_key(&k, ATOM_KEY_LEFTSHIFT, true);
+	CHECK(atom_kbd_mods(&k) == ATOM_MOD_SHIFT);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_A) == 'A');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_1) == '!');
+	atom_kbd_key(&k, ATOM_KEY_LEFTSHIFT, false);
+	/* ...and from the compositor's modifier state, which wins. */
+	atom_kbd_modifiers(&k, ATOM_XKB_CTRL, 0);
+	CHECK(atom_kbd_mods(&k) == ATOM_MOD_CTRL);
+	atom_kbd_modifiers(&k, ATOM_XKB_MOD4 | ATOM_XKB_MOD1, 0);
+	CHECK(atom_kbd_mods(&k) == (ATOM_MOD_META | ATOM_MOD_ALT));
+	/* Caps Lock shifts letters only. */
+	atom_kbd_modifiers(&k, 0, ATOM_XKB_LOCK);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_A) == 'A');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_1) == '1');
+	atom_kbd_modifiers(&k, 0, 0);
+	CHECK(atom_key_is_modifier(ATOM_KEY_LEFTCTRL));
+	CHECK(!atom_key_is_modifier(ATOM_KEY_TAB));
+
+	/* Leaving forgets held keys. */
+	atom_kbd_leave(&k);
+	CHECK(atom_kbd_mods(&k) == 0);
+
+	/* Other compiled-in layouts. */
+	CHECK(atom_layout_count() >= 7);
+	const struct atom_layout *de = atom_layout_find("de");
+	CHECK(de != NULL);
+	if (de != NULL) {
+		atom_kbd_set_layout(&k, de);
+		CHECK(atom_kbd_char(&k, ATOM_KEY_Y) == 'z');
+		CHECK(atom_kbd_char(&k, ATOM_KEY_Z) == 'y');
+	}
+	CHECK(atom_layout_find("no-such-layout") == NULL);
+
+	/* Compose: a dead key then a letter. */
+	struct atom_compose c;
+	atom_compose_init(&c);
+	uint32_t out = 0;
+	CHECK(atom_compose_feed(&c, ATOM_KEY_DEAD_BIT | ATOM_DEAD_ACUTE, &out) ==
+		ATOM_COMPOSE_PENDING);
+	CHECK(atom_compose_feed(&c, 'e', &out) == ATOM_COMPOSE_DONE);
+	CHECK(out == 0xe9);
+
+	CHECK_DONE("test_keys");
+}

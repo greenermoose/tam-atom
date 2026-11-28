@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Proportional text on the in-memory fixture font (every advance is 600
+ * of 1000 units, so at 10 px each character is 6 px wide), then on the
+ * real UI font when it is installed. */
+#include <string.h>
+
+#include "check.h"
+#include "atom/font.h"
+#include "ttf_fixture.h"
+
+static long ink(const uint32_t *px, int n)
+{
+	long s = 0;
+	for (int i = 0; i < n; i++)
+		s += px[i] & 0xff;
+	return s;
+}
+
+int main(void)
+{
+	struct fx fx;
+	size_t len = fx_build(&fx);
+	struct atom_font f;
+	char err[160];
+	CHECK(atom_font_init(&f, fx.b, len, 10.0f, err, sizeof(err)) == 0);
+	CHECK(f.ascent == 8 && f.descent == 2 && f.line_h == 10);
+
+	CHECK(atom_text_width(&f, "", 0) == 0);
+	CHECK(atom_text_width(&f, "A", 1) == 6);
+	CHECK(atom_text_width(&f, "ABCAB", 5) == 30);
+	/* A newline ends the measure. */
+	CHECK(atom_text_width(&f, "AB\nABC", 6) == 12);
+	/* Invalid UTF-8 counts as one replacement character per byte. */
+	CHECK(atom_text_width(&f, "\xff\xfe", 2) == 12);
+
+	CHECK(atom_text_fit(&f, "AAAAA", 5, 17) == 2);
+	CHECK(atom_text_fit(&f, "AAAAA", 5, 18) == 3);
+	CHECK(atom_text_fit(&f, "AAAAA", 5, 100) == 5);
+	CHECK(atom_text_fit(&f, "AAAAA", 5, 0) == 0);
+
+	/* Breaking: after the last space that fits, at newlines, and inside
+	 * a word wider than the line. */
+	size_t next;
+	const char *t = "AA AA AAAA";
+	CHECK(atom_text_break(&f, t, strlen(t), 33, &next) == 5 && next == 6);
+	CHECK(atom_text_break(&f, t + 6, strlen(t + 6), 33, &next) == 4 &&
+		next == 4);
+	CHECK(atom_text_break(&f, "AB\nC", 4, 100, &next) == 2 && next == 3);
+	CHECK(atom_text_break(&f, "AAAAAAAAAA", 10, 20, &next) == 3 && next == 3);
+	CHECK(atom_text_break(&f, "AAA", 3, 1, &next) == 1 && next == 1);
+
+	/* Glyphs are cached per sub-pixel phase. */
+	const struct atom_glyph *g = atom_font_glyph(&f, 'A', 0);
+	CHECK(g != NULL && g->mask != NULL && g->adv64 == 6 * 64);
+	CHECK(atom_font_glyph(&f, 'A', 0) == g);
+	CHECK(atom_font_glyph(&f, 'A', 2) != g);
+	for (uint32_t cp = 1; cp < 2000; cp++) /* forces the cache to grow */
+		CHECK(atom_font_glyph(&f, cp, cp % 4) != NULL);
+
+	/* Drawing puts ink inside the box and none outside; a cut line
+	 * stays within its width. */
+	uint32_t px[60 * 12];
+	memset(px, 0, sizeof(px));
+	struct atom_surface s;
+	atom_surface_init(&s, px, 60, 12, 60);
+	int end = atom_text_draw(&s, &f, 0, 9, "AB", 2, 0xffffffffu);
+	CHECK(end == 12);
+	CHECK(ink(px, 60 * 12) > 0);
+	memset(px, 0, sizeof(px));
+	atom_text_draw_fit(&s, &f, 0, 9, "AAAAAAAAAAAA", 12, 30, 0xffffffffu);
+	long beyond = 0;
+	for (int y = 0; y < 12; y++)
+		beyond += ink(px + y * 60 + 31, 29);
+	CHECK(beyond == 0);
+	atom_font_close(&f);
+
+	/* Bad sizes are refused. */
+	CHECK(atom_font_init(&f, fx.b, len, 1.0f, err, sizeof(err)) != 0);
+	CHECK(atom_font_init(&f, fx.b, len, 10000.0f, err, sizeof(err)) != 0);
+
+	/* The real UI font, when it is here: proportional, with fallbacks. */
+	const char *sans = atom_font_find(ATOM_FONT_SANS);
+	if (sans != NULL) {
+		CHECK(atom_font_open(&f, sans, 14.0f, err, sizeof(err)) == 0);
+		int wi = atom_text_width(&f, "iiii", 4);
+		int wm = atom_text_width(&f, "MMMM", 4);
+		CHECK(wi > 0 && wm > wi * 2);
+		printf("test_text: %s at 14 px: line %d, 'MMMM' %d px, 'iiii' %d px\n",
+			sans, f.line_h, wm, wi);
+		const char *icons = atom_font_find(ATOM_FONT_ICONS);
+		if (icons != NULL)
+			CHECK(atom_font_add_fallback(&f, icons) == 0);
+		atom_font_close(&f);
+	} else {
+		printf("test_text: no UI font installed; real-font checks skipped\n");
+	}
+
+	CHECK_DONE("test_text");
+}

@@ -1,0 +1,587 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Windows: the root of a widget tree. A window is an xdg toplevel
+ * (borderless and opaque: tam-pane draws the frame) or an offscreen
+ * surface. It owns input routing, focus, and drawing: layout and damage
+ * are collected during events, then drawn once per compositor frame,
+ * only where something changed. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <tam.h>
+
+#include "win.h"
+
+struct atom_wl_display *atom__display(void);
+int atom__app_add_win(atom_widget *win);
+
+#define BTN_LEFT 0x110u
+
+/* The class: a window lays its children out as a column. */
+
+static int win_padding(const atom_widget *w)
+{
+	return atom__metric(w, "padding");
+}
+
+static int win_spacing(const atom_widget *w)
+{
+	return atom__px(w, atom_theme_core_metric(atom__theme(), "spacing"));
+}
+
+static void win_measure(atom_widget *w, enum atom_orient o, int for_size,
+	int *min, int *nat)
+{
+	atom__box_measure(w, o, for_size, min, nat, ATOM_VERTICAL,
+		win_spacing(w), win_padding(w));
+}
+
+static void win_allocate(atom_widget *w)
+{
+	atom__box_allocate(w, ATOM_VERTICAL, win_spacing(w), win_padding(w));
+}
+
+static void win_draw(atom_widget *w, struct atom_surface *s)
+{
+	atom_draw_fill(s, w->geom, atom__color(w, "bg"));
+}
+
+static void win_destroy(atom_widget *w)
+{
+	struct atom_win *win = w->priv;
+	for (int i = 0; i < win->nfonts; i++)
+		if (win->fonts[i].ok)
+			atom_font_close(&win->fonts[i].font);
+	if (win->wl_open)
+		atom_wl_window_close(&win->wl);
+	free(win->offpx);
+	free(win->title);
+}
+
+const struct atom_class atom__win_class = {
+	.name = "window",
+	.measure = win_measure,
+	.allocate = win_allocate,
+	.draw = win_draw,
+	.destroy = win_destroy,
+	.container = true,
+};
+
+/* Fonts are opened at device sizes, so a new scale drops them. */
+static void drop_fonts(struct atom_win *win)
+{
+	for (int i = 0; i < win->nfonts; i++)
+		if (win->fonts[i].ok)
+			atom_font_close(&win->fonts[i].font);
+	win->nfonts = 0;
+}
+
+static void set_device_size(atom_widget *root)
+{
+	struct atom_win *win = root->priv;
+	win->w = (int)(((long)win->lw * win->scale120 + 60) / 120);
+	win->h = (int)(((long)win->lh * win->scale120 + 60) / 120);
+	if (win->w < 1)
+		win->w = 1;
+	if (win->h < 1)
+		win->h = 1;
+	atom_damage_reset(&win->damage, win->w, win->h);
+	atom_damage_all(&win->damage);
+	atom_damage_reset(&win->last, win->w, win->h);
+	win->need_layout = true;
+}
+
+static void layout(atom_widget *root)
+{
+	struct atom_win *win = root->priv;
+	root->geom = (struct atom_rect){ 0, 0, win->w, win->h };
+	win_allocate(root);
+	win->need_layout = false;
+	atom_damage_reset(&win->damage, win->w, win->h);
+	atom_damage_all(&win->damage);
+}
+
+/* Bring the rectangles last drawn into prev into b, which holds the
+ * frame before that, so b is current before this frame's damage. */
+static void copy_forward(struct atom_buffer *b, const struct atom_buffer *prev,
+	const struct atom_damage *last)
+{
+	const struct atom_rect *rects;
+	int n = atom_damage_rects(last, &rects);
+	for (int i = 0; i < n; i++) {
+		struct atom_rect r = atom_rect_intersect(rects[i],
+			(struct atom_rect){ 0, 0, b->width, b->height });
+		for (int y = r.y; y < r.y + r.h; y++)
+			memcpy(b->pixels + (size_t)y * (size_t)b->width + (size_t)r.x,
+				prev->pixels + (size_t)y * (size_t)prev->width + (size_t)r.x,
+				(size_t)r.w * sizeof(uint32_t));
+	}
+}
+
+static bool retry_update(void *data)
+{
+	atom__win_update(data);
+	return false;
+}
+
+void atom__win_update(void *data)
+{
+	atom_widget *root = data;
+	struct atom_win *win = root->priv;
+	win->scheduled = false;
+	if (root->dead)
+		return;
+	/* Without fractional scaling the integer buffer scale applies. */
+	if (!win->offscreen && win->wl_open && win->wl.viewport == 0) {
+		unsigned s = (unsigned)win->wl.buffer_scale * 120u;
+		if (s >= 120 && s != win->scale120) {
+			win->scale120 = s;
+			drop_fonts(win);
+			set_device_size(root);
+		}
+	}
+	if (win->need_layout)
+		layout(root);
+	if (atom_damage_empty(&win->damage))
+		return;
+	if (win->offscreen) {
+		struct atom_surface s;
+		atom_surface_init(&s, win->offpx, win->w, win->h, win->w);
+		atom__win_paint(root, &s, &win->damage);
+		atom_damage_reset(&win->damage, win->w, win->h);
+		return;
+	}
+	if (!win->configured || atom_wl_window_frame_pending(&win->wl))
+		return; /* the frame callback comes back here */
+	struct atom_buffer *b = atom_wl_window_buffer(&win->wl, win->w, win->h);
+	if (b == NULL) {
+		/* Both buffers are still with the compositor. */
+		atom_loop_timer(atom_main_loop(), 4, retry_update, root);
+		return;
+	}
+	/* What b needs: this frame's damage, plus what the other buffer got
+	 * last frame (copied across), or everything when b is new. */
+	struct atom_damage draw = win->damage;
+	int idx = (int)(b - win->wl.bufs);
+	if (win->good_gen[idx] != b->gen)
+		atom_damage_all(&draw);
+	else if (b != win->last_buf && win->last_buf != NULL &&
+	    win->good_gen[1 - idx] == win->last_buf->gen &&
+	    win->last_buf->width == b->width &&
+	    win->last_buf->height == b->height)
+		copy_forward(b, win->last_buf, &win->last);
+	else if (b != win->last_buf)
+		atom_damage_all(&draw);
+	struct atom_surface s;
+	atom_surface_init(&s, b->pixels, b->width, b->height, b->width);
+	atom__win_paint(root, &s, &draw);
+
+	struct atom_wl_rect wr[ATOM_DAMAGE_MAX];
+	const struct atom_rect *rects;
+	int n = atom_damage_rects(&win->damage, &rects);
+	for (int i = 0; i < n; i++)
+		wr[i] = (struct atom_wl_rect){ rects[i].x, rects[i].y, rects[i].w,
+			rects[i].h };
+	atom_wl_window_present_damage(&win->wl, b, win->lw, win->lh, wr,
+		(size_t)n);
+	win->last = win->damage;
+	win->last_buf = b;
+	win->good_gen[idx] = b->gen;
+	atom_damage_reset(&win->damage, win->w, win->h);
+}
+
+static void schedule(atom_widget *root)
+{
+	struct atom_win *win = root->priv;
+	if (!win->scheduled) {
+		win->scheduled = true;
+		atom_loop_defer(atom_main_loop(), atom__win_update, root);
+	}
+}
+
+/* Focus, hover and grab. */
+
+bool atom__focus_visible(const atom_widget *w)
+{
+	(void)w;
+	/* Drawn whenever a widget has focus; focus moves only by keyboard
+	 * (a click does not take it), as GTK's focus-visible would. */
+	return true;
+}
+
+void atom__win_focus_set(atom_widget *root, atom_widget *w)
+{
+	struct atom_win *win = root->priv;
+	if (win->focus == w)
+		return;
+	atom_widget *old = win->focus;
+	win->focus = w;
+	if (old != NULL) {
+		old->focused = false;
+		if (old->cls->event != NULL)
+			old->cls->event(old, &(struct atom_event){
+				.type = ATOM_EV_FOCUS_OUT });
+		atom__damage(old);
+	}
+	if (w != NULL) {
+		w->focused = true;
+		if (w->cls->event != NULL)
+			w->cls->event(w, &(struct atom_event){
+				.type = ATOM_EV_FOCUS_IN });
+		atom__damage(w);
+	}
+}
+
+static bool within(const atom_widget *w, const atom_widget *top)
+{
+	for (; w != NULL; w = w->parent)
+		if (w == top)
+			return true;
+	return false;
+}
+
+void atom__win_unref(atom_widget *root, atom_widget *gone)
+{
+	if (root == NULL || root->priv == NULL)
+		return;
+	struct atom_win *win = root->priv;
+	if (win->focus != NULL && within(win->focus, gone)) {
+		win->focus->focused = false;
+		win->focus = NULL;
+	}
+	if (win->hover != NULL && within(win->hover, gone)) {
+		win->hover->hover = false;
+		win->hover = NULL;
+	}
+	if (win->grab != NULL && within(win->grab, gone)) {
+		win->grab->pressed = false;
+		win->grab = NULL;
+	}
+}
+
+static void send(atom_widget *w, const struct atom_event *ev)
+{
+	if (w != NULL && !w->dead && w->cls->event != NULL &&
+	    !atom_disabled_get(w))
+		w->cls->event(w, ev);
+}
+
+static void set_hover(atom_widget *root, atom_widget *w)
+{
+	struct atom_win *win = root->priv;
+	if (win->hover == w)
+		return;
+	atom_widget *old = win->hover;
+	win->hover = w;
+	if (old != NULL) {
+		old->hover = false;
+		send(old, &(struct atom_event){ .type = ATOM_EV_LEAVE });
+		atom__damage(old);
+	}
+	if (w != NULL) {
+		w->hover = true;
+		send(w, &(struct atom_event){ .type = ATOM_EV_ENTER });
+		atom__damage(w);
+	}
+}
+
+static int to_device(const struct atom_win *win, double v)
+{
+	return (int)(v * (double)win->scale120 / 120.0);
+}
+
+static void on_pointer(void *ud, double x, double y)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	int dx = to_device(win, x), dy = to_device(win, y);
+	atom_widget *hit = atom__hit(root, dx, dy);
+	if (win->grab != NULL) {
+		/* While a button is held, only the widget that took the press
+		 * is "hovered" (pressed buttons look up only while inside). */
+		set_hover(root, hit == win->grab ? win->grab : NULL);
+		send(win->grab, &(struct atom_event){ .type = ATOM_EV_MOTION,
+			.x = dx, .y = dy, .inside = hit == win->grab });
+		return;
+	}
+	set_hover(root, hit);
+	if (hit != NULL)
+		send(hit, &(struct atom_event){ .type = ATOM_EV_MOTION,
+			.x = dx, .y = dy, .inside = true });
+}
+
+static void on_pointer_leave(void *ud)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	if (win->grab == NULL)
+		set_hover(root, NULL);
+}
+
+static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
+{
+	(void)time;
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	if (button != BTN_LEFT)
+		return;
+	if (pressed) {
+		atom_widget *t = win->hover;
+		if (t == NULL || atom_disabled_get(t))
+			return;
+		win->grab = t;
+		t->pressed = true;
+		send(t, &(struct atom_event){ .type = ATOM_EV_PRESS,
+			.button = button, .inside = true });
+		atom__damage(t);
+		return;
+	}
+	atom_widget *g = win->grab;
+	if (g == NULL)
+		return;
+	win->grab = NULL;
+	bool inside = win->hover == g;
+	g->pressed = false;
+	atom__damage(g);
+	send(g, &(struct atom_event){ .type = ATOM_EV_RELEASE,
+		.button = button, .inside = inside });
+}
+
+static void on_key(void *ud, uint32_t code, bool pressed)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	atom_kbd_key(&win->kbd, code, pressed);
+	if (!pressed || atom_key_is_modifier(code))
+		return;
+	unsigned mods = atom_kbd_mods(&win->kbd) & ~(unsigned)ATOM_MOD_ALTGR;
+	for (int i = 0; i < win->nkeys; i++) {
+		if (win->keys[i].key == code && win->keys[i].mods == mods) {
+			win->keys[i].cb(root, win->keys[i].data);
+			return;
+		}
+	}
+	if (code == ATOM_KEY_TAB && (mods & ~(unsigned)ATOM_MOD_SHIFT) == 0) {
+		atom_widget *n = atom__focus_next(root, win->focus,
+			(mods & ATOM_MOD_SHIFT) != 0);
+		if (n != NULL)
+			atom__win_focus_set(root, n);
+		return;
+	}
+	if (win->focus != NULL)
+		send(win->focus, &(struct atom_event){ .type = ATOM_EV_KEY,
+			.key = code, .mods = mods,
+			.cp = atom_kbd_char(&win->kbd, code) });
+}
+
+static void on_focus_in(void *ud, const uint32_t *codes, size_t n)
+{
+	atom_widget *root = ud;
+	atom_kbd_enter(&((struct atom_win *)root->priv)->kbd, codes, n);
+}
+
+static void on_focus_out(void *ud)
+{
+	atom_widget *root = ud;
+	atom_kbd_leave(&((struct atom_win *)root->priv)->kbd);
+}
+
+static void on_modifiers(void *ud, uint32_t depressed, uint32_t locked)
+{
+	atom_widget *root = ud;
+	atom_kbd_modifiers(&((struct atom_win *)root->priv)->kbd, depressed,
+		locked);
+}
+
+static void natural_size(atom_widget *root, int *lw, int *lh)
+{
+	struct atom_win *win = root->priv;
+	int min, nat_w, nat_h;
+	win_measure(root, ATOM_HORIZONTAL, -1, &min, &nat_w);
+	win_measure(root, ATOM_VERTICAL, nat_w, &min, &nat_h);
+	*lw = (int)(((long)nat_w * 120 + win->scale120 - 1) / win->scale120);
+	*lh = (int)(((long)nat_h * 120 + win->scale120 - 1) / win->scale120);
+}
+
+static void on_configure(void *ud, int width, int height)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	int nw, nh;
+	if (width <= 0 || height <= 0)
+		natural_size(root, &nw, &nh);
+	if (width <= 0)
+		width = win->req_w > 0 ? win->req_w : nw;
+	if (height <= 0)
+		height = win->req_h > 0 ? win->req_h : nh;
+	bool changed = !win->configured || width != win->lw || height != win->lh;
+	win->configured = true;
+	win->lw = width;
+	win->lh = height;
+	if (changed)
+		set_device_size(root);
+	/* Every configure needs a commit in answer. */
+	atom_damage_all(&win->damage);
+	schedule(root);
+}
+
+static void on_close(void *ud)
+{
+	atom_emit(ud, ATOM_CLOSE);
+}
+
+static void on_frame(void *ud)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	if (!atom_damage_empty(&win->damage) || win->need_layout)
+		schedule(root);
+}
+
+static void on_scale(void *ud, uint32_t scale120)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	if (scale120 == win->scale120)
+		return;
+	win->scale120 = scale120;
+	drop_fonts(win);
+	if (win->configured)
+		set_device_size(root);
+	schedule(root);
+}
+
+static const struct atom_wl_window_events win_events = {
+	.configure = on_configure,
+	.close = on_close,
+	.frame = on_frame,
+	.key = on_key,
+	.focus_in = on_focus_in,
+	.focus_out = on_focus_out,
+	.modifiers = on_modifiers,
+	.scale = on_scale,
+	.pointer_enter = on_pointer,
+	.pointer_leave = on_pointer_leave,
+	.pointer_motion = on_pointer,
+	.pointer_button = on_button,
+};
+
+static atom_widget *new_root(int w, int h, unsigned scale120)
+{
+	if (atom_init() != 0)
+		return NULL;
+	atom_widget *root = atom__new(&atom__win_class, NULL,
+		sizeof(struct atom_win));
+	if (root == NULL)
+		return NULL;
+	struct atom_win *win = root->priv;
+	win->req_w = w > 0 ? w : 0;
+	win->req_h = h > 0 ? h : 0;
+	win->scale120 = scale120 >= 120 && scale120 <= 960 ? scale120 : 120;
+	atom_kbd_init(&win->kbd);
+	atom_damage_reset(&win->damage, 0, 0);
+	atom_damage_reset(&win->last, 0, 0);
+	return root;
+}
+
+atom_widget *atom_win_add(const char *title, const char *app_id, int w, int h)
+{
+	struct atom_wl_display *dpy = atom__display();
+	if (dpy == NULL)
+		return NULL;
+	atom_widget *root = new_root(w, h, 120);
+	if (root == NULL)
+		return NULL;
+	struct atom_win *win = root->priv;
+	if (atom_wl_window_open_on(&win->wl, dpy, title ? title : "",
+		    app_id ? app_id : "tam-atom", &win_events, root) != 0) {
+		atom__free_tree(root);
+		return NULL;
+	}
+	win->wl_open = true;
+	win->title = title ? strdup(title) : NULL;
+	if (atom__app_add_win(root) != 0) {
+		atom__free_tree(root);
+		return NULL;
+	}
+	return root;
+}
+
+atom_widget *atom_win_offscreen(int w, int h, unsigned scale120)
+{
+	if (w <= 0 || h <= 0 || w > 8192 || h > 8192)
+		return NULL;
+	atom_widget *root = new_root(w, h, scale120);
+	if (root == NULL)
+		return NULL;
+	struct atom_win *win = root->priv;
+	win->offscreen = true;
+	win->configured = true;
+	win->lw = w;
+	win->lh = h;
+	set_device_size(root);
+	win->offpx = calloc((size_t)win->w * (size_t)win->h, sizeof(uint32_t));
+	if (win->offpx == NULL || atom__app_add_win(root) != 0) {
+		atom__free_tree(root);
+		return NULL;
+	}
+	return root;
+}
+
+const struct atom_surface *atom_win_render(atom_widget *root)
+{
+	static struct atom_surface s;
+	if (root == NULL || root->cls != &atom__win_class)
+		return NULL;
+	struct atom_win *win = root->priv;
+	if (!win->offscreen)
+		return NULL;
+	atom__win_update(root);
+	atom_surface_init(&s, win->offpx, win->w, win->h, win->w);
+	return &s;
+}
+
+void atom_win_title_set(atom_widget *root, const char *title)
+{
+	if (root == NULL || root->cls != &atom__win_class || title == NULL)
+		return;
+	struct atom_win *win = root->priv;
+	free(win->title);
+	win->title = strdup(title);
+	if (win->wl_open)
+		atom_wl_window_set_title(&win->wl, title);
+}
+
+int atom_win_key(atom_widget *root, unsigned mods, uint32_t key, atom_cb cb,
+	void *data)
+{
+	if (root == NULL || root->cls != &atom__win_class || cb == NULL)
+		return -1;
+	struct atom_win *win = root->priv;
+	if (win->nkeys >= ATOM_WIN_KEYS)
+		return -1;
+	win->keys[win->nkeys].mods = mods;
+	win->keys[win->nkeys].key = key;
+	win->keys[win->nkeys].cb = cb;
+	win->keys[win->nkeys].data = data;
+	win->nkeys++;
+	return 0;
+}
+
+/* Test hooks: feed input to an offscreen window as the compositor would.
+ * Coordinates are logical pixels. */
+void atom__test_pointer(atom_widget *root, double x, double y);
+void atom__test_button(atom_widget *root, bool pressed);
+void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
+void atom__test_pointer(atom_widget *root, double x, double y)
+{
+	on_pointer(root, x, y);
+}
+void atom__test_button(atom_widget *root, bool pressed)
+{
+	on_button(root, BTN_LEFT, pressed, 0);
+}
+void atom__test_key(atom_widget *root, uint32_t code, bool pressed)
+{
+	on_key(root, code, pressed);
+}

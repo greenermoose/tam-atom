@@ -1,0 +1,63 @@
+#!/bin/sh
+# atom-demo on a real compositor, without touching the desktop: tam-pane
+# runs on wlroots' headless backend with a private XDG_RUNTIME_DIR, starts
+# atom-demo (which closes itself after a moment), and logs the window it
+# maps. Modelled on tam-last's tests/headless.sh.
+#
+#   tests/headless.sh ATOM_DEMO TAM_PANE
+#
+# Skipped (not failed) when the tam-pane build is missing.
+set -u
+demo=$1
+pane=$2
+
+if [ ! -x "$pane" ]; then
+	echo "headless: skipped (no tam-pane build at $pane)"
+	exit 0
+fi
+case $demo in /*) ;; *) demo="$(pwd)/$demo" ;; esac
+
+dir=$(mktemp -d "${TMPDIR:-/tmp}/tam-atom-headless.XXXXXX") || exit 1
+chmod 700 "$dir"
+cleanup() { rm -rf "$dir"; }
+trap cleanup EXIT
+
+cat >"$dir/run.sh" <<EOF
+#!/bin/sh
+"$demo" --exit-after 1500 2>"$dir/demo.err"
+echo \$? > "$dir/status"
+EOF
+chmod +x "$dir/run.sh"
+
+env -u WAYLAND_DISPLAY -u DISPLAY XDG_RUNTIME_DIR="$dir" \
+	WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 \
+	"$pane" -d -s "$dir/run.sh" \
+	>"$dir/log" 2>&1 &
+pid=$!
+i=0
+while [ ! -s "$dir/status" ] && [ "$i" -lt 60 ]; do
+	sleep 0.2
+	i=$((i + 1))
+done
+kill -TERM "$pid" 2>/dev/null
+wait "$pid"
+
+fail=0
+if grep -q 'window mapped:.*atom-demo' "$dir/log" 2>/dev/null; then
+	echo "headless: atom-demo window mapped: ok"
+else
+	echo "headless: atom-demo window mapped: FAILED"
+	fail=1
+fi
+status=$(cat "$dir/status" 2>/dev/null)
+if [ "$status" = 0 ]; then
+	echo "headless: atom-demo exit status: ok"
+else
+	echo "headless: atom-demo exit status: FAILED (got '${status:-none}', want 0)"
+	fail=1
+fi
+if [ "$fail" -ne 0 ]; then
+	sed 's/^/  | demo: /' "$dir/demo.err" 2>/dev/null | head -10
+	grep -E 'atom|mapped|ERROR|error' "$dir/log" | head -20 | sed 's/^/  | /'
+fi
+exit "$fail"

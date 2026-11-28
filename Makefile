@@ -1,0 +1,139 @@
+# tam-atom: the Tamlinux widget toolkit. Plain Make; no other build system.
+#
+#   make            build build/libatom.a, build/tam-atom.pc, build/atom-demo
+#   make test       unit tests, the dependency check, then the headless check
+#   make sanitize   build in build/sanitize with ASan and UBSan, run the tests
+#   make install    install headers, library and .pc to PREFIX ($HOME/.local)
+#   make uninstall  remove what install put there
+#   make clean      remove build/
+#
+# The only dependencies are the C library and libtam, linked statically
+# from LIBTAM_PREFIX (arch/dependencies.md). No pkg-config, no
+# wayland-scanner: the Wayland code is our own.
+
+PREFIX ?= $(HOME)/.local
+INCLUDEDIR ?= $(PREFIX)/include
+LIBDIR ?= $(PREFIX)/lib
+PKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
+LIBTAM_PREFIX ?= $(HOME)/.local
+ifneq ($(wildcard $(LIBTAM_PREFIX)/include/tam.h),)
+LIBTAM_INC ?= $(LIBTAM_PREFIX)/include
+else
+LIBTAM_INC ?= ../libtam/include
+endif
+ifneq ($(wildcard $(LIBTAM_PREFIX)/lib/libtam.a),)
+LIBTAM ?= $(LIBTAM_PREFIX)/lib/libtam.a
+else
+LIBTAM ?= ../libtam/build/libtam.a
+endif
+# A tam-pane build for the headless check; skipped when it is missing.
+TAM_PANE ?= ../tam-pane/build/tam-pane
+
+# Where objects and binaries go; make sanitize uses build/sanitize.
+B ?= build
+
+VERSION := $(shell tr -d '[:space:]' < VERSION)
+
+CFLAGS ?= -O2 -g
+override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla \
+	-D_XOPEN_SOURCE=700 -Iinclude -I$(B)/include -I$(LIBTAM_INC) \
+	-ffile-prefix-map=$(CURDIR)=. -MMD -MP
+LDLIBS = $(LIBTAM) -lm
+
+# Compiled-in keyboard layouts (us first so 'include us' resolves) and
+# compose rules, lifted from tam-last.
+LAYOUT_SRCS = layouts/us.layout layouts/us-intl.layout layouts/dvorak.layout \
+	layouts/colemak.layout layouts/uk.layout layouts/de.layout \
+	layouts/fr.layout
+COMPOSE_SRC = layouts/compose
+
+# The layers, bottom up (arch/layers.md). One archive: static linking
+# takes only the objects a program uses.
+SRCS = src/loop/loop.c \
+	src/draw/draw.c \
+	src/font/ttf.c src/font/raster.c src/font/font.c src/font/text.c \
+	src/theme/theme.c src/theme/tamarack.c \
+	src/keys/keymap.c src/keys/compose.c \
+	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \
+	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
+	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c
+OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS)) $(B)/obj/keys/layouts_gen.o
+VERSION_H = $(B)/include/atom/version.h
+
+TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
+	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
+	$(B)/tests/test_wire $(B)/tests/test_ui
+
+all: $(B)/libatom.a $(B)/tam-atom.pc $(B)/atom-demo
+
+$(VERSION_H): VERSION
+	@mkdir -p $(@D)
+	printf '%s\n' '/* Generated from VERSION by make. */' \
+		'#ifndef ATOM_VERSION_H' '#define ATOM_VERSION_H' \
+		'#define ATOM_VERSION_STRING "$(VERSION)"' '#endif' > $@
+
+$(B)/gen-layouts: tools/gen-layouts.c include/atom/evdev.h include/atom/keys.h
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tools/gen-layouts.c
+
+$(B)/layouts_gen.c: $(B)/gen-layouts $(LAYOUT_SRCS) $(COMPOSE_SRC)
+	$(B)/gen-layouts -o $@ -c $(COMPOSE_SRC) $(LAYOUT_SRCS)
+
+$(B)/obj/keys/layouts_gen.o: $(B)/layouts_gen.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(B)/obj/%.o: src/%.c $(VERSION_H)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(B)/libatom.a: $(OBJS)
+	rm -f $@
+	$(AR) rcs $@ $(OBJS)
+
+$(B)/tam-atom.pc: Makefile VERSION
+	@mkdir -p $(@D)
+	printf '%s\n' 'prefix=$(PREFIX)' 'includedir=$(INCLUDEDIR)' \
+		'libdir=$(LIBDIR)' '' 'Name: tam-atom' \
+		'Description: The Tamlinux widget toolkit' \
+		'Version: $(VERSION)' 'Requires.private: libtam' \
+		'Cflags: -I$${includedir}' 'Libs: -L$${libdir} -latom -lm' > $@
+
+$(B)/atom-demo: sandbox/atom-demo.c $(B)/libatom.a $(LIBTAM)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ sandbox/atom-demo.c $(B)/libatom.a \
+		$(LDLIBS)
+
+$(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM) tests/check.h
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
+		$(LDLIBS)
+
+test: $(TESTS) $(B)/atom-demo
+	@for t in $(TESTS); do $$t || exit 1; done
+	@test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || \
+		{ echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }
+	@echo "version: atom-demo $(VERSION): ok"
+	@sh tests/deps.sh $(B)/atom-demo
+	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE)
+
+sanitize:
+	$(MAKE) B=build/sanitize \
+		CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
+		LDFLAGS='-fsanitize=address,undefined' test
+
+install: $(B)/libatom.a $(B)/tam-atom.pc $(VERSION_H)
+	install -d $(DESTDIR)$(INCLUDEDIR)/atom
+	install -m644 include/atom/*.h $(VERSION_H) $(DESTDIR)$(INCLUDEDIR)/atom/
+	install -Dm644 $(B)/libatom.a $(DESTDIR)$(LIBDIR)/libatom.a
+	install -Dm644 $(B)/tam-atom.pc $(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc
+
+uninstall:
+	rm -rf $(DESTDIR)$(INCLUDEDIR)/atom
+	rm -f $(DESTDIR)$(LIBDIR)/libatom.a $(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc
+
+clean:
+	rm -rf build
+
+.PHONY: all test sanitize install uninstall clean
+
+-include $(shell find $(B) -name '*.d' 2>/dev/null)
