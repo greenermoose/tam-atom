@@ -13,6 +13,7 @@ atom_widget *atom__new(const struct atom_class *cls, atom_widget *parent,
 	if (parent == NULL ? cls != &atom__win_class :
 	    parent->dead || !parent->cls->container ||
 	    (parent->cls->input_self && atom__win(parent)->local_layout != parent) ||
+	    (parent->cls->internal_children && !cls->internal_slot) ||
 	    (parent->cls->child_class != NULL && parent->cls->child_class != cls) ||
 	    (parent->cls->single_child && parent->first != NULL))
 		return NULL;
@@ -111,14 +112,16 @@ static void mark_dead(atom_widget *w)
 
 void atom_del(atom_widget *w)
 {
-	if (w == NULL || w->dead)
+	if (w == NULL || w->dead || w->cls->internal_slot)
 		return;
 	atom_widget *root = w->root;
 	mark_dead(w);
 	if (root != w)
 		atom__win_unref(root, w);
-	else if (w->cls == &atom__win_class)
+	else if (w->cls == &atom__win_class) {
+		atom__popup_close(w);
 		atom__app_remove_win(w);
+	}
 	if (w->parent != NULL) {
 		atom_widget *p = w->parent;
 		if (w->prev != NULL)
@@ -152,6 +155,7 @@ void atom__free_tree(atom_widget *w)
 		free(h);
 		h = next;
 	}
+	free(w->tooltip);
 	free(w->priv);
 	free(w);
 }
@@ -450,7 +454,8 @@ static void paint(atom_widget *w, struct atom_surface *s, struct atom_rect area)
 		s->clip = atom_rect_intersect(old, w->cls->child_clip(w));
 	if (!atom_rect_empty(s->clip))
 		for (atom_widget *c = w->first; c != NULL; c = c->next)
-			paint(c, s, s->clip);
+			if (!c->overlay)
+				paint(c, s, s->clip);
 	s->clip = old;
 }
 
@@ -462,6 +467,10 @@ void atom__win_paint(atom_widget *root, struct atom_surface *s,
 	for (int i = 0; i < n; i++) {
 		struct atom_rect old = atom_draw_clip(s, rects[i]);
 		paint(root, s, rects[i]);
+		atom_widget *modal = atom__win(root)->modal;
+		if (modal != NULL)
+			paint(modal, s, rects[i]);
+		atom__popup_paint(root, s);
 		s->clip = old;
 	}
 }
@@ -473,6 +482,8 @@ atom_widget *atom__hit(atom_widget *w, int x, int y)
 	if (w->cls->input_self || (w->cls->child_clip != NULL &&
 	    !atom_rect_contains(w->cls->child_clip(w), x, y)))
 		return w;
+	if (w == w->root && atom__win(w)->modal != NULL)
+		return atom__hit(atom__win(w)->modal, x, y);
 	/* Later children draw on top, so look at them first. */
 	for (atom_widget *c = w->last; c != NULL; c = c->prev) {
 		atom_widget *h = atom__hit(c, x, y);
@@ -486,6 +497,14 @@ static bool can_focus(const atom_widget *w)
 {
 	if (!w->cls->focusable || w->dead || atom_disabled_get(w))
 		return false;
+	atom_widget *modal = atom__win(w)->modal;
+	if (modal != NULL) {
+		const atom_widget *p = w;
+		while (p != NULL && p != modal)
+			p = p->parent;
+		if (p == NULL)
+			return false;
+	}
 	for (const atom_widget *p = w; p != NULL; p = p->parent)
 		if (!p->visible || (p != w && p->cls->input_self))
 			return false;

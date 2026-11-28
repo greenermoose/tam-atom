@@ -58,7 +58,8 @@ SRCS = src/loop/loop.c \
 	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \
 	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
-	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c
+	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
+	src/ui/panes.c src/ui/dialog.c src/ui/popup.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS)) $(B)/obj/keys/layouts_gen.o
 VERSION_H = $(B)/include/atom/version.h
 
@@ -131,7 +132,7 @@ test: $(TESTS) $(B)/atom-demo $(B)/sandbox/signal-decoder
 		{ echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }
 	@echo "version: atom-demo $(VERSION): ok"
 	@sh tests/deps.sh $(B)/atom-demo
-	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/sandbox/signal-decoder
+	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/sandbox/signal-decoder $(B)/tests/test_ui
 
 sanitize:
 	$(MAKE) B=build/sanitize \

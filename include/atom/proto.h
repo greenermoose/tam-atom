@@ -33,6 +33,7 @@ enum {
 	ATOM_PRIMARY_DEVICE_DATA_OFFER = 0, ATOM_PRIMARY_DEVICE_SELECTION = 1,
 	ATOM_WM_BASE_PING = 0,
 	ATOM_XDG_SURFACE_CONFIGURE = 0,
+	ATOM_POPUP_CONFIGURE = 0, ATOM_POPUP_DONE = 1,
 	ATOM_TOPLEVEL_CONFIGURE = 0, ATOM_TOPLEVEL_CLOSE = 1,
 	ATOM_TOPLEVEL_CONFIGURE_BOUNDS = 2, ATOM_TOPLEVEL_WM_CAPABILITIES = 3,
 	ATOM_FRACTIONAL_PREFERRED_SCALE = 0,
@@ -115,6 +116,15 @@ void atom_primary_offer_receive(struct atom_wire *w, uint32_t offer,
 void atom_primary_offer_destroy(struct atom_wire *w, uint32_t offer);
 
 void atom_wm_base_pong(struct atom_wire *w, uint32_t wm_base, uint32_t serial);
+uint32_t atom_wm_base_create_positioner(struct atom_wire *w, uint32_t wm);
+void atom_positioner_place(struct atom_wire *w, uint32_t id, int width, int height,
+	int x, int y, int anchor_width, int anchor_height);
+void atom_positioner_destroy(struct atom_wire *w, uint32_t id);
+uint32_t atom_xdg_surface_get_popup(struct atom_wire *w, uint32_t surface,
+	uint32_t parent, uint32_t positioner, void *data);
+void atom_popup_grab(struct atom_wire *w, uint32_t id, uint32_t seat, uint32_t serial);
+void atom_popup_destroy(struct atom_wire *w, uint32_t id);
+bool atom_surface_input_empty(struct atom_wire *w, uint32_t compositor, uint32_t surface);
 uint32_t atom_wm_base_get_xdg_surface(struct atom_wire *w, uint32_t wm_base,
 	uint32_t surface, void *data);
 void atom_xdg_surface_destroy(struct atom_wire *w, uint32_t xdg_surface);

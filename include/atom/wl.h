@@ -61,7 +61,7 @@ struct atom_wl_display {
 	uint32_t keyboard, pointer;
 	uint32_t sync_cb;
 	bool synced;
-	uint32_t last_serial;
+	uint32_t last_serial, input_serial; /* input_serial is valid during a press callback */
 	uint32_t pointer_enter_serial;
 	int32_t repeat_rate, repeat_delay;
 	/* Currently focused windows for seat devices. */
@@ -97,7 +97,7 @@ struct atom_wl_display {
 /* One xdg-shell toplevel window attached to a atom_wl_display. */
 struct atom_wl_window {
 	struct atom_wl_display *dpy;
-	uint32_t surface, xdg_surface, toplevel;
+	uint32_t surface, xdg_surface, toplevel, popup;
 	uint32_t viewport, fractional;
 	uint32_t frame_cb;
 	int dest_w, dest_h; /* the viewport destination last set */
@@ -138,6 +138,10 @@ void atom_wl_display_repeat_info(const struct atom_wl_display *dpy, int32_t *rat
 int atom_wl_window_open_on(struct atom_wl_window *win, struct atom_wl_display *dpy,
 	const char *title, const char *app_id,
 	const struct atom_wl_window_events *ev, void *ud);
+int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *parent,
+	struct atom_wl_rect anchor, int width, int height, uint32_t serial,
+	bool interactive, const struct atom_wl_window_events *ev, void *ud);
+
 /* Destroy this window's Wayland objects and buffers on its shared display. */
 void atom_wl_window_close(struct atom_wl_window *win);
 

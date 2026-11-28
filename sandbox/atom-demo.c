@@ -31,12 +31,20 @@ static void on_count(atom_widget *button, void *data)
 	atom_label_text_set(d->count, text);
 }
 
-static void on_reset(atom_widget *button, void *data)
+static void reset_result(atom_widget *owner, bool accepted, void *data)
 {
-	(void)button;
+	(void)owner;
+	if (!accepted)
+		return;
 	struct demo *d = data;
 	d->clicks = 0;
 	atom_label_text_set(d->count, "Not pressed yet.");
+}
+
+static void on_reset(atom_widget *button, void *data)
+{
+	atom_confirm(button, "Reset the counter?", "The count will return to zero.",
+		"Reset", reset_result, data);
 }
 
 static void on_close(atom_widget *w, void *data)
@@ -65,10 +73,12 @@ static void build_shortcut(atom_widget *row, void *data)
 
 static void fill_shortcut(atom_widget *row, size_t index, void *data)
 {
-	(void)data;
+	size_t group = atom_dropdown_selected_get(data);
+	if (group != 0 && group != SIZE_MAX)
+		index = index / 3 * 6 + index % 3 + (group == 1 ? 0 : 3);
 	static const char *actions[] = {
-		"Open the application menu", "Switch workspace", "Move window",
-		"Toggle floating", "Focus next window", "Open a terminal",
+		"Open the application menu", "Switch workspace", "Open a terminal",
+		"Move window", "Toggle floating", "Focus next window",
 	};
 	char shortcut[32];
 	snprintf(shortcut, sizeof(shortcut), "Meta + F%zu", index % 12 + 1);
@@ -79,24 +89,35 @@ static void fill_shortcut(atom_widget *row, size_t index, void *data)
 	}
 }
 
+static void filter_shortcuts(atom_widget *dropdown, void *data)
+{
+	atom_widget *list = data;
+	atom_list_selected_set(list, 0);
+	atom_list_count_set(list, atom_dropdown_selected_get(dropdown) == 0 ? 240 : 120);
+}
+
 static void build_gallery(atom_widget *parent)
 {
-	atom_widget *gallery = atom_box_add(parent, ATOM_HORIZONTAL);
-	atom_box_padding_set(gallery, 0);
+	atom_widget *gallery = atom_panes_add(parent, ATOM_HORIZONTAL);
+	atom_panes_ratio_set(gallery, 0.55);
 	atom_expand(gallery, 1, 1);
 
-	atom_widget *shortcuts = atom_box_add(gallery, ATOM_VERTICAL);
+	atom_widget *shortcuts = atom_panes_first(gallery);
 	atom_box_padding_set(shortcuts, 0);
 	atom_expand(shortcuts, 1, 1);
 	atom_style(atom_label_add(shortcuts, "Shortcuts"), "heading");
+	static const char *const groups[] = { "All shortcuts", "Desktop shortcuts", "Window shortcuts" };
+	atom_widget *group = atom_dropdown_add(shortcuts, groups, sizeof(groups) / sizeof(groups[0]));
+	atom_tooltip_set(group, "Filter the example shortcuts by group");
 	atom_widget *list = atom_list_add(shortcuts, 30, build_shortcut,
-		fill_shortcut, NULL);
+		fill_shortcut, group);
+	atom_on(group, ATOM_SELECTED, filter_shortcuts, list);
 	atom_min_size(list, 250, 168);
 	atom_expand(list, 1, 1);
 	atom_list_count_set(list, 240);
 	atom_list_selected_set(list, 0);
 
-	atom_widget *availability = atom_box_add(gallery, ATOM_VERTICAL);
+	atom_widget *availability = atom_panes_second(gallery);
 	atom_box_padding_set(availability, 0);
 	atom_expand(availability, 1, 1);
 	atom_style(atom_label_add(availability, "Key availability"), "heading");
@@ -133,7 +154,7 @@ static void build(atom_widget *win, struct demo *d)
 	atom_separator_add(col);
 
 	atom_widget *about = atom_label_add(col,
-		"Scroll either pane, or use Tab and the arrow keys to browse shortcuts.");
+		"Drag the divider to resize. Use Tab and the arrow keys to browse.");
 	atom_label_wrap_set(about, true);
 	build_gallery(col);
 	atom_separator_add(col);
@@ -155,6 +176,7 @@ static void build(atom_widget *win, struct demo *d)
 	atom_on(press, ATOM_CLICKED, on_count, d);
 	atom_widget *reset = atom_button_add(row, "Reset");
 	atom_on(reset, ATOM_CLICKED, on_reset, d);
+	atom_tooltip_set(reset, "Reset the counter");
 	atom_scope_key(row, ATOM_MOD_CTRL, ATOM_KEY_R, on_reset, d);
 	atom_widget *gap = atom_box_add(row, ATOM_HORIZONTAL);
 	atom_expand(gap, 1, 0);

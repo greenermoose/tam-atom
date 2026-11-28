@@ -154,6 +154,34 @@ atom_widget *atom_table_cell_add(atom_widget *table, size_t column, size_t row,
 void atom_table_spacing_set(atom_widget *table, int horizontal, int vertical);
 void atom_table_column_expand_set(atom_widget *table, size_t column, int weight);
 
+/* Split along the given axis. Each side is a vertical content box.
+ * Ratio is the first side's share, from 0 to 1 (initially 0.5). */
+atom_widget *atom_panes_add(atom_widget *parent, enum atom_orient axis);
+atom_widget *atom_panes_first(const atom_widget *panes);
+atom_widget *atom_panes_second(const atom_widget *panes);
+void atom_panes_ratio_set(atom_widget *panes, double ratio);
+double atom_panes_ratio_get(const atom_widget *panes);
+
+/* Copies the labels. A user change emits ATOM_SELECTED. Setting the
+ * index from code is silent. The getter returns SIZE_MAX for an invalid
+ * widget. An empty menu cannot be created. */
+atom_widget *atom_dropdown_add(atom_widget *parent, const char *const *labels,
+	size_t count);
+void atom_dropdown_selected_set(atom_widget *dropdown, size_t index);
+size_t atom_dropdown_selected_get(const atom_widget *dropdown);
+
+/* Copies a plain-text hint. NULL or an empty string clears it.
+ * Returns -1 for an invalid widget or allocation failure. */
+int atom_tooltip_set(atom_widget *anchor, const char *text);
+
+/* A confirmation takes over the owner's window until answered. Returns
+ * -1 if it cannot be opened, including when a dialog is already active.
+ * The callback runs after closing. Deleting the owner ends the dialog
+ * silently. The prompt and labels are copied. */
+typedef void (*atom_confirm_cb)(atom_widget *owner, bool accepted, void *data);
+int atom_confirm(atom_widget *owner, const char *title, const char *message,
+	const char *accept_label, atom_confirm_cb callback, void *data);
+
 /* Every widget. */
 void atom_del(atom_widget *w);
 /* Share of spare space across and down (0 takes none). */

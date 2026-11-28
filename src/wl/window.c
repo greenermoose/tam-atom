@@ -152,8 +152,11 @@ static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 			if (state == 1)
 				dpy->last_serial = serial;
 			struct atom_wl_window *win = dpy->kbd_focus;
-			if (win != NULL && win->ev->key != NULL)
+			if (win != NULL && win->ev->key != NULL) {
+				dpy->input_serial = state == 1 ? serial : 0;
 				win->ev->key(win->ud, code, state == 1);
+				dpy->input_serial = 0;
+			}
 		}
 		break;
 	}
@@ -239,9 +242,12 @@ static void on_pointer(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 			if (state == 1)
 				dpy->last_serial = serial;
 			struct atom_wl_window *win = dpy->ptr_focus;
-			if (win != NULL && win->ev->pointer_button != NULL)
+			if (win != NULL && win->ev->pointer_button != NULL) {
+				dpy->input_serial = state == 1 ? serial : 0;
 				win->ev->pointer_button(win->ud, button,
 					state == 1, time);
+				dpy->input_serial = 0;
+			}
 		}
 		break;
 	}
@@ -600,8 +606,12 @@ static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		}
 		break;
 	case ATOM_IF_BUFFER:
-		if (ev->opcode == ATOM_BUFFER_RELEASE && obj->data != NULL)
-			((struct atom_buffer *)obj->data)->busy = false;
+		if (ev->opcode == ATOM_BUFFER_RELEASE && obj->data != NULL) {
+			struct atom_buffer *buffer = obj->data;
+			buffer->busy = false;
+			if (buffer->released != NULL)
+				buffer->released(buffer->release_data);
+		}
 		break;
 	case ATOM_IF_SEAT:
 		if (ev->opcode == ATOM_SEAT_CAPABILITIES) {
@@ -830,6 +840,23 @@ static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 				win->ev->scale(win->ud, scale);
 		}
 		break;
+	case ATOM_IF_XDG_POPUP: {
+		struct atom_wl_window *win = obj->data;
+		if (win == NULL)
+			break;
+		if (ev->opcode == ATOM_POPUP_CONFIGURE) {
+			(void)atom_ev_i32(ev); /* x and y are relative to the parent */
+			(void)atom_ev_i32(ev);
+			int width = atom_ev_i32(ev), height = atom_ev_i32(ev);
+			if (!ev->bad && width > 0 && height > 0) {
+				win->pending_w = width;
+				win->pending_h = height;
+			}
+		} else if (ev->opcode == ATOM_POPUP_DONE && win->ev->close != NULL) {
+			win->ev->close(win->ud);
+		}
+		break;
+	}
 	case ATOM_IF_XDG_TOPLEVEL:
 		if (obj->data == NULL)
 			break;
@@ -1049,6 +1076,50 @@ int atom_wl_window_open_on(struct atom_wl_window *win, struct atom_wl_display *d
 	return 0;
 }
 
+int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *parent,
+	struct atom_wl_rect anchor, int width, int height, uint32_t serial,
+	bool interactive, const struct atom_wl_window_events *ev, void *ud)
+{
+	struct atom_wl_display *dpy = parent->dpy;
+	if (dpy == NULL || !parent->configured || parent->toplevel == 0 ||
+	    width <= 0 || height <= 0 || anchor.w <= 0 || anchor.h <= 0 ||
+	    (serial != 0 && (dpy->seat == 0 || serial != dpy->input_serial)))
+		return -1;
+	struct atom_wire *w = &dpy->wire;
+	uint32_t pos = atom_wm_base_create_positioner(w, dpy->wm_base);
+	if (pos == 0)
+		return -1;
+	atom_positioner_place(w, pos, width, height, anchor.x, anchor.y,
+		anchor.w, anchor.h);
+	memset(win, 0, sizeof(*win));
+	win->dpy = dpy;
+	win->ev = ev;
+	win->ud = ud;
+	win->buffer_scale = parent->buffer_scale;
+	win->sent_buffer_scale = 1;
+	win->cursor_shape = ATOM_CURSOR_SHAPE_DEFAULT;
+	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);
+	if (win->surface != 0)
+		win->xdg_surface = atom_wm_base_get_xdg_surface(w, dpy->wm_base,
+			win->surface, win);
+	if (win->xdg_surface != 0)
+		win->popup = atom_xdg_surface_get_popup(w, win->xdg_surface,
+			parent->xdg_surface, pos, win);
+	atom_positioner_destroy(w, pos);
+	if (win->popup == 0 || (!interactive &&
+	    !atom_surface_input_empty(w, dpy->compositor, win->surface))) {
+		atom_wl_window_close(win);
+		return -1;
+	}
+	if (parent->viewport != 0)
+		win->viewport = atom_viewporter_get_viewport(w, dpy->viewporter,
+			win->surface, win);
+	if (serial != 0)
+		atom_popup_grab(w, win->popup, dpy->seat, serial);
+	atom_surface_commit(w, win->surface);
+	return 0;
+}
+
 void atom_wl_window_close(struct atom_wl_window *win)
 {
 	struct atom_wl_display *dpy = win->dpy;
@@ -1083,6 +1154,8 @@ void atom_wl_window_close(struct atom_wl_window *win)
 			atom_fractional_destroy(w, win->fractional);
 		if (win->viewport != 0)
 			atom_viewport_destroy(w, win->viewport);
+		if (win->popup != 0)
+			atom_popup_destroy(w, win->popup);
 		if (win->toplevel != 0)
 			atom_toplevel_destroy(w, win->toplevel);
 		if (win->xdg_surface != 0)

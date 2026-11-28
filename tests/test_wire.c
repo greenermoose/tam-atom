@@ -513,6 +513,125 @@ static void test_selection_send(void)
 	atom_wire_close(&peer);
 }
 
+struct popup_wire_probe {
+	struct atom_wl_window parent, popup;
+	int configured, dismissed;
+};
+
+static void wire_popup_configure(void *data, int width, int height)
+{
+	struct popup_wire_probe *probe = data;
+	CHECK(width == 112 && height == 90 && probe->popup.configured);
+	probe->configured++;
+}
+
+static void wire_popup_done(void *data)
+{
+	struct popup_wire_probe *probe = data;
+	probe->dismissed++;
+	atom_wl_window_close(&probe->popup);
+}
+
+static const struct atom_wl_window_events wire_popup_events = {
+	.configure = wire_popup_configure, .close = wire_popup_done,
+};
+
+static void wire_popup_open(void *data, uint32_t button, bool pressed, uint32_t time)
+{
+	(void)button;
+	(void)time;
+	struct popup_wire_probe *probe = data;
+	struct atom_wl_display *dpy = probe->parent.dpy;
+	CHECK(pressed && dpy->input_serial == 41);
+	CHECK(atom_wl_popup_open_on(&probe->popup, &probe->parent,
+		(struct atom_wl_rect){ 14, 26, 81, 30 }, 112, 90, dpy->input_serial,
+		true, &wire_popup_events, probe) == 0);
+}
+
+static void test_popup_wire(void)
+{
+	int fd[2];
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, fd) != 0) {
+		CHECK(false);
+		return;
+	}
+	fcntl(fd[0], F_SETFL, O_NONBLOCK);
+	struct atom_wl_display dpy = {0};
+	struct atom_wire peer;
+	atom_wire_init(&dpy.wire, fd[0]);
+	atom_wire_init(&peer, fd[1]);
+	struct popup_wire_probe probe = {0};
+	const struct atom_wl_window_events events = { .pointer_button = wire_popup_open };
+	probe.parent = (struct atom_wl_window){
+		.dpy = &dpy, .ev = &events, .ud = &probe, .configured = true,
+		.buffer_scale = 1,
+	};
+	dpy.wm_base = atom_wire_new_id(&dpy.wire, ATOM_IF_WM_BASE, &dpy);
+	dpy.seat = atom_wire_new_id(&dpy.wire, ATOM_IF_SEAT, &dpy);
+	dpy.compositor = atom_wire_new_id(&dpy.wire, ATOM_IF_COMPOSITOR, &dpy);
+	dpy.pointer = atom_wire_new_id(&dpy.wire, ATOM_IF_POINTER, &dpy);
+	probe.parent.xdg_surface = atom_wire_new_id(&dpy.wire, ATOM_IF_XDG_SURFACE, &probe.parent);
+	probe.parent.toplevel = atom_wire_new_id(&dpy.wire, ATOM_IF_XDG_TOPLEVEL, &probe.parent);
+	dpy.ptr_focus = &probe.parent;
+
+	struct atom_msg msg;
+	atom_msg_init(&msg);
+	atom_msg_u32(&msg, 41);
+	atom_msg_u32(&msg, 12);
+	atom_msg_u32(&msg, 272);
+	atom_msg_u32(&msg, 1);
+	CHECK(atom_wire_send(&peer, dpy.pointer, ATOM_POINTER_BUTTON, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(dpy.input_serial == 0 && dpy.last_serial == 41);
+	CHECK(atom_wl_display_flush(&dpy) == 0 && atom_wire_read(&peer) > 0);
+	struct atom_wire_event ev;
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == dpy.wm_base && ev.opcode == 1);
+	uint32_t pos = atom_ev_u32(&ev);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == pos && ev.opcode == 1);
+	CHECK(atom_ev_i32(&ev) == 112 && atom_ev_i32(&ev) == 90);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == pos && ev.opcode == 2);
+	CHECK(atom_ev_i32(&ev) == 14 && atom_ev_i32(&ev) == 26 &&
+		atom_ev_i32(&ev) == 81 && atom_ev_i32(&ev) == 30);
+	for (uint16_t op = 3; op <= 5; op++)
+		CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == pos && ev.opcode == op);
+	uint32_t surface = probe.popup.surface, xs = probe.popup.xdg_surface;
+	uint32_t popup = probe.popup.popup;
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == dpy.compositor && ev.opcode == 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == dpy.wm_base && ev.opcode == 2);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == xs && ev.opcode == 2);
+	CHECK(atom_ev_u32(&ev) == popup && atom_ev_u32(&ev) == probe.parent.xdg_surface &&
+		atom_ev_u32(&ev) == pos);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == pos && ev.opcode == 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == popup && ev.opcode == 1);
+	CHECK(atom_ev_u32(&ev) == dpy.seat && atom_ev_u32(&ev) == 41);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == surface && ev.opcode == 6);
+	CHECK(atom_wire_next(&peer, &ev) == 0);
+
+	atom_msg_init(&msg);
+	atom_msg_i32(&msg, 14);
+	atom_msg_i32(&msg, 56);
+	atom_msg_i32(&msg, 112);
+	atom_msg_i32(&msg, 90);
+	CHECK(atom_wire_send(&peer, popup, ATOM_POPUP_CONFIGURE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(probe.configured == 0);
+	atom_msg_init(&msg);
+	atom_msg_u32(&msg, 57);
+	CHECK(atom_wire_send(&peer, xs, ATOM_XDG_SURFACE_CONFIGURE, &msg) == 0);
+	atom_msg_init(&msg);
+	CHECK(atom_wire_send(&peer, popup, ATOM_POPUP_DONE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(probe.configured == 1 && probe.dismissed == 1 && probe.popup.dpy == NULL);
+	CHECK(atom_wl_display_flush(&dpy) == 0 && atom_wire_read(&peer) > 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == xs && ev.opcode == 4);
+	CHECK(atom_ev_u32(&ev) == 57);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == popup && ev.opcode == 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == xs && ev.opcode == 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == surface && ev.opcode == 0);
+	atom_wire_close(&peer);
+	atom_wire_close(&dpy.wire);
+}
+
 int main(void)
 {
 	int sv[2];
@@ -701,6 +820,8 @@ int main(void)
 	EVT(xdg, "xdg_surface", "configure", ATOM_XDG_SURFACE_CONFIGURE);
 	EVT(xdg, "xdg_toplevel", "configure", ATOM_TOPLEVEL_CONFIGURE);
 	EVT(xdg, "xdg_toplevel", "close", ATOM_TOPLEVEL_CLOSE);
+	EVT(xdg, "xdg_popup", "configure", ATOM_POPUP_CONFIGURE);
+	EVT(xdg, "xdg_popup", "popup_done", ATOM_POPUP_DONE);
 	EVT(fs, "wp_fractional_scale_v1", "preferred_scale", ATOM_FRACTIONAL_PREFERRED_SCALE);
 	EVT(ti, "zwp_text_input_v3", "enter", ATOM_TEXT_INPUT_ENTER);
 	EVT(ti, "zwp_text_input_v3", "leave", ATOM_TEXT_INPUT_LEAVE);
@@ -714,6 +835,7 @@ int main(void)
 
 	test_text_input_lifecycle();
 	test_managed_ime();
+	test_popup_wire();
 	test_selection_send();
 	test_multi_window_routing();
 	CHECK_DONE("test_wire");

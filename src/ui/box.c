@@ -22,7 +22,7 @@ void atom__box_measure(atom_widget *w, enum atom_orient o, int for_size,
 	if (for_size >= 0 && inner < 0)
 		inner = 0;
 	for (atom_widget *c = w->first; c != NULL; c = c->next) {
-		if (!c->visible || c->dead)
+		if (!c->visible || c->dead || c->overlay)
 			continue;
 		n++;
 		/* A column asked its height for a known width passes the
@@ -70,7 +70,7 @@ void atom__box_allocate(atom_widget *w, enum atom_orient dir, int spacing,
 	int along = dir == ATOM_HORIZONTAL ? in.w : in.h;
 	int across = dir == ATOM_HORIZONTAL ? in.h : in.w;
 	for (atom_widget *c = w->first; c != NULL; c = c->next) {
-		if (!c->visible || c->dead) {
+		if (!c->visible || c->dead || c->overlay) {
 			c->geom = (struct atom_rect){ in.x, in.y, 0, 0 };
 			continue;
 		}

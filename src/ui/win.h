@@ -11,6 +11,16 @@
 #define ATOM_WIN_FONTS 12
 #define ATOM_WIN_KEYS 32
 
+struct atom_popup_state {
+	struct atom_wl_window wl;
+	atom_widget *anchor, *tip_target;
+	struct atom_rect anchor_device, rect;
+	int timer, width, height;
+	size_t row, first;
+	double pointer_x, pointer_y;
+	bool menu, dirty, mapped, local, inside, pressed;
+};
+
 struct atom_win {
 	bool offscreen;
 	struct atom_wl_window wl;
@@ -27,7 +37,8 @@ struct atom_win {
 	struct atom_buffer *last_buf; /* the buffer that frame went into */
 	unsigned good_gen[2];         /* buffers holding a whole frame */
 	char *title;
-	atom_widget *focus, *hover, *grab;
+	atom_widget *focus, *hover, *grab, *modal;
+	struct atom_popup_state popup;
 	atom_widget *local_layout;
 	int pointer_x, pointer_y;
 	bool pointer_inside, reveal_focus;
@@ -71,5 +82,18 @@ atom_widget *atom__focus_next(atom_widget *root, atom_widget *from,
 
 atom_widget *atom__focus_direction(atom_widget *root, atom_widget *from,
 	uint32_t code);
+
+void atom__dialog_finish(atom_widget *root, bool accepted, bool notify);
+void atom__dialog_unref(atom_widget *root, atom_widget *gone);
+void atom__popup_close(atom_widget *root);
+void atom__popup_hover(atom_widget *root, atom_widget *hover);
+void atom__tooltip_cancel(atom_widget *root);
+void atom__popup_unref(atom_widget *root, atom_widget *gone);
+void atom__popup_layout(atom_widget *root);
+bool atom__popup_key(atom_widget *root, uint32_t code, bool repeat);
+bool atom__popup_parent_button(atom_widget *root, uint32_t button, bool pressed);
+bool atom__popup_parent_axis(atom_widget *root, uint32_t axis, double value);
+void atom__popup_paint(atom_widget *root, struct atom_surface *surface);
+bool atom__test_dropdown_open(atom_widget *dropdown);
 
 #endif

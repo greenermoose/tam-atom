@@ -526,3 +526,86 @@ void atom_text_input_commit(struct atom_wire *w, uint32_t ti)
 {
 	send0(w, ti, 7);
 }
+
+uint32_t atom_wm_base_create_positioner(struct atom_wire *w, uint32_t wm)
+{
+	uint32_t id = atom_wire_new_id(w, ATOM_IF_XDG_POSITIONER, NULL);
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, id);
+	return send_new(w, wm, 1, &m, id);
+}
+
+void atom_positioner_place(struct atom_wire *w, uint32_t id, int width, int height,
+	int x, int y, int anchor_width, int anchor_height)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_i32(&m, width);
+	atom_msg_i32(&m, height);
+	(void)atom_wire_send(w, id, 1, &m);
+	atom_msg_init(&m);
+	atom_msg_i32(&m, x);
+	atom_msg_i32(&m, y);
+	atom_msg_i32(&m, anchor_width);
+	atom_msg_i32(&m, anchor_height);
+	(void)atom_wire_send(w, id, 2, &m);
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 6); /* anchor: bottom left */
+	(void)atom_wire_send(w, id, 3, &m);
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 8); /* gravity: bottom right */
+	(void)atom_wire_send(w, id, 4, &m);
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 1 | 2 | 8); /* slide x/y, flip y */
+	(void)atom_wire_send(w, id, 5, &m);
+}
+
+void atom_positioner_destroy(struct atom_wire *w, uint32_t id)
+{
+	send0(w, id, 0);
+	atom_wire_zombie(w, id);
+}
+
+uint32_t atom_xdg_surface_get_popup(struct atom_wire *w, uint32_t surface,
+	uint32_t parent, uint32_t positioner, void *data)
+{
+	uint32_t id = atom_wire_new_id(w, ATOM_IF_XDG_POPUP, data);
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, id);
+	atom_msg_u32(&m, parent);
+	atom_msg_u32(&m, positioner);
+	return send_new(w, surface, 2, &m, id);
+}
+
+void atom_popup_grab(struct atom_wire *w, uint32_t id, uint32_t seat, uint32_t serial)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, seat);
+	atom_msg_u32(&m, serial);
+	(void)atom_wire_send(w, id, 1, &m);
+}
+
+void atom_popup_destroy(struct atom_wire *w, uint32_t id)
+{
+	send0(w, id, 0);
+	atom_wire_zombie(w, id);
+}
+
+bool atom_surface_input_empty(struct atom_wire *w, uint32_t compositor, uint32_t surface)
+{
+	uint32_t id = atom_wire_new_id(w, ATOM_IF_REGION, NULL);
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, id);
+	if (send_new(w, compositor, 1, &m, id) == 0)
+		return false;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, id);
+	int result = atom_wire_send(w, surface, 5, &m);
+	send0(w, id, 0);
+	atom_wire_zombie(w, id);
+	return result == 0;
+}

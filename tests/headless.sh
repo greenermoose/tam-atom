@@ -4,13 +4,14 @@
 # atom-demo (which closes itself after a moment), and logs the window it
 # maps. Modelled on tam-last's tests/headless.sh.
 #
-#   tests/headless.sh ATOM_DEMO TAM_PANE SIGNAL_DECODER
+#   tests/headless.sh ATOM_DEMO TAM_PANE SIGNAL_DECODER TEST_UI
 #
 # Skipped (not failed) when the tam-pane build is missing.
 set -u
 demo=$1
 pane=$2
 signal=$3
+ui=$4
 
 if [ ! -x "$pane" ]; then
 	echo "headless: skipped (no tam-pane build at $pane)"
@@ -19,6 +20,7 @@ fi
 case $demo in /*) ;; *) demo="$(pwd)/$demo" ;; esac
 
 case $signal in /*) ;; *) signal="$(pwd)/$signal" ;; esac
+case $ui in /*) ;; *) ui="$(pwd)/$ui" ;; esac
 dir=$(mktemp -d "${TMPDIR:-/tmp}/tam-atom-headless.XXXXXX") || exit 1
 chmod 700 "$dir"
 cleanup() { rm -rf "$dir"; }
@@ -27,7 +29,8 @@ trap cleanup EXIT
 cat >"$dir/run.sh" <<EOF
 #!/bin/sh
 "$demo" --exit-after 1000 2>"$dir/demo.err" &&
-"$signal" --smoke 2>>"$dir/demo.err"
+"$signal" --smoke 2>>"$dir/demo.err" &&
+"$ui" --headless-popups >"$dir/popups.out" 2>>"$dir/demo.err"
 echo \$? > "$dir/status"
 EOF
 chmod +x "$dir/run.sh"
@@ -60,9 +63,10 @@ else
 fi
 status=$(cat "$dir/status" 2>/dev/null)
 if [ "$status" = 0 ]; then
-	echo "headless: gallery and Signal Decoder smoke status: ok"
+	cat "$dir/popups.out"
+	echo "headless: gallery, Signal Decoder, and popup smoke status: ok"
 else
-	echo "headless: gallery and Signal Decoder smoke status: FAILED (got '${status:-none}', want 0)"
+	echo "headless: gallery, Signal Decoder, and popup smoke status: FAILED (got '${status:-none}', want 0)"
 	fail=1
 fi
 if [ "$fail" -ne 0 ]; then

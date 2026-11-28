@@ -3,30 +3,30 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W5
+Updated: 2026-11-28, with W6
 
 STATE
 
-  Version 0.2.2 on dev. P02 has styled text entries, scrolling text views,
-  clipboard and primary selection, and text-input-v3. The gallery shows
-  the new fields. Signal Decoder joins Orbit Courier and Palette Lab
-  under sandbox/. Fred ran the earlier foundation demo and confirmed it
-  worked, including a visual review on MSI, Dell, and HP.
+  Version 0.2.3 on dev. P02 has split panes, dropdowns and tooltips on
+  Wayland popups, and in-window confirmation. The gallery and Signal
+  Decoder demonstrate all four widgets. Headless popup checks pass.
+  Fred previously ran the foundation demo and reviewed it on MSI,
+  Dell, and HP.
 
 NEXT
 
-  1. P02 0.2.3: panes, dropdown, tooltip and confirmation dialog. See
-     plans/P02-tam-keys-widget-set.md and test popups on headless tam-pane.
-  2. P02 0.2.4: finish tam-keys styles and shortcut inhibition and
-     complete the P02 census.
-  3. P03 0.3.0: try the tam-keys port with make UI=atom. Switch the
+  1. P02 0.2.4: add badge, pill and keycap styles, shortcut inhibition
+     and cursor shapes. Check the tam-keys widget census against the
+     finished toolkit. See plans/P02-tam-keys-widget-set.md.
+  2. P03 0.3.0: try the tam-keys port with make UI=atom. Switch the
      default at 0.3.1 when the parity checks and Fred's trial pass.
 
 WAITING FOR FRED
 
-  - Desktop trial of the 0.2.2 gallery and Signal Decoder on tam-pane.
-  - P01 desktop idle measurement is pending.
-  - Review the remaining draft plan decisions when their slices start.
+  - Desktop trial of the gallery and Signal Decoder on tam-pane,
+    including real-seat popup grabs and the 0.2.2 text and IME paths.
+  - P01 desktop idle measurement.
+  - Review remaining draft plan decisions when their slices start.
 
 WATCH OUT
 

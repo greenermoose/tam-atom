@@ -491,8 +491,227 @@ static void test_entry_paste(void)
 	atom_wire_close(&dpy.wire);
 }
 
-int main(void)
+static void hover_widget(atom_widget *w, unsigned scale)
 {
+	struct atom_rect g = atom_geometry(w);
+	atom__test_pointer(atom_window(w), (g.x + g.w / 2) * 120.0 / scale,
+		(g.y + g.h / 2) * 120.0 / scale);
+}
+
+static void confirmed(atom_widget *owner, bool accepted, void *data)
+{
+	CHECK(atom_focused(owner));
+	*(int *)data += accepted ? 10 : 1;
+}
+
+static void test_transients(unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(430, 335, scale);
+	struct atom_win *state = atom__win(win);
+	atom_widget *split = atom_panes_add(win, ATOM_HORIZONTAL);
+	atom_widget *left = atom_panes_first(split), *right = atom_panes_second(split);
+	atom_expand(split, 1, 1);
+	atom_min_size(left, 70, 0);
+	atom_min_size(right, 85, 0);
+	atom_widget *vertical = atom_panes_add(right, ATOM_VERTICAL);
+	atom_expand(vertical, 1, 1);
+	atom_label_add(atom_panes_first(vertical), "Top");
+	atom_label_add(atom_panes_second(vertical), "Bottom");
+	static const char *const labels[] = {
+		"All", "A", "B", "C", "D", "E", "F", "G", "H", "Last"
+	};
+	atom_widget *menu = atom_dropdown_add(left, labels, 10);
+	atom_widget *owner = atom_button_add(left, "Confirm");
+	CHECK(atom_on(menu, ATOM_SELECTED, on_click, NULL) == 0);
+	CHECK(atom_on(owner, ATOM_CLICKED, on_click, NULL) == 0);
+	CHECK(atom_win_key(win, 0, ATOM_KEY_ESC, on_escape, NULL) == 0);
+	CHECK(atom_tooltip_set(owner, "A hover hint") == 0);
+	CHECK(atom_win_render(win) != NULL);
+	struct atom_rect a = atom_geometry(left), b = atom_geometry(right);
+	struct atom_rect top = atom_geometry(atom_panes_first(vertical));
+	struct atom_rect bottom = atom_geometry(atom_panes_second(vertical));
+	CHECK(b.x > a.x + a.w && bottom.y > top.y + top.h);
+	double x = (a.x + a.w + 2) * 120.0 / scale;
+	double y = (a.y + 8) * 120.0 / scale;
+	atom__test_pointer(win, x, y);
+	atom__test_button(win, true);
+	atom__test_pointer(win, x + 32, y);
+	atom__test_button(win, false);
+	CHECK(atom_panes_ratio_get(split) > 0.5);
+	CHECK(atom_win_render(win) != NULL);
+	int old_width = atom_geometry(left).w;
+	tap(win, ATOM_KEY_RIGHT);
+	CHECK(atom_win_render(win) != NULL && atom_geometry(left).w > old_width);
+	atom_panes_ratio_set(split, 1);
+	CHECK(atom_win_render(win) != NULL && atom_geometry(right).w >= (int)(85 * scale / 120));
+
+	int before = clicks, esc_before = escapes;
+	atom_focus(menu);
+	tap(win, ATOM_KEY_ENTER);
+	CHECK(state->popup.menu && state->popup.local);
+	tap(win, ATOM_KEY_END);
+	CHECK(state->popup.row == 9 && state->popup.first == 2);
+	tap(win, ATOM_KEY_ENTER);
+	CHECK(atom_dropdown_selected_get(menu) == 9 && clicks == before + 1);
+	tap(win, ATOM_KEY_ENTER);
+	tap(win, ATOM_KEY_ESC);
+	CHECK(!state->popup.menu && escapes == esc_before);
+	hover_widget(menu, scale);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(state->popup.menu);
+	atom__test_pointer(win, 1, 1);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(!state->popup.menu);
+	atom_dropdown_selected_set(menu, 0);
+	CHECK(clicks == before + 1);
+	CHECK(atom__test_dropdown_open(menu));
+	struct atom_rect popup_rect = state->popup.rect;
+	int row_height = popup_rect.h / 8;
+	atom__test_pointer(win, (popup_rect.x + 8) * 120.0 / scale,
+		(popup_rect.y + row_height + row_height / 2) * 120.0 / scale);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(!state->popup.menu && atom_dropdown_selected_get(menu) == 1);
+	CHECK(clicks == before + 2);
+
+	hover_widget(owner, scale);
+	CHECK(state->popup.timer > 0);
+	atom_disabled_set(owner, true);
+	CHECK(state->popup.timer == 0);
+	atom_disabled_set(owner, false);
+	hover_widget(owner, scale);
+	CHECK(state->popup.timer > 0);
+	atom__test_pointer(win, 1, 1);
+	CHECK(state->popup.timer == 0 && state->popup.anchor == NULL);
+	hover_widget(owner, scale);
+	for (unsigned attempt = 0; state->popup.timer > 0 && attempt < 10; attempt++)
+		atom_loop_iterate(atom_main_loop(), 650);
+	CHECK(state->popup.timer == 0 && state->popup.anchor == owner && state->popup.local);
+	CHECK(atom_win_render(win) != NULL);
+	tap(win, ATOM_KEY_LEFTSHIFT);
+	CHECK(state->popup.anchor == NULL);
+
+	int answers = 0;
+	atom_focus(owner);
+	CHECK(atom_confirm(owner, "Confirm?", "Change the setting?", "Change",
+		confirmed, &answers) == 0);
+	CHECK(atom_confirm(owner, "Another?", "One at a time.", "Yes", NULL, NULL) < 0);
+	CHECK(!atom_focused(owner) && state->modal != NULL);
+	atom_focus(owner);
+	CHECK(!atom_focused(owner));
+	hover_widget(owner, scale);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(clicks == before + 2 && answers == 0);
+	tap(win, ATOM_KEY_ESC);
+	CHECK(answers == 1 && escapes == esc_before && state->modal == NULL);
+	CHECK(atom_confirm(owner, "Confirm?", "Change the setting?", "Change",
+		confirmed, &answers) == 0);
+	tap(win, ATOM_KEY_TAB);
+	tap(win, ATOM_KEY_TAB);
+	tap(win, ATOM_KEY_RIGHT);
+	tap(win, ATOM_KEY_ENTER);
+	CHECK(answers == 11 && state->modal == NULL);
+	CHECK(atom_confirm(owner, "Confirm?", "Owner removed.", "Change",
+		confirmed, &answers) == 0);
+	atom_del(owner);
+	CHECK(answers == 11 && state->modal == NULL && state->focus == NULL);
+	CHECK(atom__test_dropdown_open(menu));
+	atom_del(menu);
+	CHECK(state->popup.anchor == NULL);
+	atom_del(win);
+	settle();
+}
+
+struct popup_probe {
+	atom_widget *win, *menu, *tip;
+	unsigned phase;
+	uint64_t deadline;
+};
+
+static bool probe_tick(void *data)
+{
+	struct popup_probe *test = data;
+	struct atom_win *win = atom__win(test->win);
+	struct atom_popup_state *popup = &win->popup;
+	if (atom_now_ms() > test->deadline) {
+		fprintf(stderr, "popup probe timed out at step %u\n", test->phase);
+		atom_quit(1);
+		return false;
+	}
+	switch (test->phase) {
+	case 0:
+		if (!win->configured || win->last_buf == NULL ||
+		    atom_wl_window_frame_pending(&win->wl))
+			return true;
+		if (!atom__test_dropdown_open(test->menu)) {
+			atom_quit(1);
+			return false;
+		}
+		break;
+	case 1:
+	case 3:
+		if (!popup->mapped)
+			return true;
+		tap(test->win, ATOM_KEY_ESC);
+		if (popup->anchor != NULL) {
+			atom_quit(1);
+			return false;
+		}
+		break;
+	case 2:
+		if (!atom__test_dropdown_open(test->menu)) {
+			atom_quit(1);
+			return false;
+		}
+		break;
+	case 4:
+		hover_widget(test->tip, win->scale120);
+		break;
+	case 5:
+		if (!popup->mapped)
+			return true;
+		atom__test_pointer(test->win, 1, 1);
+		if (popup->anchor != NULL || popup->timer != 0) {
+			atom_quit(1);
+			return false;
+		}
+		puts("headless: dropdown and tooltip frames, close and reopen: ok");
+		atom_quit(0);
+		return false;
+	}
+	test->phase++;
+	return true;
+}
+
+static int probe_popups(void)
+{
+	if (atom_init() != 0)
+		return 1;
+	struct popup_probe test = {0};
+	test.win = atom_win_add("Popup probe", "org.tamlinux.atom-popup-probe", 320, 240);
+	if (test.win == NULL)
+		return 1;
+	static const char *const labels[] = { "One", "Two", "Three" };
+	test.menu = atom_dropdown_add(test.win, labels, 3);
+	test.tip = atom_button_add(test.win, "Hover");
+	if (test.menu == NULL || atom_tooltip_set(test.tip, "A popup with no input") < 0) {
+		atom_shutdown();
+		return 1;
+	}
+	test.deadline = atom_now_ms() + 4000;
+	atom_loop_timer(atom_main_loop(), 20, probe_tick, &test);
+	int result = atom_run();
+	atom_shutdown();
+	return result;
+}
+
+int main(int argc, char **argv)
+{
+	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
+		return probe_popups();
 	CHECK(atom_init() == 0);
 	/* The tests use their own theme so a user's file cannot change them. */
 	struct atom_theme t;
@@ -653,6 +872,8 @@ int main(void)
 	test_entry(120);
 	test_entry(150);
 	test_entry_paste();
+	test_transients(120);
+	test_transients(150);
 	CHECK(strcmp(atom_version(), ATOM_VERSION_STRING) == 0);
 	atom_shutdown();
 	CHECK_DONE("test_ui");

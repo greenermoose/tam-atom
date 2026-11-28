@@ -3,8 +3,8 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.2.2 (`dev`)
-- **Progress:** PH02 tam-keys widget set in progress (0.2.2). PH03 ports tam-keys.
+- **Current version:** 0.2.3 (`dev`)
+- **Progress:** PH02 tam-keys widget set in progress (0.2.3). PH03 ports tam-keys.
   The PH01 visual review is complete. The desktop idle check is pending.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
@@ -57,7 +57,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | 0.2.0 | GPOS kerning, key repeat, keysym names, accelerators, focus by arrow keys | Done (2026-11-28) |
 | 0.2.1 | Scroller with themed scrollbars, virtualized list, table | Implemented (2026-11-28) |
 | 0.2.2 | Single-line and multi-line entry, selection, clipboard, text-input-v3 | Implemented (2026-11-28). Desktop trial pending. |
-| 0.2.3 | Panes, dropdown (xdg_popup), tooltip, confirmation dialog | Planned |
+| 0.2.3 | Panes, dropdown (xdg_popup), tooltip, confirmation dialog | Implemented (2026-11-28). Desktop trial pending. |
 | 0.2.4 | Badge, pill and keycap styles; shortcuts inhibit; tam-keys widget census complete | Planned |
 
 ### Phase PH03: tam-keys on tam-atom (0.3.x) — [P03-port-tam-keys.md](plans/P03-port-tam-keys.md)

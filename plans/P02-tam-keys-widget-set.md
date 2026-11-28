@@ -1,6 +1,6 @@
 # P02: tam-keys widget set (0.2.x)
 
-**Status:** in progress (0.2.2 implemented, 0.2.3 next)
+**Status:** in progress (0.2.3 implemented, 0.2.4 next)
 
 ## Goal
 
@@ -60,11 +60,13 @@ feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
     text and caret geometry. Compose works with the compiled keyboard layouts.
   - Gallery and Signal Decoder smoke tests pass on headless tam-pane.
     Fred's desktop trial is pending.
-- **0.2.3** Popups and splits
+- **0.2.3** Popups and splits (implemented 2026-11-28)
   - Dropdown on xdg_popup (needs xdg_positioner requests).
   - Tooltip on xdg_popup after a hover delay, with no timer while idle.
   - Panes: horizontal and vertical splits with a draggable handle.
-  - Dialog: a modal layer inside the window (no second toplevel).
+  - Confirmation dialog in the parent window, with Cancel as default.
+  - The gallery and Signal Decoder exercise the widgets. Offscreen, wire
+    and headless popup checks pass. Fred's desktop trial is pending.
 - **0.2.4** tam-keys finish
   - Label styles badge, pill and keycap (mono font, raised).
   - Keyboard shortcuts inhibit (privileged global under tam-pane).

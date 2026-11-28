@@ -13,6 +13,8 @@ struct atom_buffer {
 	int width, height;
 	size_t size;
 	bool busy;        /* attached; the compositor still reads it */
+	void (*released)(void *data);
+	void *release_data;
 	unsigned gen;     /* new for every buffer made, never 0 (tam-atom) */
 };
 

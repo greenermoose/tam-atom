@@ -1,0 +1,33 @@
+W6 SPLIT PANES, POPUPS, AND CONFIRMATION
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W5
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-atom"
+  Fred chose "Extend Signal Decoder (Recommended)" and said
+  "Implement the plan."
+
+DONE
+
+  - Added split panes, dropdowns, tooltips, and modal confirmation.
+    The gallery and Signal Decoder exercise all four widgets.
+  - Normal and sanitizer suites passed. Wire tests checked the opening
+    grab serial and configure and destroy sequence. Headless tam-pane
+    painted and dismissed both popup types and reopened the dropdown.
+  - Signal Decoder's smoke check covered solving, filtering, and both
+    reset outcomes. The gallery also rendered offscreen at 1.25x.
+
+FAILED
+
+  - The first new UI test build used the wrong name for the keyboard
+    test helper. Corrected it and reran both suites.
+
+HANDOFF
+
+  - Fred's desktop trial, including real pointer and keyboard grabs,
+    is pending. P02 0.2.4 adds tam-keys styles and shortcut inhibition.

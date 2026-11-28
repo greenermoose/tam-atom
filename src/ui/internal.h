@@ -59,6 +59,7 @@ struct atom_class {
 	const struct atom_class *child_class;
 	bool single_child;
 	bool input_self;
+	bool internal_children, internal_slot;
 	bool focusable;
 	bool container;
 };
@@ -79,7 +80,8 @@ struct atom_widget {
 	enum atom_align align_x, align_y;
 	int min_w, min_h; /* logical */
 	char style[32];
-	bool visible, disabled, hover, pressed, focused, dead;
+	bool visible, disabled, hover, pressed, focused, dead, overlay;
+	char *tooltip;
 	struct atom_handler *handlers;
 	void *user;
 	void *priv;

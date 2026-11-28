@@ -39,6 +39,9 @@ static void win_measure(atom_widget *w, enum atom_orient o, int for_size,
 static void win_allocate(atom_widget *w)
 {
 	atom__box_allocate(w, ATOM_VERTICAL, win_spacing(w), win_padding(w));
+	atom_widget *modal = atom__win(w)->modal;
+	if (modal != NULL)
+		atom__place(modal, w->geom);
 }
 
 static void win_draw(atom_widget *w, struct atom_surface *s)
@@ -57,6 +60,7 @@ static void win_destroy(atom_widget *w)
 {
 	struct atom_win *win = w->priv;
 	cancel_repeat(win);
+	atom__popup_close(w);
 	for (int i = 0; i < win->nfonts; i++)
 		if (win->fonts[i].ok)
 			atom_font_close(&win->fonts[i].font);
@@ -108,6 +112,7 @@ static void layout(atom_widget *root)
 	if (win->reveal_focus && win->focus != NULL)
 		atom__scroll_reveal_focus(win->focus);
 	win->reveal_focus = false;
+	atom__popup_layout(root);
 	atom_damage_reset(&win->damage, win->w, win->h);
 	atom_damage_all(&win->damage);
 }
@@ -148,6 +153,7 @@ void atom__win_update(void *data)
 	if (!win->offscreen && win->wl_open && win->wl.viewport == 0) {
 		unsigned s = (unsigned)win->wl.buffer_scale * 120u;
 		if (s >= 120 && s != win->scale120) {
+			atom__popup_close(root);
 			win->scale120 = s;
 			drop_fonts(win);
 			set_device_size(root);
@@ -269,6 +275,8 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 	if (root == NULL || root->priv == NULL)
 		return;
 	struct atom_win *win = root->priv;
+	atom__popup_unref(root, gone);
+	atom__dialog_unref(root, gone);
 	for (int i = 0; i < win->nkeys; ) {
 		if (!within(win->keys[i].scope, gone)) {
 			i++;
@@ -310,6 +318,7 @@ static void set_hover(atom_widget *root, atom_widget *w)
 		return;
 	atom_widget *old = win->hover;
 	win->hover = w;
+	atom__popup_hover(root, w);
 	atom_wl_window_set_cursor(&win->wl,
 		atom__entry_is(w) && !atom_disabled_get(w) ?
 			ATOM_CURSOR_SHAPE_TEXT : ATOM_CURSOR_SHAPE_DEFAULT);
@@ -375,6 +384,10 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 	(void)time;
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
+	if (pressed)
+		atom__tooltip_cancel(root);
+	if (atom__popup_parent_button(root, button, pressed))
+		return;
 	if (button != ATOM_BTN_LEFT && button != ATOM_BTN_MIDDLE)
 		return;
 	if (win->need_layout && win->configured)
@@ -424,6 +437,9 @@ static void on_axis(void *ud, uint32_t axis, double value, int32_t v120)
 	if (win->need_layout && win->configured)
 		layout(root);
 	double logical = v120 != 0 ? 48.0 * v120 / 120.0 : value;
+	atom__tooltip_cancel(root);
+	if (atom__popup_parent_axis(root, axis, logical))
+		return;
 	struct atom_event ev = {
 		.type = ATOM_EV_SCROLL,
 		.axis = axis == 0 ? ATOM_VERTICAL : ATOM_HORIZONTAL,
@@ -433,7 +449,9 @@ static void on_axis(void *ud, uint32_t axis, double value, int32_t v120)
 	     w != NULL; w = w->parent) {
 		if (!send(w, &ev))
 			continue;
+		atom__popup_layout(root);
 		refresh_hover(root);
+		atom__tooltip_cancel(root);
 		break;
 	}
 }
@@ -442,7 +460,8 @@ static bool accelerator(atom_widget *root, uint32_t code, unsigned mods)
 {
 	struct atom_win *win = root->priv;
 	atom_widget *scope = win->focus != NULL ? win->focus : root;
-	for (; scope != NULL; scope = scope->parent) {
+	for (; scope != NULL && (win->modal == NULL || within(scope, win->modal));
+	     scope = scope->parent) {
 		/* A hidden or disabled focused subtree cannot take precedence. */
 		bool eligible = true;
 		for (atom_widget *w = scope; w != root; w = w->parent)
@@ -465,6 +484,13 @@ static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 {
 	struct atom_win *win = root->priv;
 	unsigned mods = atom_kbd_mods(&win->kbd);
+	if (atom__popup_key(root, code, repeat))
+		return atom__win(root)->popup.menu;
+	if (win->modal != NULL && code == ATOM_KEY_ESC) {
+		if (!repeat)
+			atom__dialog_finish(root, false, true);
+		return false;
+	}
 	if (!repeat && accelerator(root, code, mods & ~(unsigned)ATOM_MOD_ALTGR))
 		return false;
 	if (code == ATOM_KEY_TAB && (mods & ~(unsigned)ATOM_MOD_SHIFT) == 0) {
@@ -533,6 +559,8 @@ static void on_key(void *ud, uint32_t code, bool pressed)
 {
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
+	if (pressed)
+		atom__tooltip_cancel(root);
 	atom_kbd_key(&win->kbd, code, pressed);
 	if (!pressed) {
 		if (code == win->repeat_code)
@@ -614,6 +642,8 @@ static void on_configure(void *ud, int width, int height)
 		height = win->req_h > 0 ? win->req_h : nh;
 	bool changed = !win->configured || width != win->lw || height != win->lh;
 	win->configured = true;
+	if (win->lw != width || win->lh != height)
+		atom__popup_close(root);
 	win->lw = width;
 	win->lh = height;
 	if (changed)
@@ -642,6 +672,7 @@ static void on_scale(void *ud, uint32_t scale120)
 	struct atom_win *win = root->priv;
 	if (scale120 == win->scale120)
 		return;
+	atom__popup_close(root);
 	win->scale120 = scale120;
 	drop_fonts(win);
 	if (win->configured)
