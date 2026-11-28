@@ -3,13 +3,15 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W3
+Updated: 2026-11-28, with W4
 
 STATE
 
   Version 0.2.1 on dev. P02 has themed scrollbars, a virtualized
   single-selection list, and a table with spans. The gallery exercises
-  all three. Fred reviewed the foundation demo on MSI, Dell, and HP.
+  all three. The sandbox also has Orbit Courier and Palette Lab, with
+  runnable binaries from make sandbox. Fred reviewed the foundation
+  demo on MSI, Dell, and HP.
 
 NEXT
 

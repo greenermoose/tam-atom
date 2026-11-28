@@ -1,6 +1,7 @@
 # tam-atom: the Tamlinux widget toolkit. Plain Make; no other build system.
 #
-#   make            build build/libatom.a, build/tam-atom.pc, build/atom-demo
+#   make            build the library, demo and sandbox programs
+#   make sandbox    build the runnable programs under sandbox/
 #   make test       unit tests, the dependency check, then the headless check
 #   make sanitize   build in build/sanitize with ASan and UBSan, run the tests
 #   make install    install headers, library and .pc to PREFIX ($HOME/.local)
@@ -65,7 +66,18 @@ TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
 	$(B)/tests/test_wire $(B)/tests/test_ui
 
-all: $(B)/libatom.a $(B)/tam-atom.pc $(B)/atom-demo
+SANDBOX_BINS = sandbox/atom-demo sandbox/orbit-courier sandbox/palette-lab
+
+all: $(B)/libatom.a $(B)/tam-atom.pc sandbox
+
+sandbox: $(SANDBOX_BINS)
+
+sandbox/atom-demo: $(B)/atom-demo
+	cp $< $@
+
+sandbox/orbit-courier sandbox/palette-lab: sandbox/%: sandbox/%.c sandbox/play.h $(B)/libatom.a $(LIBTAM)
+	@mkdir -p $(B)/sandbox
+	$(CC) $(CFLAGS) -MF $(B)/sandbox/$*.d $(LDFLAGS) -o $@ $< $(B)/libatom.a $(LDLIBS)
 
 $(VERSION_H): VERSION
 	@mkdir -p $(@D)
@@ -135,6 +147,6 @@ uninstall:
 clean:
 	rm -rf build
 
-.PHONY: all test sanitize install uninstall clean
+.PHONY: all sandbox test sanitize install uninstall clean
 
 -include $(shell find $(B) -name '*.d' 2>/dev/null)

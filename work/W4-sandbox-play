@@ -1,0 +1,33 @@
+W4 SANDBOX PLAY
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W3
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "Add some fun ways to play with tam-atom in the sandbox/ folder.
+  Put binaries in the sandbox so I can run them from there."
+
+DONE
+
+  - Orbit Courier uses a table and button and key events to play a
+    turn-based signal pickup game.
+  - Palette Lab uses the virtualized list and in-memory theme changes
+    to preview eight palettes and three spacing settings.
+  - make sandbox builds both and puts the widget gallery alongside
+    them. The three executables are in sandbox/ and ignored by Git.
+  - make test passed. All three executables mapped and exited cleanly
+    under headless tam-pane. Smoke checks exercised the courier's
+    delivery and restart, and the palette controls and reset.
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - sandbox/README-sandbox lists the games and their controls.
+  - The next toolkit slice remains P02 0.2.2.

@@ -84,14 +84,15 @@ BUILDING
   (default $HOME/.local, else ../libtam). Nothing else.
 
     make              build build/libatom.a, build/tam-atom.pc and
-                      build/atom-demo
+                      build/atom-demo and the sandbox executables
+    make sandbox      build the runnable demos in sandbox/
     make test         unit tests, the dependency check, the headless
                       check
     make sanitize     the tests again, built with ASan and UBSan
     make install      headers, library and tam-atom.pc to PREFIX
                       (default $HOME/.local)
     make uninstall    remove what install put there
-    make clean        remove build/
+    make clean        remove build/ and generated sandbox executables
 
   The headless check runs atom-demo under tam-pane (from
   ../tam-pane/build, or TAM_PANE) on wlroots' headless backend, so it

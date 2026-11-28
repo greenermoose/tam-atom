@@ -24,3 +24,4 @@ describes:
 | Work | Record |
 |---|---|
 | 0.2.1 scroller, virtualized list, and table | [W3](work/W3-scrolling-and-lists) |
+| Sandbox games and demos | [W4](work/W4-sandbox-play) |

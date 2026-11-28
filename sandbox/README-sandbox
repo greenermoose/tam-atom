@@ -1,21 +1,20 @@
 SANDBOX
 
-This folder holds test files, demos, and small experiments for trying
-this repository's project out by hand. It is for playing with the
-program, separate from automated tests (tests/) and developer helpers
-(tools/).
+Run make sandbox from the repository root, then run these from this
+directory. A regular make also builds them here.
 
+  ./orbit-courier  Collect three signals and bring them back to the dock.
+                   Use the arrows or click a direction. Space waits and
+                   R restarts. The drone moves with each turn.
 
-WHAT GOES HERE
+  ./palette-lab    Choose a palette and change the spacing in the live
+                   preview. Use the list with the mouse or arrow keys.
+                   Reset restores Tamarack and standard spacing.
 
-  Sample input files, interactive demo scripts, and throwaway configs
-  that let someone exercise the program and see how it behaves. Nothing
-  here is installed by make install, and make test does not rely on it.
+  ./atom-demo      Try the toolkit's widget gallery. Scroll either pane
+                   and use Tab to reach the shortcuts and buttons.
+                   --screenshot FILE.ppm renders it without a display.
 
-
-IN THIS REPOSITORY
-
-  atom-demo.c   the demo window and the template for a new app; make
-                builds it as build/atom-demo. --screenshot FILE.ppm
-                draws it offscreen (with --scale 120..960), and
-                --exit-after MS is what the headless check uses.
+Escape closes any of the windows. The programs run under Wayland.
+The source files use tam-atom's public API and can serve as small examples.
+Generated binaries are ignored by Git and removed by make clean.
