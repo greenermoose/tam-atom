@@ -632,6 +632,113 @@ static void test_popup_wire(void)
 	atom_wire_close(&dpy.wire);
 }
 
+static void capture_changed(void *data)
+{
+	int *changes = data;
+	(*changes)++;
+}
+
+static void test_inhibitor_and_cursor(void)
+{
+	int fd[2];
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, fd) != 0) {
+		CHECK(false);
+		return;
+	}
+	fcntl(fd[0], F_SETFL, O_NONBLOCK);
+	struct atom_wl_display dpy = {0};
+	struct atom_wire peer;
+	atom_wire_init(&dpy.wire, fd[0]);
+	atom_wire_init(&peer, fd[1]);
+	int changes = 0;
+	const struct atom_wl_window_events callbacks = {
+		.shortcuts_inhibit_changed = capture_changed,
+	};
+	struct atom_wl_window win = { .dpy = &dpy, .ev = &callbacks, .ud = &changes };
+	win.surface = atom_wire_new_id(&dpy.wire, ATOM_IF_SURFACE, &win);
+	win.toplevel = atom_wire_new_id(&dpy.wire, ATOM_IF_XDG_TOPLEVEL, &win);
+	dpy.seat = atom_wire_new_id(&dpy.wire, ATOM_IF_SEAT, &dpy);
+	dpy.keyboard = atom_wire_new_id(&dpy.wire, ATOM_IF_KEYBOARD, &dpy);
+	CHECK(!atom_wl_window_inhibit_shortcuts(&win, true));
+	dpy.shortcuts_inhibit_mgr = atom_wire_new_id(&dpy.wire, ATOM_IF_SHORTCUTS_INHIBIT_MGR, &dpy);
+	CHECK(atom_wl_window_shortcuts_inhibit_available(&win));
+	CHECK(atom_wl_window_inhibit_shortcuts(&win, true));
+	CHECK(atom_wl_window_inhibit_shortcuts(&win, true));
+	uint32_t id = win.shortcuts_inhibitor;
+	struct atom_wire_event ev;
+	CHECK(atom_wl_display_flush(&dpy) == 0 && atom_wire_read(&peer) > 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == dpy.shortcuts_inhibit_mgr && ev.opcode == 1);
+	CHECK(atom_ev_u32(&ev) == id && atom_ev_u32(&ev) == win.surface && atom_ev_u32(&ev) == dpy.seat);
+	CHECK(atom_wire_next(&peer, &ev) == 0);
+
+	struct atom_msg msg;
+	atom_msg_init(&msg);
+	CHECK(atom_wire_send(&peer, id, ATOM_SHORTCUTS_INHIBITOR_ACTIVE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(!atom_wl_window_shortcuts_inhibit_active(&win) && changes == 0);
+	atom_msg_u32(&msg, 55);
+	atom_msg_u32(&msg, win.surface);
+	atom_msg_u32(&msg, 0); /* empty array of held keys */
+	CHECK(atom_wire_send(&peer, dpy.keyboard, ATOM_KEYBOARD_ENTER, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(atom_wl_window_shortcuts_inhibit_active(&win) && changes == 1);
+
+	atom_msg_init(&msg);
+	CHECK(atom_wire_send(&peer, id, ATOM_SHORTCUTS_INHIBITOR_INACTIVE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(!atom_wl_window_shortcuts_inhibit_active(&win) && changes == 2);
+	CHECK(atom_wire_send(&peer, id, ATOM_SHORTCUTS_INHIBITOR_ACTIVE, &msg) == 0);
+	atom_msg_u32(&msg, 56);
+	atom_msg_u32(&msg, win.surface);
+	CHECK(atom_wire_send(&peer, dpy.keyboard, ATOM_KEYBOARD_LEAVE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(!atom_wl_window_shortcuts_inhibit_active(&win) && changes == 4);
+
+	atom_msg_init(&msg);
+	atom_msg_u32(&msg, 57);
+	atom_msg_u32(&msg, win.surface);
+	atom_msg_u32(&msg, 0);
+	CHECK(atom_wire_send(&peer, dpy.keyboard, ATOM_KEYBOARD_ENTER, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(!atom_wl_window_shortcuts_inhibit_active(&win) && changes == 4);
+	atom_msg_init(&msg);
+	CHECK(atom_wire_send(&peer, id, ATOM_SHORTCUTS_INHIBITOR_ACTIVE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(atom_wl_window_shortcuts_inhibit_active(&win) && changes == 5);
+
+	CHECK(atom_wl_window_inhibit_shortcuts(&win, false));
+	CHECK(!atom_wl_window_shortcuts_inhibit_active(&win) && changes == 6);
+	atom_msg_init(&msg);
+	CHECK(atom_wire_send(&peer, id, ATOM_SHORTCUTS_INHIBITOR_ACTIVE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(changes == 6);
+	CHECK(atom_wl_display_flush(&dpy) == 0 && atom_wire_read(&peer) > 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == id && ev.opcode == 0);
+	CHECK(atom_wire_next(&peer, &ev) == 0);
+
+	dpy.ptr_focus = &win;
+	dpy.pointer_enter_serial = 66;
+	dpy.last_serial = 70;
+	dpy.cursor_shape_dev = atom_wire_new_id(&dpy.wire, ATOM_IF_CURSOR_SHAPE_DEV, &dpy);
+	atom_wl_window_set_cursor(&win, ATOM_CURSOR_SHAPE_COL_RESIZE);
+	CHECK(atom_wl_display_flush(&dpy) == 0 && atom_wire_read(&peer) > 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == dpy.cursor_shape_dev && ev.opcode == 1);
+	CHECK(atom_ev_u32(&ev) == 66 && atom_ev_u32(&ev) == ATOM_CURSOR_SHAPE_COL_RESIZE);
+
+	CHECK(atom_wl_window_inhibit_shortcuts(&win, true));
+	id = win.shortcuts_inhibitor;
+	uint32_t top = win.toplevel, surface = win.surface;
+	atom_wl_window_close(&win);
+	CHECK(atom_wl_display_flush(&dpy) == 0 && atom_wire_read(&peer) > 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == dpy.shortcuts_inhibit_mgr && ev.opcode == 1);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == id && ev.opcode == 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == top && ev.opcode == 0);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.object == surface && ev.opcode == 0);
+
+	atom_wire_close(&dpy.wire);
+	atom_wire_close(&peer);
+}
+
 int main(void)
 {
 	int sv[2];
@@ -640,6 +747,7 @@ int main(void)
 	const char *vp = "protocols/viewporter.xml";
 	const char *fs = "protocols/fractional-scale-v1.xml";
 	const char *cs = "protocols/cursor-shape-v1.xml";
+	const char *si = "protocols/keyboard-shortcuts-inhibit-unstable-v1.xml";
 	const char *ps = "protocols/primary-selection-unstable-v1.xml";
 	const char *ti = "protocols/text-input-unstable-v3.xml";
 
@@ -739,6 +847,9 @@ int main(void)
 	REQ(wl, "wl_pointer", "release", atom_pointer_release(&client, 8));
 	REQ(wl, "wl_seat", "get_keyboard", atom_seat_get_keyboard(&client, 3, NULL));
 	REQ(wl, "wl_keyboard", "release", atom_keyboard_release(&client, 8));
+	REQ(si, "zwp_keyboard_shortcuts_inhibit_manager_v1", "inhibit_shortcuts", atom_shortcuts_inhibit_create(&client, 28, 4, 3, NULL));
+	REQ(si, "zwp_keyboard_shortcuts_inhibitor_v1", "destroy", atom_shortcuts_inhibit_destroy(&client, 29));
+	REQ(si, "zwp_keyboard_shortcuts_inhibit_manager_v1", "destroy", atom_shortcuts_inhibit_mgr_destroy(&client, 28));
 	REQ(cs, "wp_cursor_shape_manager_v1", "get_pointer", atom_cursor_shape_get_pointer(&client, 14, 8, NULL));
 	REQ(cs, "wp_cursor_shape_device_v1", "set_shape", atom_cursor_shape_set(&client, 15, 1, ATOM_CURSOR_SHAPE_TEXT));
 	REQ(cs, "wp_cursor_shape_device_v1", "destroy", atom_cursor_shape_destroy(&client, 15));
@@ -836,6 +947,7 @@ int main(void)
 	test_text_input_lifecycle();
 	test_managed_ime();
 	test_popup_wire();
+	test_inhibitor_and_cursor();
 	test_selection_send();
 	test_multi_window_routing();
 	CHECK_DONE("test_wire");

@@ -3,8 +3,9 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.2.3 (`dev`)
-- **Progress:** PH02 tam-keys widget set in progress (0.2.3). PH03 ports tam-keys.
+- **Current version:** 0.2.4 (`dev`)
+- **Progress:** PH02 implementation complete (0.2.4), desktop trial pending.
+  PH03 ports tam-keys.
   The PH01 visual review is complete. The desktop idle check is pending.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
@@ -15,7 +16,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | Phase | Versions | Goal | Plan | Status |
 |---|---|---|---|---|
 | PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | In progress |
-| PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | In progress |
+| PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Implemented. Desktop trial pending. |
 | PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | Planned |
 | PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | Planned |
 | PH05 | 0.5.x | Controls and forms: switches, sliders, chips, meters, calendar | [P05-controls-and-forms.md](plans/P05-controls-and-forms.md) | Planned |
@@ -58,7 +59,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | 0.2.1 | Scroller with themed scrollbars, virtualized list, table | Implemented (2026-11-28) |
 | 0.2.2 | Single-line and multi-line entry, selection, clipboard, text-input-v3 | Implemented (2026-11-28). Desktop trial pending. |
 | 0.2.3 | Panes, dropdown (xdg_popup), tooltip, confirmation dialog | Implemented (2026-11-28). Desktop trial pending. |
-| 0.2.4 | Badge, pill and keycap styles; shortcuts inhibit; tam-keys widget census complete | Planned |
+| 0.2.4 | Badge, pill and keycap styles, capture APIs, resize cursors, and tam-keys census | Implemented (2026-11-28). Desktop trial pending. |
 
 ### Phase PH03: tam-keys on tam-atom (0.3.x) — [P03-port-tam-keys.md](plans/P03-port-tam-keys.md)
 

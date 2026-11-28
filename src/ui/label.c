@@ -17,11 +17,15 @@ struct label {
 
 static struct atom_font *label_font(const atom_widget *w)
 {
-	bool bold = strcmp(w->style, "title") == 0 ||
-		strcmp(w->style, "heading") == 0;
+	enum atom_font_role role = ATOM_FONT_SANS;
+	if (strcmp(w->style, "keycap") == 0)
+		role = ATOM_FONT_MONO;
+	else if (strcmp(w->style, "title") == 0 || strcmp(w->style, "heading") == 0 ||
+		 strcmp(w->style, "badge") == 0 || strcmp(w->style, "pill") == 0)
+		role = ATOM_FONT_SANS_BOLD;
 	int size = atom_theme_metric(atom__theme(), "label", w->style,
 		atom__state(w), "font");
-	return atom__font(w, bold ? ATOM_FONT_SANS_BOLD : ATOM_FONT_SANS, size);
+	return atom__font(w, role, size);
 }
 
 static int count_lines(struct atom_font *f, const char *s, size_t len,
@@ -65,6 +69,9 @@ static void label_measure(atom_widget *w, enum atom_orient o, int for_size,
 	struct atom_font *f = label_font(w);
 	if (f == NULL)
 		return;
+	int px = atom__metric(w, "pad-x");
+	int py = atom__metric(w, "pad-y");
+	int edge = atom__metric(w, "edge");
 	if (o == ATOM_HORIZONTAL) {
 		int full = atom_text_width(f, l->text, l->len);
 		if (l->wrap) {
@@ -78,6 +85,8 @@ static void label_measure(atom_widget *w, enum atom_orient o, int for_size,
 			*nat = full;
 			*min = full < ell ? full : ell;
 		}
+		*min += 2 * px;
+		*nat += 2 * px;
 		return;
 	}
 	int lines = 1;
@@ -88,37 +97,53 @@ static void label_measure(atom_widget *w, enum atom_orient o, int for_size,
 			label_measure(w, ATOM_HORIZONTAL, -1, &mn, &nt);
 			width = nt;
 		}
-		lines = count_lines(f, l->text, l->len, width);
+		lines = count_lines(f, l->text, l->len, width > 2 * px ? width - 2 * px : 0);
 	}
-	*min = *nat = lines * f->line_h;
+	*min = *nat = lines * f->line_h + 2 * py + edge;
 }
 
 static void label_draw(atom_widget *w, struct atom_surface *s)
 {
 	struct label *l = w->priv;
 	struct atom_font *f = label_font(w);
+	struct atom_rect face = w->geom;
+	int edge = atom__metric(w, "edge");
+	if (edge > face.h)
+		edge = face.h;
+	int radius = strcmp(w->style, "pill") == 0 ? face.h / 2 :
+		atom__metric(w, "radius");
+	if (edge > 0) {
+		atom_draw_rrect(s, face, radius, atom__color(w, "edge-color"));
+		face.h -= edge;
+	}
+	atom_draw_rrect(s, face, radius, atom__color(w, "bg"));
+	atom_draw_rrect_border(s, face, radius, atom__metric(w, "border-width"),
+		atom__color(w, "border"));
 	if (f == NULL || l->len == 0)
 		return;
-	atom_color c = atom__color(w, "fg");
-	if (!l->wrap) {
-		int y = w->geom.y + (w->geom.h - f->line_h) / 2 + f->ascent;
-		atom_text_draw_fit(s, f, w->geom.x, y, l->text, l->len, w->geom.w, c);
+
+	int px = atom__metric(w, "pad-x");
+	int py = atom__metric(w, "pad-y");
+	struct atom_rect inner = { face.x + px, face.y + py,
+		face.w - 2 * px, face.h - 2 * py };
+	if (atom_rect_empty(inner))
 		return;
-	}
-	int lines = count_lines(f, l->text, l->len, w->geom.w);
-	int y = w->geom.y + (w->geom.h - lines * f->line_h) / 2 + f->ascent;
+	struct atom_rect clip = atom_draw_clip(s, inner);
+	atom_color c = atom__color(w, "fg");
+	int lines = l->wrap ? count_lines(f, l->text, l->len, inner.w) : 1;
+	int y = inner.y + (inner.h - lines * f->line_h) / 2 + f->ascent;
 	size_t pos = 0;
 	for (int i = 0; i < lines && pos < l->len; i++) {
-		size_t next;
-		size_t n = atom_text_break(f, l->text + pos, l->len - pos,
-			w->geom.w, &next);
-		atom_text_draw_fit(s, f, w->geom.x, y, l->text + pos, n,
-			w->geom.w, c);
+		size_t next = 0;
+		size_t n = l->wrap ? atom_text_break(f, l->text + pos, l->len - pos,
+			inner.w, &next) : l->len;
+		atom_text_draw_fit(s, f, inner.x, y, l->text + pos, n, inner.w, c);
 		y += f->line_h;
 		if (next == 0)
 			break;
 		pos += next;
 	}
+	s->clip = clip;
 }
 
 static void label_destroy(atom_widget *w)

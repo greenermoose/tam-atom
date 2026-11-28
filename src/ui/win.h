@@ -44,6 +44,8 @@ struct atom_win {
 	bool pointer_inside, reveal_focus;
 	bool keyboard_inside;
 	struct atom_kbd kbd;
+	atom_key_filter_cb key_filter;
+	void *key_filter_data;
 	int32_t repeat_rate, repeat_delay;
 	int repeat_timer;
 	uint32_t repeat_code;

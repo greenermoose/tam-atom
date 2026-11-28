@@ -55,6 +55,8 @@ enum atom_iface {
 	ATOM_IF_TEXT_INPUT_MGR,
 	ATOM_IF_TEXT_INPUT,
 	/* Destroyed by us, waiting for the server's delete_id. */
+	ATOM_IF_SHORTCUTS_INHIBIT_MGR,
+	ATOM_IF_SHORTCUTS_INHIBITOR,
 	ATOM_IF_ZOMBIE
 };
 

@@ -49,6 +49,10 @@ enum {
 #define ATOM_CURSOR_SHAPE_DEFAULT 1u
 #define ATOM_CURSOR_SHAPE_POINTER 4u
 #define ATOM_CURSOR_SHAPE_TEXT 9u
+#define ATOM_CURSOR_SHAPE_COL_RESIZE 30u
+#define ATOM_CURSOR_SHAPE_ROW_RESIZE 31u
+#define ATOM_SHORTCUTS_INHIBITOR_ACTIVE 0u
+#define ATOM_SHORTCUTS_INHIBITOR_INACTIVE 1u
 #define ATOM_TEXT_INPUT_HINT_NONE 0u
 #define ATOM_TEXT_INPUT_PURPOSE_TERMINAL 13u
 
@@ -81,6 +85,12 @@ uint32_t atom_seat_get_pointer(struct atom_wire *w, uint32_t seat, void *data);
 void atom_pointer_release(struct atom_wire *w, uint32_t pointer);
 uint32_t atom_seat_get_keyboard(struct atom_wire *w, uint32_t seat, void *data);
 void atom_keyboard_release(struct atom_wire *w, uint32_t keyboard);
+
+/* keyboard-shortcuts-inhibit-unstable-v1. */
+uint32_t atom_shortcuts_inhibit_create(struct atom_wire *w, uint32_t mgr,
+	uint32_t surface, uint32_t seat, void *data);
+void atom_shortcuts_inhibit_destroy(struct atom_wire *w, uint32_t inhibitor);
+void atom_shortcuts_inhibit_mgr_destroy(struct atom_wire *w, uint32_t mgr);
 
 /* cursor-shape-v1. */
 uint32_t atom_cursor_shape_get_pointer(struct atom_wire *w, uint32_t mgr,

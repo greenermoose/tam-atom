@@ -16,7 +16,8 @@
 #include <atom/atom.h>
 
 struct demo {
-	atom_widget *count;
+	atom_widget *count, *capture_button, *capture_status;
+	bool capturing;
 	int clicks;
 };
 
@@ -47,6 +48,51 @@ static void on_reset(atom_widget *button, void *data)
 		"Reset", reset_result, data);
 }
 
+static void capture_status(atom_widget *win, void *data)
+{
+	struct demo *d = data;
+	const char *text = "Capture off";
+	if (!atom_win_shortcuts_inhibit_available(win))
+		text = "Capture unavailable";
+	else if (d->capturing)
+		text = atom_win_shortcuts_inhibit_active(win) ?
+			"Capture active" : "Waiting for compositor";
+	atom_label_text_set(d->capture_status, text);
+	atom_button_text_set(d->capture_button, d->capturing ? "Stop capture" : "Try capture");
+}
+
+static void toggle_capture(atom_widget *button, void *data)
+{
+	struct demo *d = data;
+	atom_widget *win = atom_window(button);
+	bool enabled = !d->capturing;
+	if (atom_win_inhibit_shortcuts(win, enabled) == 0)
+		d->capturing = enabled;
+	capture_status(win, d);
+}
+
+static bool capture_key(atom_widget *win, uint32_t code, unsigned mods,
+	const char *keysym, bool pressed, void *data)
+{
+	struct demo *d = data;
+	if (!d->capturing)
+		return false;
+	if (pressed && code == ATOM_KEY_ESC) {
+		toggle_capture(d->capture_button, d);
+		return true;
+	}
+	(void)mods;
+	if (pressed && atom_win_shortcuts_inhibit_active(win)) {
+		char text[96];
+		if (keysym != NULL)
+			snprintf(text, sizeof(text), "Captured %s", keysym);
+		else
+			snprintf(text, sizeof(text), "Captured key %u", code);
+		atom_label_text_set(d->capture_status, text);
+	}
+	return true;
+}
+
 static void on_close(atom_widget *w, void *data)
 {
 	(void)data;
@@ -66,7 +112,7 @@ static void build_shortcut(atom_widget *row, void *data)
 	atom_widget *name = atom_label_add(row, "");
 	atom_expand(name, 1, 0);
 	atom_widget *shortcut = atom_label_add(row, "");
-	atom_style(shortcut, "accent");
+	atom_style(shortcut, "keycap");
 	atom_data_set(name, shortcut);
 	atom_data_set(row, name);
 }
@@ -113,6 +159,8 @@ static void build_gallery(atom_widget *parent)
 		fill_shortcut, group);
 	atom_on(group, ATOM_SELECTED, filter_shortcuts, list);
 	atom_min_size(list, 250, 168);
+	atom_style(shortcuts, "card");
+	atom_box_padding_set(shortcuts, 8);
 	atom_expand(list, 1, 1);
 	atom_list_count_set(list, 240);
 	atom_list_selected_set(list, 0);
@@ -137,8 +185,10 @@ static void build_gallery(atom_widget *parent)
 		char key[12];
 		snprintf(key, sizeof(key), "F%zu", i + 1);
 		atom_label_add(atom_table_cell_add(table, 0, i + 2, 1, 1), key);
-		atom_label_add(atom_table_cell_add(table, 1, i + 2, 1, 1),
+		atom_widget *status = atom_label_add(atom_table_cell_add(table, 1, i + 2, 1, 1),
 			i % 3 == 0 ? "Available" : "Assigned");
+		atom_style(status, i % 3 == 0 ? "badge" : "pill");
+		atom_align(status, ATOM_START, ATOM_CENTER);
 	}
 }
 
@@ -167,6 +217,15 @@ static void build(atom_widget *win, struct demo *d)
 	atom_min_size(notes, 0, 76);
 	atom_separator_add(col);
 
+	atom_widget *capture = atom_box_add(col, ATOM_HORIZONTAL);
+	d->capture_button = atom_button_add(capture, "Try capture");
+	d->capture_status = atom_label_add(capture, "");
+	atom_style(d->capture_status, "pill");
+	atom_on(d->capture_button, ATOM_CLICKED, toggle_capture, d);
+	atom_on(win, ATOM_SHORTCUTS_INHIBIT_CHANGED, capture_status, d);
+	atom_win_key_filter_set(win, capture_key, d);
+	capture_status(win, d);
+
 	d->count = atom_label_add(col, "Not pressed yet.");
 	atom_style(d->count, "info");
 
@@ -193,7 +252,7 @@ static void build(atom_widget *win, struct demo *d)
 static int screenshot(const char *path, unsigned scale120)
 {
 	struct demo d = { 0 };
-	atom_widget *win = atom_win_offscreen(650, 565, scale120);
+	atom_widget *win = atom_win_offscreen(650, 610, scale120);
 	if (win == NULL) {
 		fprintf(stderr, "atom-demo: cannot make an offscreen window\n");
 		return 1;
@@ -256,7 +315,7 @@ int main(int argc, char **argv)
 
 	struct demo d = { 0 };
 	atom_widget *win = atom_win_add("tam-atom demo", "org.tamlinux.atom-demo",
-		650, 565);
+		650, 610);
 	if (win == NULL) {
 		fprintf(stderr, "atom-demo: %s\n", atom_error());
 		return 1;

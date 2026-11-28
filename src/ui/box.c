@@ -172,10 +172,16 @@ static void box_allocate(atom_widget *w)
 	atom__box_allocate(w, b->dir, box_spacing(w), box_padding(w));
 }
 
+static void box_draw(atom_widget *w, struct atom_surface *s)
+{
+	atom_draw_rrect(s, w->geom, atom__metric(w, "radius"), atom__color(w, "bg"));
+}
+
 const struct atom_class atom__box_class = {
 	.name = "box",
 	.measure = box_measure,
 	.allocate = box_allocate,
+	.draw = box_draw,
 	.container = true,
 };
 

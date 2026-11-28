@@ -1,34 +1,34 @@
 # P02: tam-keys widget set (0.2.x)
 
-**Status:** in progress (0.2.3 implemented, 0.2.4 next)
+**Status:** 0.2.4 implemented. Desktop trial pending.
 
 ## Goal
 
 Provide every widget, input path and Wayland protocol that tam-keys uses
-today through EFL, so PH03 can move tam-keys over without losing a
+today through EFL, so P03 can move tam-keys over without losing a
 feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
 (EFL calls by count) and its `src/inhibit.c` and `src/hidpi.c`.
 
 ## The census
 
-| tam-keys uses (EFL) | tam-atom provides |
+| tam-keys uses (EFL) | Toolkit coverage in 0.2.4 |
 |---|---|
-| `elm_box` (25), `elm_table` (8) | box (P01), table with spans |
-| `elm_button` (18) | button (P01) |
-| `elm_label`, markup to UTF-8 | label (P01) with simple inline styles (bold, colour) |
-| `elm_entry` single and multi-line, scrollable | entry, text view |
-| `elm_scroller` (policy, region show, bounce off) | scroller with themed scrollbars |
-| `elm_list` (select mode, item selected) | list (virtualized, single selection) |
-| `elm_hoversel` | dropdown on an xdg_popup |
-| `elm_panes` (left size) | panes (draggable split) |
-| `elm_object_tooltip_text_set` | tooltip |
-| confirmation prompt | dialog (modal box in the window) |
-| `evas_object_rectangle` + colour | the theme's card and badge styles |
-| `elm_object_focus_set`, key filters | focus, accelerators, key events with keysyms |
-| `inhibit.c` (keyboard-shortcuts-inhibit) | `atom_win_inhibit_shortcuts()` |
-| `hidpi.c` (fractional scale + viewporter) | done in P01 (no work-around needed) |
-| xkbcommon keysym names | keysym names table in `atom_keys` |
-| `wl-copy` for the clipboard | `atom_clipboard_set()` (data device, lifted) |
+| `elm_box` (25), `elm_table` (8) | `atom_box_add()`, `atom_table_cell_add()` with spans |
+| `elm_button` (18) | `atom_button_add()` |
+| `elm_label`, markup to UTF-8 | `atom_label_add()`, wrapping and whole-label styles. Compose the capture heading and listening status, and the popular-shortcuts examples from separate labels in P03. |
+| `elm_entry` single and multi-line, scrollable | `atom_entry_add()`, `atom_text_view_add()`, and plain UTF-8 getters |
+| `elm_scroller` (policy, region show, bounce off) | `atom_scroller_policy_set()`, `atom_scroller_region_show()`, themed scrollbars |
+| `elm_list` (select mode, item selected) | `atom_list_add()`, virtualized rows and single selection |
+| `elm_hoversel` | `atom_dropdown_add()` on an xdg_popup |
+| `elm_panes` (left size) | `atom_panes_add()`, draggable split and resize cursors |
+| `elm_object_tooltip_text_set` | `atom_tooltip_set()` |
+| confirmation prompt | `atom_confirm()`, modal in the window |
+| `evas_object_rectangle` + colour | Themed card boxes and badge, pill and keycap labels |
+| `elm_object_focus_set`, key filters | `atom_focus()`, accelerators, and `atom_win_key_filter_set()` with physical press and release, modifiers and keysyms |
+| `inhibit.c` (keyboard-shortcuts-inhibit) | `atom_win_inhibit_shortcuts()` and compositor-confirmed active state |
+| `hidpi.c` (fractional scale + viewporter) | Built-in fractional scaling, completed in P01 |
+| xkbcommon keysym names | `atom_kbd_keysym_name()` under the compiled layouts |
+| `wl-copy` for the clipboard | `atom_clipboard_set()` via the Wayland data device |
 
 ## Versions
 
@@ -67,11 +67,12 @@ feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
   - Confirmation dialog in the parent window, with Cancel as default.
   - The gallery and Signal Decoder exercise the widgets. Offscreen, wire
     and headless popup checks pass. Fred's desktop trial is pending.
-- **0.2.4** tam-keys finish
-  - Label styles badge, pill and keycap (mono font, raised).
+- **0.2.4** tam-keys finish (implemented 2026-11-28)
+  - Badge, pill and raised monospace keycap labels, plus themed card boxes.
   - Keyboard shortcuts inhibit (privileged global under tam-pane).
   - Cursor shapes for text and resize handles.
-  - Census check: every row above is ticked off in this plan.
+  - Physical key filter for shortcut capture and macro recording.
+  - The census maps each use to a toolkit API. P03 verifies app parity.
 
 ## Acceptance
 
@@ -95,8 +96,7 @@ written, as the existing ones are (`protocols/` gains the XML files).
 - **Popups under tam-pane.** Positioner rules differ across compositors.
   Mitigation: test under the headless tam-pane first.
 
-## Open points
+## Label styling decision
 
-- Should tam-atom provide a small inline markup for labels (bold,
-  colour spans), or only whole-label styles? tam-keys uses EFL markup in
-  a few places.
+Fred chose whole-label styles. The port will compose mixed-style
+layouts from separate labels and pass user text as plain UTF-8.

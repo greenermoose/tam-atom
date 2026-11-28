@@ -8,6 +8,7 @@
 
 #include "check.h"
 #include "atom/atom.h"
+#include "atom/proto.h"
 #include "win.h"
 #include "scroll.h"
 
@@ -625,6 +626,101 @@ static void test_transients(unsigned scale)
 	settle();
 }
 
+static bool capture_a(atom_widget *win, uint32_t code, unsigned mods,
+	const char *keysym, bool pressed, void *data)
+{
+	(void)win;
+	if (code != ATOM_KEY_A)
+		return false;
+	CHECK(mods == 0 && keysym != NULL && strcmp(keysym, "a") == 0);
+	*(int *)data += pressed ? 1 : 10;
+	return true;
+}
+
+static void test_capture_ui(void)
+{
+	atom_widget *win = atom_win_offscreen(320, 160, 120);
+	atom_widget *entry = atom_entry_add(win);
+	atom_focus(entry);
+	int events = 0;
+	CHECK(!atom_win_shortcuts_inhibit_available(win));
+	CHECK(!atom_win_shortcuts_inhibit_active(win));
+	CHECK(atom_win_inhibit_shortcuts(win, true) == -1);
+	atom_win_key_filter_set(win, capture_a, &events);
+	atom__test_repeat_info(win, 30, 200);
+	atom__test_key(win, ATOM_KEY_A, true);
+	CHECK(events == 1 && atom__win(win)->repeat_timer == 0);
+	atom__test_key(win, ATOM_KEY_A, false);
+	CHECK(events == 11);
+	CHECK(strcmp(atom_entry_text_get(entry), "") == 0);
+	tap(win, ATOM_KEY_B);
+	CHECK(strcmp(atom_entry_text_get(entry), "b") == 0);
+	CHECK(atom_confirm(entry, "Confirm", "Continue?", "Continue", NULL, NULL) == 0);
+	tap(win, ATOM_KEY_A);
+	CHECK(events == 11);
+	tap(win, ATOM_KEY_ESC);
+	atom_win_key_filter_set(win, NULL, NULL);
+	tap(win, ATOM_KEY_A);
+	CHECK(strcmp(atom_entry_text_get(entry), "ba") == 0);
+	atom_del(win);
+	settle();
+}
+
+static void test_styles(unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(200, 180, scale);
+	atom_widget *card = atom_box_add(win, ATOM_VERTICAL);
+	atom_style(card, "card");
+	atom_widget *label = atom_label_add(card, "Ctrl");
+	atom_align(label, ATOM_START, ATOM_CENTER);
+	CHECK(atom_win_render(win) != NULL);
+	int plain_height = atom_geometry(label).h;
+	const char *styles[] = { "badge", "pill", "keycap" };
+	const unsigned colors[] = { 0x40381c, 0x2a362d, 0x2a362d };
+	for (size_t i = 0; i < sizeof(styles) / sizeof(styles[0]); i++) {
+		atom_style(label, styles[i]);
+		const struct atom_surface *s = atom_win_render(win);
+		struct atom_rect r = atom_geometry(label);
+		CHECK(s != NULL && r.h > plain_height && r.w > 20);
+		CHECK((s->px[(r.y + 2) * s->stride + r.x + r.w / 2] & 0xffffffu)
+			== colors[i]);
+		struct atom_rect c = atom_geometry(card);
+		CHECK((s->px[(c.y + c.h / 2) * s->stride + c.x + 2] & 0xffffffu)
+			== 0x202a23);
+	}
+	int min, natural, height;
+	atom_label_text_set(label, "Ctrl Shift Backspace");
+	atom__measure(label, ATOM_HORIZONTAL, -1, &min, &natural);
+	CHECK(min < natural);
+	atom_label_wrap_set(label, true);
+	atom__measure(label, ATOM_VERTICAL, natural, &min, &height);
+	atom__measure(label, ATOM_VERTICAL, natural / 2, &min, &natural);
+	CHECK(natural > height);
+	atom_del(win);
+	settle();
+}
+
+static void test_divider_cursor(enum atom_orient axis, uint32_t shape)
+{
+	atom_widget *win = atom_win_offscreen(280, 240, 120);
+	atom_widget *panes = atom_panes_add(win, axis);
+	atom_expand(panes, 1, 1);
+	atom_widget *entry = atom_entry_add(atom_panes_second(panes));
+	CHECK(atom_win_render(win) != NULL);
+	hover_widget(panes->first->next, 120);
+	CHECK(atom__win(win)->wl.cursor_shape == shape);
+	atom__test_button(win, true);
+	hover_widget(entry, 120);
+	CHECK(atom__win(win)->wl.cursor_shape == shape);
+	atom__test_pointer(win, 1, 1);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->wl.cursor_shape == ATOM_CURSOR_SHAPE_DEFAULT);
+	hover_widget(entry, 120);
+	CHECK(atom__win(win)->wl.cursor_shape == ATOM_CURSOR_SHAPE_TEXT);
+	atom_del(win);
+	settle();
+}
+
 struct popup_probe {
 	atom_widget *win, *menu, *tip;
 	unsigned phase;
@@ -646,7 +742,9 @@ static bool probe_tick(void *data)
 		if (!win->configured || win->last_buf == NULL ||
 		    atom_wl_window_frame_pending(&win->wl))
 			return true;
-		if (!atom__test_dropdown_open(test->menu)) {
+		if (!atom_win_shortcuts_inhibit_available(test->win) ||
+		    atom_win_inhibit_shortcuts(test->win, true) != 0 ||
+		    !atom__test_dropdown_open(test->menu)) {
 			atom_quit(1);
 			return false;
 		}
@@ -662,7 +760,9 @@ static bool probe_tick(void *data)
 		}
 		break;
 	case 2:
-		if (!atom__test_dropdown_open(test->menu)) {
+		if (atom_win_inhibit_shortcuts(test->win, false) != 0 ||
+		    atom_win_shortcuts_inhibit_active(test->win) ||
+		    !atom__test_dropdown_open(test->menu)) {
 			atom_quit(1);
 			return false;
 		}
@@ -678,7 +778,7 @@ static bool probe_tick(void *data)
 			atom_quit(1);
 			return false;
 		}
-		puts("headless: dropdown and tooltip frames, close and reopen: ok");
+		puts("headless: dropdown, tooltip, and shortcut inhibitor lifecycle: ok");
 		atom_quit(0);
 		return false;
 	}
@@ -722,6 +822,11 @@ int main(int argc, char **argv)
 	test_scroll();
 	test_nested_scroll();
 	test_table();
+	test_styles(120);
+	test_styles(150);
+	test_capture_ui();
+	test_divider_cursor(ATOM_HORIZONTAL, ATOM_CURSOR_SHAPE_COL_RESIZE);
+	test_divider_cursor(ATOM_VERTICAL, ATOM_CURSOR_SHAPE_ROW_RESIZE);
 
 	atom_widget *win = atom_win_offscreen(400, 200, 120);
 	CHECK(win != NULL);

@@ -193,6 +193,30 @@ void atom_keyboard_release(struct atom_wire *w, uint32_t keyboard)
 	send0(w, keyboard, 0);
 }
 
+uint32_t atom_shortcuts_inhibit_create(struct atom_wire *w, uint32_t mgr,
+	uint32_t surface, uint32_t seat, void *data)
+{
+	struct atom_msg m;
+	uint32_t id = atom_wire_new_id(w, ATOM_IF_SHORTCUTS_INHIBITOR, data);
+	atom_msg_init(&m);
+	atom_msg_u32(&m, id);
+	atom_msg_u32(&m, surface);
+	atom_msg_u32(&m, seat);
+	return send_new(w, mgr, 1, &m, id);
+}
+
+void atom_shortcuts_inhibit_destroy(struct atom_wire *w, uint32_t inhibitor)
+{
+	send0(w, inhibitor, 0);
+	atom_wire_zombie(w, inhibitor);
+}
+
+void atom_shortcuts_inhibit_mgr_destroy(struct atom_wire *w, uint32_t mgr)
+{
+	send0(w, mgr, 0);
+	atom_wire_zombie(w, mgr);
+}
+
 uint32_t atom_cursor_shape_get_pointer(struct atom_wire *w, uint32_t mgr,
 	uint32_t pointer, void *data)
 {

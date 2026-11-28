@@ -46,6 +46,7 @@ enum atom_signal {
 	ATOM_SELECTED,    /* a list selection changed or was clicked again */
 	ATOM_CHANGED,     /* entry or text view content changed */
 	ATOM_ACTIVATED,   /* Enter in a single-line entry */
+	ATOM_SHORTCUTS_INHIBIT_CHANGED, /* effective window capture changed */
 	ATOM_SIGNALS
 };
 
@@ -75,6 +76,20 @@ atom_widget *atom_win_offscreen(int w, int h, unsigned scale120);
 /* Lay out and draw an offscreen window now; its pixels. */
 const struct atom_surface *atom_win_render(atom_widget *win);
 void atom_win_title_set(atom_widget *win, const char *title);
+/* A request can be queued (0) before the compositor confirms it. Returns
+ * -1 when capture cannot be requested. The active getter requires both
+ * keyboard focus and compositor confirmation. */
+int atom_win_inhibit_shortcuts(atom_widget *win, bool enabled);
+bool atom_win_shortcuts_inhibit_available(const atom_widget *win);
+bool atom_win_shortcuts_inhibit_active(const atom_widget *win);
+
+/* Filter physical key presses and releases before ordinary widget and
+ * accelerator handling. Open menus and modal dialogs take precedence.
+ * Return true to consume the event. keysym is NULL when unmapped, and
+ * otherwise valid only during the call. Passing NULL removes the filter. */
+typedef bool (*atom_key_filter_cb)(atom_widget *win, uint32_t code,
+	unsigned mods, const char *keysym, bool pressed, void *data);
+void atom_win_key_filter_set(atom_widget *win, atom_key_filter_cb cb, void *data);
 /* Call cb when the key (an evdev code, ATOM_KEY_*) is pressed with exactly
  * mods (ATOM_MOD_*) held, wherever focus is in the window. Window keys run
  * before the focused widget sees the key. Returns 0, or -1 when full. */
@@ -87,7 +102,7 @@ int atom_scope_key(atom_widget *scope, unsigned mods, uint32_t key, atom_cb cb,
 	void *data);
 
 
-/* Boxes lay their children out in a row or a column. */
+/* Boxes lay their children out in a row or a column. Style class: card. */
 atom_widget *atom_box_add(atom_widget *parent, enum atom_orient o);
 /* Space between children and around them, logical pixels; -1 for the
  * theme's value. */
@@ -96,7 +111,7 @@ void atom_box_padding_set(atom_widget *box, int padding);
 
 /* Labels show text, on one line (cut with an ellipsis when narrow) or
  * wrapped. Style classes: muted, small, title, heading, accent, danger,
- * info. */
+ * info, badge, pill, keycap. */
 atom_widget *atom_label_add(atom_widget *parent, const char *text);
 void atom_label_text_set(atom_widget *label, const char *text);
 const char *atom_label_text_get(const atom_widget *label);

@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "atom/keys.h"
+#include "atom/proto.h"
 #include "internal.h"
 
 struct panes {
@@ -151,7 +152,15 @@ static bool divider_event(atom_widget *w, const struct atom_event *ev)
 	return false;
 }
 
+static uint32_t divider_cursor(const atom_widget *w)
+{
+	const struct panes *p = w->parent->priv;
+	return p->axis == ATOM_HORIZONTAL ? ATOM_CURSOR_SHAPE_COL_RESIZE :
+		ATOM_CURSOR_SHAPE_ROW_RESIZE;
+}
+
 static const struct atom_class divider_class = {
+	.cursor = divider_cursor,
 	.name = "separator", .draw = divider_draw, .event = divider_event,
 	.focusable = true, .internal_slot = true,
 };

@@ -3,28 +3,26 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W6
+Updated: 2026-11-28, with W7
 
 STATE
 
-  Version 0.2.3 on dev. P02 has split panes, dropdowns and tooltips on
-  Wayland popups, and in-window confirmation. The gallery and Signal
-  Decoder demonstrate all four widgets. Headless popup checks pass.
-  Fred previously ran the foundation demo and reviewed it on MSI,
-  Dell, and HP.
+  Version 0.2.4 on dev. The P02 census maps tam-keys 0.1.9 to toolkit
+  widgets, styles, and input APIs. The gallery demonstrates whole-label
+  styles, cards, resize cursors, and opt-in shortcut capture.
+  Fred ran the foundation demo and reviewed it on MSI, Dell, and HP.
 
 NEXT
 
-  1. P02 0.2.4: add badge, pill and keycap styles, shortcut inhibition
-     and cursor shapes. Check the tam-keys widget census against the
-     finished toolkit. See plans/P02-tam-keys-widget-set.md.
-  2. P03 0.3.0: try the tam-keys port with make UI=atom. Switch the
-     default at 0.3.1 when the parity checks and Fred's trial pass.
+  1. P03 0.3.0: try the tam-keys port with make UI=atom and write its
+     parity checklist. See plans/P03-port-tam-keys.md.
+  2. P03 0.3.1: switch the default when parity checks and Fred's trial
+     pass.
 
 WAITING FOR FRED
 
   - Desktop trial of the gallery and Signal Decoder on tam-pane,
-    including real-seat popup grabs and the 0.2.2 text and IME paths.
+    including real-seat popup grabs, text and IME, and shortcut capture.
   - P01 desktop idle measurement.
   - Review remaining draft plan decisions when their slices start.
 

@@ -27,3 +27,4 @@ describes:
 | Sandbox games and demos | [W4](work/W4-sandbox-play) |
 | 0.2.2 text entry and Signal Decoder | [W5](work/W5-text-entry) |
 | 0.2.3 split panes, popups, confirmation, and sandbox updates | [W6](work/W6-popups-and-splits) |
+| 0.2.4 styles, cursor feedback, and shortcut capture | [W7](work/W7-tam-keys-widget-set) |

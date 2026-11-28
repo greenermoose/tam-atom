@@ -57,6 +57,7 @@ struct atom_class {
 	 * accept input in the scrollbar gutters. */
 	struct atom_rect (*child_clip)(const atom_widget *w);
 	const struct atom_class *child_class;
+	uint32_t (*cursor)(const atom_widget *w);
 	bool single_child;
 	bool input_self;
 	bool internal_children, internal_slot;

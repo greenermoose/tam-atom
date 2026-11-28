@@ -66,6 +66,10 @@ static void on_global(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		   dpy->cursor_shape_mgr == 0) {
 		dpy->cursor_shape_mgr = atom_registry_bind(w, dpy->registry, name,
 			iface, 1, ATOM_IF_CURSOR_SHAPE_MGR, dpy);
+	} else if (strcmp(iface, "zwp_keyboard_shortcuts_inhibit_manager_v1") == 0 &&
+		   dpy->shortcuts_inhibit_mgr == 0) {
+		dpy->shortcuts_inhibit_mgr = atom_registry_bind(w, dpy->registry,
+			name, iface, 1, ATOM_IF_SHORTCUTS_INHIBIT_MGR, dpy);
 	} else if (strcmp(iface, "wl_data_device_manager") == 0 &&
 		   dpy->data_mgr == 0) {
 		dpy->data_mgr = atom_registry_bind(w, dpy->registry, name, iface,
@@ -100,6 +104,31 @@ static int on_display(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 	return 0;
 }
 
+static void update_shortcuts_active(struct atom_wl_window *win)
+{
+	bool active = win->shortcuts_confirmed && win->dpy->kbd_focus == win;
+	if (win->shortcuts_active == active)
+		return;
+	win->shortcuts_active = active;
+	if (win->ev != NULL && win->ev->shortcuts_inhibit_changed != NULL)
+		win->ev->shortcuts_inhibit_changed(win->ud);
+}
+
+static void lose_keyboard_focus(struct atom_wl_display *dpy)
+{
+	struct atom_wl_window *win = dpy->kbd_focus;
+	dpy->kbd_focus = NULL;
+	if (win == NULL)
+		return;
+	uint32_t surface = win->surface;
+	win->shortcuts_confirmed = false;
+	if (win->ev->focus_out != NULL)
+		win->ev->focus_out(win->ud);
+	win = surface_window(dpy, surface);
+	if (win != NULL)
+		update_shortcuts_active(win);
+}
+
 static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 {
 	switch (ev->opcode) {
@@ -120,9 +149,9 @@ static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		if (ev->bad)
 			break;
 		struct atom_wl_window *win = surface_window(dpy, surf);
-		if (dpy->kbd_focus != NULL && dpy->kbd_focus != win &&
-		    dpy->kbd_focus->ev->focus_out != NULL)
-			dpy->kbd_focus->ev->focus_out(dpy->kbd_focus->ud);
+		if (dpy->kbd_focus != win)
+			lose_keyboard_focus(dpy);
+		win = surface_window(dpy, surf);
 		dpy->kbd_focus = win;
 		if (win == NULL)
 			break;
@@ -131,15 +160,16 @@ static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		memcpy(codes, keys, n * 4);
 		if (win->ev->focus_in != NULL)
 			win->ev->focus_in(win->ud, codes, n);
+		win = surface_window(dpy, surf);
+		if (win != NULL)
+			update_shortcuts_active(win);
 		break;
 	}
 	case ATOM_KEYBOARD_LEAVE: {
 		(void)atom_ev_u32(ev); /* serial */
 		(void)atom_ev_u32(ev); /* surface */
-		struct atom_wl_window *win = dpy->kbd_focus;
-		dpy->kbd_focus = NULL;
-		if (!ev->bad && win != NULL && win->ev->focus_out != NULL)
-			win->ev->focus_out(win->ud);
+		if (!ev->bad)
+			lose_keyboard_focus(dpy);
 		break;
 	}
 	case ATOM_KEYBOARD_KEY: {
@@ -647,15 +677,23 @@ static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 				if (dpy->seat_version >= 3)
 					atom_keyboard_release(w, dpy->keyboard);
 				dpy->keyboard = 0;
-				struct atom_wl_window *win = dpy->kbd_focus;
-				dpy->kbd_focus = NULL;
 				dpy->repeat_rate = 0;
 				dpy->repeat_delay = 0;
-				if (win != NULL && win->ev->focus_out != NULL)
-					win->ev->focus_out(win->ud);
+				lose_keyboard_focus(dpy);
 			}
 		}
 		break;
+	case ATOM_IF_SHORTCUTS_INHIBITOR: {
+		struct atom_wl_window *win = obj->data;
+		if (win != NULL && ev->object == win->shortcuts_inhibitor &&
+		    (ev->opcode == ATOM_SHORTCUTS_INHIBITOR_ACTIVE ||
+		     ev->opcode == ATOM_SHORTCUTS_INHIBITOR_INACTIVE)) {
+			win->shortcuts_confirmed = ev->opcode == ATOM_SHORTCUTS_INHIBITOR_ACTIVE &&
+				dpy->keyboard != 0;
+			update_shortcuts_active(win);
+		}
+		break;
+	}
 	case ATOM_IF_POINTER:
 		if (ev->object == dpy->pointer)
 			on_pointer(dpy, ev);
@@ -1010,6 +1048,8 @@ void atom_wl_display_close(struct atom_wl_display *dpy)
 	free(dpy->prim_text);
 	dpy->clip_text = dpy->prim_text = NULL;
 	if (dpy->wire.fd >= 0) {
+		if (dpy->shortcuts_inhibit_mgr != 0)
+			atom_shortcuts_inhibit_mgr_destroy(&dpy->wire, dpy->shortcuts_inhibit_mgr);
 		(void)atom_wire_flush(&dpy->wire);
 		atom_wire_close(&dpy->wire);
 	}
@@ -1150,6 +1190,8 @@ void atom_wl_window_close(struct atom_wl_window *win)
 		win->frame_cb = 0;
 	}
 	if (w->fd >= 0) {
+		if (win->shortcuts_inhibitor != 0)
+			atom_shortcuts_inhibit_destroy(w, win->shortcuts_inhibitor);
 		if (win->fractional != 0)
 			atom_fractional_destroy(w, win->fractional);
 		if (win->viewport != 0)
@@ -1256,6 +1298,38 @@ void atom_wl_window_set_cursor(struct atom_wl_window *win, uint32_t shape)
 	    dpy->cursor_shape_dev != 0 && dpy->pointer_enter_serial != 0)
 		atom_cursor_shape_set(&dpy->wire, dpy->cursor_shape_dev,
 			dpy->pointer_enter_serial, shape);
+}
+
+bool atom_wl_window_shortcuts_inhibit_available(const struct atom_wl_window *win)
+{
+	const struct atom_wl_display *dpy = win->dpy;
+	return dpy != NULL && dpy->wire.fd >= 0 && dpy->seat != 0 &&
+		dpy->shortcuts_inhibit_mgr != 0 && win->toplevel != 0;
+}
+
+bool atom_wl_window_shortcuts_inhibit_active(const struct atom_wl_window *win)
+{
+	return win->shortcuts_active && win->dpy->kbd_focus == win;
+}
+
+bool atom_wl_window_inhibit_shortcuts(struct atom_wl_window *win, bool enabled)
+{
+	struct atom_wl_display *dpy = win->dpy;
+	if (enabled) {
+		if (!atom_wl_window_shortcuts_inhibit_available(win))
+			return false;
+		if (win->shortcuts_inhibitor == 0)
+			win->shortcuts_inhibitor = atom_shortcuts_inhibit_create(&dpy->wire,
+				dpy->shortcuts_inhibit_mgr, win->surface, dpy->seat, win);
+		return win->shortcuts_inhibitor != 0;
+	}
+	if (win->shortcuts_inhibitor != 0) {
+		atom_shortcuts_inhibit_destroy(&dpy->wire, win->shortcuts_inhibitor);
+		win->shortcuts_inhibitor = 0;
+		win->shortcuts_confirmed = false;
+		update_shortcuts_active(win);
+	}
+	return true;
 }
 
 bool atom_wl_window_set_clipboard(struct atom_wl_window *win, const char *text,

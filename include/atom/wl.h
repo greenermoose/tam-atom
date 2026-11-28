@@ -45,6 +45,7 @@ struct atom_wl_window_events {
 	void (*ime_batch)(void *ud, unsigned before, unsigned after,
 		const char *commit, const char *preedit, int32_t cursor);
 	void (*ime_sync)(void *ud);
+	void (*shortcuts_inhibit_changed)(void *ud);
 };
 
 /* One Wayland connection shared by 0..N windows in the process. */
@@ -53,6 +54,7 @@ struct atom_wl_display {
 	uint32_t registry, compositor, shm, seat, wm_base;
 	uint32_t viewporter, fractional_manager;
 	uint32_t cursor_shape_mgr, cursor_shape_dev;
+	uint32_t shortcuts_inhibit_mgr;
 	uint32_t data_mgr, data_device;
 	uint32_t primary_mgr, primary_device;
 	uint32_t text_input_mgr, text_input;
@@ -104,6 +106,8 @@ struct atom_wl_window {
 	int32_t buffer_scale;
 	int32_t sent_buffer_scale;
 	uint32_t cursor_shape;
+	uint32_t shortcuts_inhibitor;
+	bool shortcuts_confirmed, shortcuts_active;
 	int32_t ti_rect_x, ti_rect_y, ti_rect_w, ti_rect_h;
 	bool ti_rect_valid;
 	bool ti_rect_sent;
@@ -159,6 +163,9 @@ bool atom_wl_window_frame_pending(const struct atom_wl_window *win);
 
 void atom_wl_window_set_title(struct atom_wl_window *win, const char *title);
 void atom_wl_window_set_cursor(struct atom_wl_window *win, uint32_t shape);
+bool atom_wl_window_inhibit_shortcuts(struct atom_wl_window *win, bool enabled);
+bool atom_wl_window_shortcuts_inhibit_available(const struct atom_wl_window *win);
+bool atom_wl_window_shortcuts_inhibit_active(const struct atom_wl_window *win);
 bool atom_wl_window_set_clipboard(struct atom_wl_window *win, const char *text,
 	size_t len);
 void atom_wl_window_set_primary(struct atom_wl_window *win, const char *text, size_t len);

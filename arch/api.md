@@ -131,6 +131,16 @@ quit-on-last-window policy).
 - `atom_kbd_keysym_name()` formats a key from compiled-layout keyboard
   state, including the names sent by the tam-pane shortcut catalog.
   A caller can use the physical code when no name is mapped.
+- `atom_win_key_filter_set()` sees physical presses and releases, with
+  modifiers and a keysym when one is mapped. Return true to consume the
+  event before accelerators or focused widgets. Menus and modal dialogs
+  take precedence.
+- `atom_win_inhibit_shortcuts()` requests compositor shortcut inhibition
+  for a toplevel. Use `atom_win_shortcuts_inhibit_available()` to check
+  support and `atom_win_shortcuts_inhibit_active()` for the effective
+  state. Listen for `ATOM_SHORTCUTS_INHIBIT_CHANGED` to refresh capture
+  status. A queued request becomes active only with compositor
+  confirmation and keyboard focus.
 - `keys/keybindings.md` lists the bindings tam-atom gives every app.
 
 ## Styles
@@ -142,7 +152,9 @@ atom_style(label, "muted");       /* secondary text */
 
 A style names intent; the theme decides the look (`arch/look.md`).
 Label styles: `muted`, `small`, `title`, `heading`, `accent`, `danger`,
-`info`. Button styles: `accent`, `danger`, `flat`.
+`info`, `badge`, `pill`, `keycap`. Labels take plain UTF-8. Use
+`atom_style(box, "card")` for a card background around a group. Button
+styles include `accent`, `danger`, and `flat`.
 
 ## Testing an app's UI
 

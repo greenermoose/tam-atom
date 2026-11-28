@@ -1,0 +1,34 @@
+W7 TAM-KEYS WIDGET SET
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W6
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-atom"
+  Fred chose "Whole-label styles (Recommended)" and said
+  "Implement the plan."
+
+DONE
+
+  - Added badge, pill, keycap and card styles and split-pane cursors.
+  - Added compositor-confirmed shortcut inhibition and a physical-key
+    filter for tam-keys capture and macro recording. The gallery shows
+    capture as a user-initiated action with an Escape exit.
+  - Reconciled the P02 census with the 0.1.9 tam-keys source.
+  - Normal and sanitizer suites passed with headless tam-pane. Wire
+    tests covered capture activation and focus changes. The compositor
+    probe exercised request and teardown.
+
+FAILED
+
+  - The first headless run could not bind a Wayland socket inside the
+    sandbox. The isolated compositor suite passed on the outside run.
+
+HANDOFF
+
+  - The gallery and Signal Decoder still need Fred's real-seat trial.
+    P03 starts the tam-keys port behind make UI=atom.

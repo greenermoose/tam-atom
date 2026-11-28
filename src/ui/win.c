@@ -300,6 +300,7 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 	if (win->grab != NULL && within(win->grab, gone)) {
 		win->grab->pressed = false;
 		win->grab = NULL;
+		atom_wl_window_set_cursor(&win->wl, ATOM_CURSOR_SHAPE_DEFAULT);
 	}
 }
 
@@ -311,17 +312,28 @@ static bool send(atom_widget *w, const struct atom_event *ev)
 	return false;
 }
 
+static uint32_t widget_cursor(const atom_widget *w)
+{
+	if (w != NULL && !atom_disabled_get(w)) {
+		if (w->cls->cursor != NULL)
+			return w->cls->cursor(w);
+		if (atom__entry_is(w))
+			return ATOM_CURSOR_SHAPE_TEXT;
+	}
+	return ATOM_CURSOR_SHAPE_DEFAULT;
+}
+
 static void set_hover(atom_widget *root, atom_widget *w)
 {
 	struct atom_win *win = root->priv;
+	atom_widget *cursor = win->grab != NULL && win->grab->cls->cursor != NULL ?
+		win->grab : w;
+	atom_wl_window_set_cursor(&win->wl, widget_cursor(cursor));
 	if (win->hover == w)
 		return;
 	atom_widget *old = win->hover;
 	win->hover = w;
 	atom__popup_hover(root, w);
-	atom_wl_window_set_cursor(&win->wl,
-		atom__entry_is(w) && !atom_disabled_get(w) ?
-			ATOM_CURSOR_SHAPE_TEXT : ATOM_CURSOR_SHAPE_DEFAULT);
 	if (old != NULL) {
 		old->hover = false;
 		send(old, &(struct atom_event){ .type = ATOM_EV_LEAVE });
@@ -562,6 +574,20 @@ static void on_key(void *ud, uint32_t code, bool pressed)
 	if (pressed)
 		atom__tooltip_cancel(root);
 	atom_kbd_key(&win->kbd, code, pressed);
+	if (win->key_filter != NULL && !win->popup.menu && win->modal == NULL) {
+		char name[64];
+		const char *keysym = atom_kbd_keysym_name(&win->kbd, code,
+			name, sizeof(name)) == 0 ? name : NULL;
+		bool consumed = win->key_filter(root, code, atom_kbd_mods(&win->kbd),
+			keysym, pressed, win->key_filter_data);
+		if (root->dead)
+			return;
+		if (consumed) {
+			if ((pressed && !atom_key_is_modifier(code)) || code == win->repeat_code)
+				cancel_repeat(win);
+			return;
+		}
+	}
 	if (!pressed) {
 		if (code == win->repeat_code)
 			cancel_repeat(win);
@@ -704,6 +730,11 @@ static void on_ime_sync(void *ud)
 		atom__entry_ime_sync(win->focus);
 }
 
+static void on_shortcuts_inhibit_changed(void *ud)
+{
+	atom__emit(ud, ATOM_SHORTCUTS_INHIBIT_CHANGED);
+}
+
 static const struct atom_wl_window_events win_events = {
 	.configure = on_configure,
 	.close = on_close,
@@ -712,6 +743,7 @@ static const struct atom_wl_window_events win_events = {
 	.repeat_info = on_repeat_info,
 	.focus_in = on_focus_in,
 	.focus_out = on_focus_out,
+	.shortcuts_inhibit_changed = on_shortcuts_inhibit_changed,
 	.modifiers = on_modifiers,
 	.scale = on_scale,
 	.pointer_enter = on_pointer,
@@ -797,6 +829,38 @@ const struct atom_surface *atom_win_render(atom_widget *root)
 	atom__win_update(root);
 	atom_surface_init(&s, win->offpx, win->w, win->h, win->w);
 	return &s;
+}
+
+static bool valid_window(const atom_widget *root)
+{
+	return root != NULL && !root->dead && root->cls == &atom__win_class;
+}
+
+int atom_win_inhibit_shortcuts(atom_widget *root, bool enabled)
+{
+	return valid_window(root) &&
+		atom_wl_window_inhibit_shortcuts(&atom__win(root)->wl, enabled) ? 0 : -1;
+}
+
+bool atom_win_shortcuts_inhibit_available(const atom_widget *root)
+{
+	return valid_window(root) &&
+		atom_wl_window_shortcuts_inhibit_available(&atom__win(root)->wl);
+}
+
+bool atom_win_shortcuts_inhibit_active(const atom_widget *root)
+{
+	return valid_window(root) &&
+		atom_wl_window_shortcuts_inhibit_active(&atom__win(root)->wl);
+}
+
+void atom_win_key_filter_set(atom_widget *root, atom_key_filter_cb cb, void *data)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	win->key_filter = cb;
+	win->key_filter_data = data;
 }
 
 void atom_win_title_set(atom_widget *root, const char *title)
