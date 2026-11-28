@@ -4,14 +4,16 @@
 - **Severity:** medium
 - **Affected versions:** 0.1.0 to 0.3.1
 - **Fixed in:** 0.3.2
-- **Reported:** 2026-11-28, by Fred (atom-demo on the Dell)
-- **Found by:** Fred, using atom-demo
+- **Reported:** 2026-11-28, by Claude, reading the code while chasing B2
+- **Found by:** code reading; not what Fred saw
 
 ## What happens
 
-Parts of an older frame show in the window. In atom-demo, a second,
-half-clipped "F7 Available" row appeared below F8, outside the Key
-availability scroller, and a gold line appeared under the card heading.
+A buffer can be presented with parts of frames it missed. This was first
+blamed for the leftover rows Fred saw in atom-demo on the Dell, but a
+frame log of that run showed every frame going into one buffer, so that
+was B2. B1 needs the compositor to hand back the first buffer for several
+frames and then keep it for one, which the Dell run never did.
 
 ## What should happen
 
@@ -20,9 +22,8 @@ Every presented buffer shows the current frame.
 ## Steps to reproduce
 
 Depends on timing: the compositor must hand back the first buffer for
-several frames in a row and then keep it for one frame. On the Dell this
-happened while scrolling the Key availability table and dragging the
-divider. `tests/test_frames.c` (`test_reused_buffer`) replays the buffer
+several frames in a row and then keep it for one frame. Not yet seen on a
+desktop. `tests/test_frames.c` (`test_reused_buffer`) replays the buffer
 order exactly: A, B, A (relayout), A, A, B.
 
 ## Cause
@@ -45,5 +46,5 @@ old logic (the B1 order and a 2000-frame random run) and passes with the
 fix. `make test` and `make sanitize` pass, including the headless
 tam-pane check.
 
-Still to do: Fred checks atom-demo on the Dell. Record the commit and the
-build he ran here, then mark this Verified.
+Fixed in 0.3.2 (ed2e947). It cannot be checked by eye until a run
+reuses the second buffer; the test is the evidence for now.

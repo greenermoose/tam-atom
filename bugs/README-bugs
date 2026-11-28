@@ -89,3 +89,5 @@ IN THIS REPOSITORY
 
     B1-stale-pixels-after-buffer-reuse.md   Stale pixels after the
                                             compositor reuses one buffer
+    B2-label-text-escapes-clip.md           Label text draws outside its
+                                            scroller and the damage area

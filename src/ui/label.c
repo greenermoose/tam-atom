@@ -128,7 +128,9 @@ static void label_draw(atom_widget *w, struct atom_surface *s)
 		face.w - 2 * px, face.h - 2 * py };
 	if (atom_rect_empty(inner))
 		return;
-	struct atom_rect clip = atom_draw_clip(s, inner);
+	/* Narrow the clip, never widen it: the scroller viewport and the
+	 * damage rectangle still apply to the text (B2). */
+	struct atom_rect clip = atom_draw_clip(s, atom_rect_intersect(s->clip, inner));
 	atom_color c = atom__color(w, "fg");
 	int lines = l->wrap ? count_lines(f, l->text, l->len, inner.w) : 1;
 	int y = inner.y + (inner.h - lines * f->line_h) / 2 + f->ascent;

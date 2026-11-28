@@ -41,6 +41,10 @@ generation number (`struct atom_buffer.gen`) so a reused id or address is
 never mistaken for a buffer with a frame in it. Copying only one frame's
 damage, the assumption that the buffers alternate, was bug B1.
 
+Drawing code narrows the clip and never widens it: a widget that sets
+its own clip intersects it with the current one, so the damage
+rectangle and any scroller viewport still apply (B2).
+
 ## Damage list
 
 `struct atom_damage` holds up to 16 rectangles. A new rectangle merges

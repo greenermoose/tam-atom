@@ -1,4 +1,4 @@
-W10 STALE PIXELS AFTER BUFFER REUSE (B1)
+W10 STRAY TEXT OUTSIDE SCROLLERS (B2) AND BUFFER REUSE (B1)
 
 Date: 2026-11-28
 AI harness: Claude Code 2.1.332
@@ -11,26 +11,34 @@ GUIDANCE
   cause of the bug in tam-atom and fix."
   Fred: "In your plan, explain all the options you consider and justify
   the approach you are taking."
+  Fred: "build the logging atom-demo so I can check on the Dell"
+  Fred: "Add version numbers to atom-demo so I know which version is
+  running."
 
 DONE
 
-  - Found the cause of the leftover "F7 Available" row and gold line:
-    copy-forward assumed the two buffers alternate, but tam-pane hands
-    the first one back for many frames in a row (bugs/B1).
-  - Replaced it with per-buffer missing damage in src/ui/frame.c
-    (buffer age). Options weighed: repaint when stale, forcing the
-    buffers to alternate, full redraws, and repainting instead of
-    copying. Only buffer age is correct in any order and still cheap.
-  - Added tests/test_frames.c. It fails against the 0.3.1 logic (the B1
-    order and a 2000-frame random run) and passes with the fix. Normal
-    and sanitizer suites passed with headless tam-pane.
+  - 0.3.2: copy-forward assumed the two buffers alternate (B1). Fixed
+    with per-buffer missing damage in src/ui/frame.c and
+    tests/test_frames.c. A real bug, but not the one Fred saw.
+  - A frame log from Fred's Dell run showed every frame in one buffer,
+    which ruled B1 out for his screenshots.
+  - 0.3.3: the real cause was B2. label_draw replaced the clip, so row
+    text escaped the scroller viewport and the damage rectangle. It now
+    intersects. tests/test_ui.c test_label_clip fails before, passes
+    after.
+  - atom-demo shows the version in its heading and window title.
+  - Normal and sanitizer suites passed with headless tam-pane.
 
 FAILED
 
-  - Nothing yet. The cause was found by reading the code and confirmed
-    in simulation, not yet watched on the Dell.
+  - The first diagnosis (B1) was made by reading the code and was
+    wrong for Fred's screenshots. Logging on the real desktop
+    disproved it. Confirm a rendering cause on the desktop before
+    calling it the root cause.
 
 HANDOFF
 
-  - Fred checks atom-demo on the Dell: scroll Key availability fast,
-    drag the divider, resize. Then mark B1 Verified with the build.
+  - Fred checks atom-demo 0.3.3 on the Dell: scroll both lists, drag
+    the divider, resize. Then mark B2 Verified with the build.
+  - atom_draw_clip replaces the clip; consider an API that can only
+    narrow it, so the next widget cannot repeat B2.

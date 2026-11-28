@@ -259,6 +259,43 @@ static void test_scroll(void)
 	settle();
 }
 
+/* B2: a label's text stays inside its scroller. Rows cut by the
+ * viewport edge once drew their text over whatever lay beyond it. */
+static void test_label_clip(unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(200, 200, scale);
+	atom_widget *col = atom_box_add(win, ATOM_VERTICAL);
+	atom_expand(col, 1, 1);
+	atom_widget *scroller = atom_scroller_add(col);
+	atom_min_size(scroller, 0, 60);
+	atom_widget *rows = atom_box_add(scroller, ATOM_VERTICAL);
+	atom_box_spacing_set(rows, 0);
+	for (int i = 0; i < 12; i++)
+		atom_style(atom_label_add(rows, "Available WWW"), i % 2 ? "badge" : "pill");
+	struct atom_scroll *s = scroller->priv;
+	for (int pass = 0; pass < 3; pass++) {
+		/* Full frame first, then scrolled frames that damage only the
+		 * scroller, at offsets that cut rows in half. */
+		if (pass > 0) {
+			atom__test_pointer(win, s->view.x + 2, s->view.y + 2);
+			atom__test_axis(win, 0, 7 + pass * 5, 0);
+		}
+		const struct atom_surface *px = atom_win_render(win);
+		struct atom_rect g = atom_geometry(scroller);
+		uint32_t bg = px->px[(size_t)(px->h - 1) * (size_t)px->stride];
+		int stray = 0;
+		for (int y = 0; y < px->h; y++)
+			for (int x = 0; x < px->w; x++)
+				if ((y < g.y || y >= g.y + g.h) &&
+				    px->px[(size_t)y * (size_t)px->stride + (size_t)x] != bg)
+					stray++;
+		CHECK(s->offset[1] > 0 || pass == 0);
+		CHECK(stray == 0);
+	}
+	atom_del(win);
+	settle();
+}
+
 static void test_keyboard_scroller(unsigned scale)
 {
 	atom_widget *win = atom_win_offscreen(220, 160, scale);
@@ -857,6 +894,8 @@ int main(int argc, char **argv)
 	CHECK(atom_font_find(ATOM_FONT_SANS) != NULL);
 	test_list();
 	test_scroll();
+	test_label_clip(120);
+	test_label_clip(150);
 	test_nested_scroll();
 	test_table();
 	test_styles(120);

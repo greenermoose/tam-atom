@@ -197,7 +197,10 @@ static void build(atom_widget *win, struct demo *d)
 	atom_widget *col = atom_box_add(win, ATOM_VERTICAL);
 	atom_expand(col, 1, 1);
 
-	atom_widget *title = atom_label_add(col, "tam-atom");
+	/* The version, so a screenshot says which build was running. */
+	char heading[64];
+	snprintf(heading, sizeof(heading), "tam-atom %s", atom_version());
+	atom_widget *title = atom_label_add(col, heading);
 	atom_style(title, "title");
 	atom_widget *sub = atom_label_add(col, "The Tamlinux widget toolkit");
 	atom_style(sub, "muted");
@@ -314,7 +317,9 @@ int main(int argc, char **argv)
 		return screenshot(shot, scale120);
 
 	struct demo d = { 0 };
-	atom_widget *win = atom_win_add("tam-atom demo", "org.tamlinux.atom-demo",
+	char win_title[64];
+	snprintf(win_title, sizeof(win_title), "tam-atom demo %s", atom_version());
+	atom_widget *win = atom_win_add(win_title, "org.tamlinux.atom-demo",
 		650, 610);
 	if (win == NULL) {
 		fprintf(stderr, "atom-demo: %s\n", atom_error());
