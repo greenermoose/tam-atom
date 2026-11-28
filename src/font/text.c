@@ -104,6 +104,21 @@ size_t atom_text_fit(struct atom_font *f, const char *s, size_t len, int maxw)
 	return last;
 }
 
+/* First overflow marks the wrapping point. Unlike fitting an ellipsis,
+ * wrapping calls this repeatedly on the remainder of a paragraph. */
+size_t atom__text_fit_row(struct atom_font *f, const char *s, size_t len, int maxw)
+{
+	struct pen p = {0};
+	int64_t limit = (int64_t)maxw * 64;
+	for (size_t pos = 0; pos < len;) {
+		size_t at = pos;
+		step(f, &p, next_cp(s, len, &pos), NULL, 0, 0);
+		if (p.x > limit)
+			return at;
+	}
+	return len;
+}
+
 int atom_text_draw(struct atom_surface *dst, struct atom_font *f, int x,
 	int y, const char *s, size_t len, atom_color c)
 {

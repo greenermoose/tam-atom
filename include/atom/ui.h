@@ -44,6 +44,8 @@ enum atom_signal {
 	                     it is deleted, and the last one quits */
 	ATOM_DESTROY,     /* the widget is being deleted */
 	ATOM_SELECTED,    /* a list selection changed or was clicked again */
+	ATOM_CHANGED,     /* entry or text view content changed */
+	ATOM_ACTIVATED,   /* Enter in a single-line entry */
 	ATOM_SIGNALS
 };
 
@@ -106,6 +108,21 @@ void atom_button_text_set(atom_widget *button, const char *text);
 
 /* A thin line across a box (it runs across the box's direction). */
 atom_widget *atom_separator_add(atom_widget *parent);
+
+/* Plain UTF-8 text widgets. The getter's result belongs to the widget
+ * and is valid until its next edit or deletion. NULL text clears a field.
+ * The setter returns -1 for invalid UTF-8, text over 64 KiB or allocation
+ * failure. It replaces the text, puts the caret at the end and resets undo.
+ * Style class: search. Both widgets share the setters and getter. */
+atom_widget *atom_entry_add(atom_widget *parent);
+atom_widget *atom_text_view_add(atom_widget *parent);
+int atom_entry_text_set(atom_widget *entry, const char *text);
+const char *atom_entry_text_get(const atom_widget *entry);
+void atom_entry_placeholder_set(atom_widget *entry, const char *text);
+void atom_entry_editable_set(atom_widget *entry, bool editable);
+/* Publish UTF-8 text using the window's most recent input serial.
+ * Returns 0 when queued, or -1 when unavailable or invalid. */
+int atom_clipboard_set(atom_widget *w, const char *text);
 
 /* A scroller owns one child. Axis policy defaults to OFF, AUTO. */
 enum atom_scroll_policy { ATOM_SCROLL_OFF, ATOM_SCROLL_AUTO, ATOM_SCROLL_ON };

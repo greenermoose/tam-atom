@@ -114,7 +114,8 @@ static void update(atom_widget *w, struct atom_scroll *s)
 	struct atom_win *win = atom__win(w);
 	if (win->need_layout)
 		return;
-	s->place(w);
+	if (s->place != NULL)
+		s->place(w);
 	atom__damage(w);
 }
 

@@ -315,15 +315,38 @@ static void pick_mime(char dst[64], const char *mime)
  * terminal: write what the pipe takes now, and leave the rest to a
  * short-lived helper (double-forked, so init reaps it) that holds only this
  * descriptor and gives up after 30 seconds. */
+static ssize_t selection_write(int fd, const char *data, size_t len)
+{
+	sigset_t mask, old, pending;
+	sigemptyset(&mask);
+	sigaddset(&mask, SIGPIPE);
+	if (sigprocmask(SIG_BLOCK, &mask, &old) < 0)
+		return -1;
+	bool already_pending = sigpending(&pending) == 0 &&
+		sigismember(&pending, SIGPIPE) == 1;
+	ssize_t result = write(fd, data, len);
+	int error = errno;
+	if (result < 0 && error == EPIPE && !already_pending) {
+		struct timespec now = { 0, 0 };
+		while (sigtimedwait(&mask, NULL, &now) < 0 && errno == EINTR)
+			;
+	}
+	(void)sigprocmask(SIG_SETMASK, &old, NULL);
+	errno = error;
+	return result;
+}
+
 static void write_selection_fd(int fd, const char *data, size_t len)
 {
 	int fl = fcntl(fd, F_GETFL);
-	if (fl >= 0)
-		(void)fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+	if (fl < 0 || fcntl(fd, F_SETFL, fl | O_NONBLOCK) < 0) {
+		close(fd);
+		return;
+	}
 	size_t off = 0;
 	bool would_block = false;
 	while (off < len) {
-		ssize_t n = write(fd, data + off, len - off);
+		ssize_t n = selection_write(fd, data + off, len - off);
 		if (n > 0) {
 			off += (size_t)n;
 			continue;
@@ -390,6 +413,7 @@ static void ti_reset_pending(struct atom_wl_display *dpy)
 	free(dpy->ti_pending_commit);
 	dpy->ti_pending_commit = NULL;
 	dpy->ti_has_pending_commit = false;
+	dpy->ti_before = dpy->ti_after = 0;
 }
 
 static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *ev)
@@ -403,13 +427,22 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 			break;
 		struct atom_wl_window *win = surface_window(dpy, surf);
 		ti_reset_pending(dpy);
-		if (dpy->ti_focus != NULL && dpy->ti_focus != win &&
-		    dpy->ti_focus->ev->ime_preedit != NULL)
-			dpy->ti_focus->ev->ime_preedit(dpy->ti_focus->ud, NULL,
-				0, 0);
+		struct atom_wl_window *old = dpy->ti_focus;
+		if (old != NULL && old != win) {
+			if (old->ev->ime_focus != NULL)
+				old->ev->ime_focus(old->ud, false);
+			else if (old->ev->ime_preedit != NULL)
+				old->ev->ime_preedit(old->ud, NULL, 0, 0);
+		}
 		dpy->ti_focus = win;
 		if (win == NULL) {
 			dpy->ti_enabled = false;
+			break;
+		}
+		if (win->ev->ime_focus != NULL) {
+			dpy->ti_enabled = false;
+			dpy->ti_wait_for_done = false;
+			win->ev->ime_focus(win->ud, true);
 			break;
 		}
 		atom_text_input_enable(w, dpy->text_input);
@@ -438,7 +471,9 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 		dpy->ti_enabled = false;
 		if (win != NULL) {
 			win->ti_rect_sent = false;
-			if (win->ev->ime_preedit != NULL)
+			if (win->ev->ime_focus != NULL)
+				win->ev->ime_focus(win->ud, false);
+			else if (win->ev->ime_preedit != NULL)
 				win->ev->ime_preedit(win->ud, NULL, 0, 0);
 		}
 		break;
@@ -467,10 +502,14 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 		dpy->ti_has_pending_commit = true;
 		break;
 	}
-	case ATOM_TEXT_INPUT_DELETE_SURROUNDING_TEXT:
-		(void)atom_ev_u32(ev);
-		(void)atom_ev_u32(ev);
+	case ATOM_TEXT_INPUT_DELETE_SURROUNDING_TEXT: {
+		unsigned before = atom_ev_u32(ev), after = atom_ev_u32(ev);
+		if (!ev->bad) {
+			dpy->ti_before = before;
+			dpy->ti_after = after;
+		}
 		break;
+	}
 	case ATOM_TEXT_INPUT_DONE: {
 		uint32_t serial = atom_ev_u32(ev);
 		if (ev->bad)
@@ -481,6 +520,8 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 		bool has_preedit = dpy->ti_has_pending_preedit;
 		int32_t cbeg = dpy->ti_pending_cursor_begin;
 		int32_t cend = dpy->ti_pending_cursor_end;
+		unsigned before = dpy->ti_before, after = dpy->ti_after;
+		dpy->ti_before = dpy->ti_after = 0;
 		dpy->ti_pending_commit = NULL;
 		dpy->ti_has_pending_commit = false;
 		dpy->ti_pending_preedit = NULL;
@@ -489,7 +530,17 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 		dpy->ti_pending_cursor_end = 0;
 
 		struct atom_wl_window *win = dpy->ti_focus;
-		if (win != NULL) {
+		if (win != NULL && win->ev->ime_batch != NULL) {
+			/* Older state for this field still applies. An earlier field's
+			 * enable serial cannot edit the new field. */
+			if (dpy->ti_enabled &&
+			    (uint32_t)(serial - dpy->ti_enable_serial) < UINT32_C(0x80000000)) {
+				dpy->ti_wait_for_done = serial != dpy->ti_commit_serial;
+				win->ev->ime_batch(win->ud, before, after, commit, preedit, cend);
+				if (!dpy->ti_wait_for_done && win->ev->ime_sync != NULL)
+					win->ev->ime_sync(win->ud);
+			}
+		} else if (win != NULL) {
 			if (has_commit && commit != NULL && commit[0] != '\0' &&
 			    win->ev->ime_commit != NULL)
 				win->ev->ime_commit(win->ud, commit,
@@ -1134,53 +1185,57 @@ void atom_wl_window_set_cursor(struct atom_wl_window *win, uint32_t shape)
 			dpy->pointer_enter_serial, shape);
 }
 
-void atom_wl_window_set_clipboard(struct atom_wl_window *win, const char *text,
+bool atom_wl_window_set_clipboard(struct atom_wl_window *win, const char *text,
 	size_t len)
 {
 	struct atom_wl_display *dpy = win->dpy;
 	if (dpy == NULL || dpy->data_mgr == 0 || dpy->data_device == 0 ||
-	    text == NULL)
-		return;
-	if (dpy->clip_source != 0) {
-		atom_data_source_destroy(&dpy->wire, dpy->clip_source);
-		dpy->clip_source = 0;
+	    dpy->last_serial == 0 || text == NULL)
+		return false;
+	char *copy = dup_text(text, len);
+	if (copy == NULL)
+		return false;
+	uint32_t source = atom_data_mgr_create_source(&dpy->wire, dpy->data_mgr, dpy);
+	if (source == 0) {
+		free(copy);
+		return false;
 	}
+	if (dpy->clip_source != 0)
+		atom_data_source_destroy(&dpy->wire, dpy->clip_source);
 	free(dpy->clip_text);
-	dpy->clip_text = dup_text(text, len);
-	if (dpy->clip_text == NULL)
-		return;
+	dpy->clip_text = copy;
 	dpy->clip_len = len;
-	dpy->clip_source = atom_data_mgr_create_source(&dpy->wire, dpy->data_mgr,
-		dpy);
-	if (dpy->clip_source == 0)
-		return;
-	atom_data_source_offer(&dpy->wire, dpy->clip_source,
-		"text/plain;charset=utf-8");
-	atom_data_source_offer(&dpy->wire, dpy->clip_source, "text/plain");
-	atom_data_source_offer(&dpy->wire, dpy->clip_source, "UTF8_STRING");
+	dpy->clip_source = source;
+	atom_data_source_offer(&dpy->wire, source, "text/plain;charset=utf-8");
+	atom_data_source_offer(&dpy->wire, source, "text/plain");
+	atom_data_source_offer(&dpy->wire, source, "UTF8_STRING");
 	atom_data_device_set_selection(&dpy->wire, dpy->data_device,
-		dpy->clip_source, dpy->last_serial);
+		source, dpy->last_serial);
+	return !dpy->wire.failed;
 }
 
 void atom_wl_window_set_primary(struct atom_wl_window *win, const char *text, size_t len)
 {
 	struct atom_wl_display *dpy = win->dpy;
 	if (dpy == NULL || dpy->primary_mgr == 0 || dpy->primary_device == 0 ||
-	    text == NULL)
+	    dpy->last_serial == 0 || text == NULL)
 		return;
+	char *copy = dup_text(text, len);
+	if (copy == NULL)
+		return;
+	uint32_t source = atom_primary_mgr_create_source(&dpy->wire, dpy->primary_mgr, dpy);
+	if (source == 0) {
+		free(copy);
+		return;
+	}
 	if (dpy->prim_source != 0) {
 		atom_primary_source_destroy(&dpy->wire, dpy->prim_source);
 		dpy->prim_source = 0;
 	}
 	free(dpy->prim_text);
-	dpy->prim_text = dup_text(text, len);
-	if (dpy->prim_text == NULL)
-		return;
+	dpy->prim_text = copy;
 	dpy->prim_len = len;
-	dpy->prim_source = atom_primary_mgr_create_source(&dpy->wire,
-		dpy->primary_mgr, dpy);
-	if (dpy->prim_source == 0)
-		return;
+	dpy->prim_source = source;
 	atom_primary_source_offer(&dpy->wire, dpy->prim_source,
 		"text/plain;charset=utf-8");
 	atom_primary_source_offer(&dpy->wire, dpy->prim_source, "text/plain");
@@ -1201,8 +1256,13 @@ int atom_wl_window_paste(struct atom_wl_window *win, bool primary)
 	int p[2];
 	if (pipe(p) != 0)
 		return -1;
-	fcntl(p[0], F_SETFD, FD_CLOEXEC);
-	fcntl(p[0], F_SETFL, O_NONBLOCK);
+	if (fcntl(p[0], F_SETFD, FD_CLOEXEC) < 0 ||
+	    fcntl(p[1], F_SETFD, FD_CLOEXEC) < 0 ||
+	    fcntl(p[0], F_SETFL, O_NONBLOCK) < 0) {
+		close(p[0]);
+		close(p[1]);
+		return -1;
+	}
 	if (primary)
 		atom_primary_offer_receive(&dpy->wire, offer, mime, p[1]);
 	else
@@ -1238,6 +1298,62 @@ void atom_wl_window_set_cursor_rect(struct atom_wl_window *win, int32_t x, int32
 		dpy->ti_commit_serial++;
 		win->ti_rect_sent = true;
 	}
+}
+
+void atom_wl_window_text_input_disable(struct atom_wl_window *win)
+{
+	struct atom_wl_display *dpy = win->dpy;
+	if (dpy == NULL || dpy->ti_focus != win || !dpy->ti_enabled)
+		return;
+	ti_reset_pending(dpy);
+	atom_text_input_disable(&dpy->wire, dpy->text_input);
+	atom_text_input_commit(&dpy->wire, dpy->text_input);
+	dpy->ti_commit_serial++;
+	dpy->ti_enabled = dpy->ti_wait_for_done = false;
+	win->ti_rect_sent = win->ti_surrounding_sent = false;
+}
+
+void atom_wl_window_text_input_state(struct atom_wl_window *win, const char *text,
+	int32_t cursor, int32_t anchor, struct atom_wl_rect rect, bool from_ime)
+{
+	struct atom_wl_display *dpy = win->dpy;
+	if (dpy == NULL || dpy->ti_focus != win || dpy->ti_wait_for_done ||
+	    strlen(text) > 4000)
+		return;
+	struct atom_wire *wire = &dpy->wire;
+	uint32_t ti = dpy->text_input;
+	bool enable = !dpy->ti_enabled;
+	bool surrounding = enable || !win->ti_surrounding_sent ||
+		cursor != win->ti_cursor || anchor != win->ti_anchor ||
+		strcmp(text, win->ti_surrounding) != 0;
+	bool geometry = enable || !win->ti_rect_sent || rect.x != win->ti_rect_x ||
+		rect.y != win->ti_rect_y || rect.w != win->ti_rect_w || rect.h != win->ti_rect_h;
+	if (!surrounding && !geometry)
+		return;
+	if (enable) {
+		atom_text_input_enable(wire, ti);
+		atom_text_input_set_content_type(wire, ti, ATOM_TEXT_INPUT_HINT_NONE, 0);
+		dpy->ti_enable_serial = dpy->ti_commit_serial + 1;
+		dpy->ti_enabled = true;
+	}
+	if (surrounding) {
+		atom_text_input_set_surrounding(wire, ti, text, cursor, anchor);
+		atom_text_input_set_change_cause(wire, ti, from_ime);
+		strcpy(win->ti_surrounding, text);
+		win->ti_cursor = cursor;
+		win->ti_anchor = anchor;
+		win->ti_surrounding_sent = true;
+	}
+	if (geometry) {
+		atom_text_input_set_cursor_rectangle(wire, ti, rect.x, rect.y, rect.w, rect.h);
+		win->ti_rect_x = rect.x;
+		win->ti_rect_y = rect.y;
+		win->ti_rect_w = rect.w;
+		win->ti_rect_h = rect.h;
+		win->ti_rect_sent = true;
+	}
+	atom_text_input_commit(wire, ti);
+	dpy->ti_commit_serial++;
 }
 
 bool atom_wl_window_has_text_input(const struct atom_wl_window *win)

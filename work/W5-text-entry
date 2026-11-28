@@ -1,0 +1,36 @@
+W5 TEXT ENTRY AND SIGNAL DECODER
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W4
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-atom. Make sure to update or add
+  fun stuff in sandbox/ for me to play with!"
+  Fred approved the plan with "Implement the plan."
+
+DONE
+
+  - Single-line and multiline editing share a UTF-8 model with
+    selection, undo, clipboard, Compose and text-input-v3.
+  - Signal Decoder has three intercepted messages, a search field and
+    a scratchpad. The gallery also has both field types. make sandbox
+    leaves runnable copies alongside the previous games.
+  - Normal and sanitizer suites passed. They exercise offscreen typing
+    and layout, wire-level clipboard and IME exchanges, and both apps
+    under headless tam-pane. The decoder smoke run checks solve, filter
+    and reset. The gallery rendered offscreen at 1.25x.
+  - Fred previously ran the foundation demo and confirmed it worked.
+
+FAILED
+
+  - The first headless run could not bind a Wayland socket inside the
+    command sandbox. Both suites passed with access to a private socket.
+
+HANDOFF
+
+  - Desktop input with a real IME and the 0.2.2 desktop trial are
+    pending. P02 0.2.3 adds panes, popups and modal dialogs.

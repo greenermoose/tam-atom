@@ -351,6 +351,168 @@ static void test_multi_window_routing(void)
 	atom_wire_close(&srv);
 }
 
+struct managed_ime {
+	unsigned before, after;
+	int calls, leaves;
+	char commit[20], preedit[20];
+};
+
+static void managed_focus(void *data, bool entered)
+{
+	struct managed_ime *m = data;
+	if (!entered)
+		m->leaves++;
+}
+
+static void managed_batch(void *data, unsigned before, unsigned after,
+	const char *commit, const char *preedit, int32_t cursor)
+{
+	struct managed_ime *m = data;
+	CHECK(cursor == 2);
+	m->before = before;
+	m->after = after;
+	m->calls++;
+	snprintf(m->commit, sizeof(m->commit), "%s", commit != NULL ? commit : "");
+	snprintf(m->preedit, sizeof(m->preedit), "%s", preedit != NULL ? preedit : "");
+}
+
+static void send_ime_batch(struct atom_wire *wire, uint32_t ti, unsigned serial)
+{
+	struct atom_msg msg;
+	atom_msg_init(&msg);
+	atom_msg_u32(&msg, 2);
+	atom_msg_u32(&msg, 1);
+	CHECK(atom_wire_send(wire, ti, ATOM_TEXT_INPUT_DELETE_SURROUNDING_TEXT, &msg) == 0);
+	atom_msg_init(&msg);
+	atom_msg_str(&msg, "ok");
+	CHECK(atom_wire_send(wire, ti, ATOM_TEXT_INPUT_COMMIT_STRING, &msg) == 0);
+	atom_msg_init(&msg);
+	atom_msg_str(&msg, "é");
+	atom_msg_i32(&msg, 2);
+	atom_msg_i32(&msg, 2);
+	CHECK(atom_wire_send(wire, ti, ATOM_TEXT_INPUT_PREEDIT_STRING, &msg) == 0);
+	atom_msg_init(&msg);
+	atom_msg_u32(&msg, serial);
+	CHECK(atom_wire_send(wire, ti, ATOM_TEXT_INPUT_DONE, &msg) == 0);
+	CHECK(atom_wire_flush(wire) == 0);
+}
+
+static void test_managed_ime(void)
+{
+	int sv[2];
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) != 0) {
+		CHECK(false);
+		return;
+	}
+	fcntl(sv[0], F_SETFL, O_NONBLOCK);
+	struct atom_wire peer;
+	atom_wire_init(&peer, sv[1]);
+	struct atom_wl_display dpy = {0};
+	atom_wire_init(&dpy.wire, sv[0]);
+	uint32_t ti = dpy.text_input = atom_wire_new_id(&dpy.wire, ATOM_IF_TEXT_INPUT, &dpy);
+	const struct atom_wl_window_events cb = {
+		.ime_focus = managed_focus, .ime_batch = managed_batch,
+	};
+	struct managed_ime results = {0};
+	struct atom_wl_window win = {.dpy = &dpy, .ev = &cb, .ud = &results};
+	win.surface = atom_wire_new_id(&dpy.wire, ATOM_IF_SURFACE, &win);
+	struct atom_msg msg;
+	atom_msg_init(&msg);
+	atom_msg_u32(&msg, win.surface);
+	CHECK(atom_wire_send(&peer, ti, ATOM_TEXT_INPUT_ENTER, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(!dpy.ti_enabled && !atom_wire_pending(&dpy.wire));
+	struct atom_wl_rect r = {12, 15, 1, 17};
+	atom_wl_window_text_input_state(&win, "café!", 5, 3, r, false);
+	CHECK(dpy.ti_enable_serial == 1);
+	CHECK(atom_wl_display_flush(&dpy) == 0 && atom_wire_read(&peer) > 0);
+	struct atom_wire_event ev;
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.opcode == 1);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.opcode == 5);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.opcode == 3);
+	CHECK(strcmp(atom_ev_str(&ev), "café!") == 0);
+	CHECK(atom_ev_i32(&ev) == 5 && atom_ev_i32(&ev) == 3);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.opcode == 4);
+	CHECK(atom_ev_u32(&ev) == 1);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.opcode == 6);
+	CHECK(atom_wire_next(&peer, &ev) == 1 && ev.opcode == 7);
+	atom_wl_window_text_input_state(&win, "café!", 5, 3, r, false);
+	CHECK(!atom_wire_pending(&dpy.wire));
+	atom_wl_window_text_input_state(&win, "café!", 5, 5, r, false);
+	CHECK(dpy.ti_commit_serial == 2);
+
+	send_ime_batch(&peer, ti, 1);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(results.calls == 1 && results.before == 2 && results.after == 1);
+	CHECK(strcmp(results.commit, "ok") == 0 && strcmp(results.preedit, "é") == 0);
+	CHECK(dpy.ti_wait_for_done);
+	atom_wl_window_text_input_state(&win, "ok", 2, 2, r, true);
+	CHECK(dpy.ti_commit_serial == 2);
+	send_ime_batch(&peer, ti, 2);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0 && !dpy.ti_wait_for_done);
+	CHECK(results.calls == 2);
+
+	atom_wl_window_text_input_disable(&win);
+	atom_wl_window_text_input_state(&win, "", 0, 0, r, false);
+	send_ime_batch(&peer, ti, 2);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0 && results.calls == 2);
+	atom_msg_init(&msg);
+	atom_msg_u32(&msg, win.surface);
+	CHECK(atom_wire_send(&peer, ti, ATOM_TEXT_INPUT_LEAVE, &msg) == 0);
+	CHECK(atom_wire_flush(&peer) == 0 && atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(!dpy.ti_enabled && results.leaves == 1);
+	atom_wl_window_close(&win);
+	atom_wl_display_close(&dpy);
+	atom_wire_close(&peer);
+}
+
+static void test_selection_send(void)
+{
+	int sv[2];
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) != 0) {
+		CHECK(false);
+		return;
+	}
+	fcntl(sv[0], F_SETFL, O_NONBLOCK);
+	struct atom_wire peer;
+	atom_wire_init(&peer, sv[1]);
+	struct atom_wl_display dpy = {0};
+	atom_wire_init(&dpy.wire, sv[0]);
+	dpy.last_serial = 42;
+	dpy.data_mgr = atom_wire_new_id(&dpy.wire, ATOM_IF_DATA_DEVICE_MGR, &dpy);
+	dpy.data_device = atom_wire_new_id(&dpy.wire, ATOM_IF_DATA_DEVICE, &dpy);
+	struct atom_wl_window win = {.dpy = &dpy};
+	CHECK(atom_wl_window_set_clipboard(&win, "café", 5));
+	uint32_t first_source = dpy.clip_source;
+	CHECK(atom_wl_window_set_clipboard(&win, "Zürich", 7));
+	for (unsigned i = 0; i < 3; i++) {
+		int p[2];
+		if (pipe(p) != 0) {
+			CHECK(false);
+			break;
+		}
+		if (i == 2)
+			close(p[0]); /* recipient disappeared before the write */
+		struct atom_msg msg;
+		atom_msg_init(&msg);
+		atom_msg_str(&msg, "text/plain");
+		atom_msg_fd(&msg, p[1]);
+		uint32_t source = i == 0 ? first_source : dpy.clip_source;
+		CHECK(atom_wire_send(&peer, source, ATOM_DATA_SOURCE_SEND, &msg) == 0);
+		close(p[1]);
+		CHECK(atom_wire_flush(&peer) == 0);
+		CHECK(atom_wl_display_dispatch(&dpy) == 0);
+		if (i != 2) {
+			char buf[16] = {0};
+			ssize_t n = read(p[0], buf, sizeof(buf));
+			CHECK(i == 0 ? n == 0 : n == 7 && strcmp(buf, "Zürich") == 0);
+			close(p[0]);
+		}
+	}
+	atom_wl_display_close(&dpy);
+	atom_wire_close(&peer);
+}
+
 int main(void)
 {
 	int sv[2];
@@ -551,6 +713,8 @@ int main(void)
 	atom_wire_close(&server);
 
 	test_text_input_lifecycle();
+	test_managed_ime();
+	test_selection_send();
 	test_multi_window_routing();
 	CHECK_DONE("test_wire");
 }

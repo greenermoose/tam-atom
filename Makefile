@@ -58,7 +58,7 @@ SRCS = src/loop/loop.c \
 	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \
 	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
-	src/ui/scroller.c src/ui/list.c src/ui/table.c
+	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS)) $(B)/obj/keys/layouts_gen.o
 VERSION_H = $(B)/include/atom/version.h
 
@@ -66,7 +66,8 @@ TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
 	$(B)/tests/test_wire $(B)/tests/test_ui
 
-SANDBOX_BINS = sandbox/atom-demo sandbox/orbit-courier sandbox/palette-lab
+PLAY = orbit-courier palette-lab signal-decoder
+SANDBOX_BINS = sandbox/atom-demo $(addprefix sandbox/,$(PLAY))
 
 all: $(B)/libatom.a $(B)/tam-atom.pc sandbox
 
@@ -75,9 +76,12 @@ sandbox: $(SANDBOX_BINS)
 sandbox/atom-demo: $(B)/atom-demo
 	cp $< $@
 
-sandbox/orbit-courier sandbox/palette-lab: sandbox/%: sandbox/%.c sandbox/play.h $(B)/libatom.a $(LIBTAM)
+$(addprefix $(B)/sandbox/,$(PLAY)): $(B)/sandbox/%: sandbox/%.c sandbox/play.h $(B)/libatom.a $(LIBTAM)
 	@mkdir -p $(B)/sandbox
-	$(CC) $(CFLAGS) -MF $(B)/sandbox/$*.d $(LDFLAGS) -o $@ $< $(B)/libatom.a $(LDLIBS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< $(B)/libatom.a $(LDLIBS)
+
+$(addprefix sandbox/,$(PLAY)): sandbox/%: $(B)/sandbox/%
+	cp $< $@
 
 $(VERSION_H): VERSION
 	@mkdir -p $(@D)
@@ -121,13 +125,13 @@ $(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM) tests/check.h
 	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
 		$(LDLIBS)
 
-test: $(TESTS) $(B)/atom-demo
+test: $(TESTS) $(B)/atom-demo $(B)/sandbox/signal-decoder
 	@for t in $(TESTS); do $$t || exit 1; done
 	@test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || \
 		{ echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }
 	@echo "version: atom-demo $(VERSION): ok"
 	@sh tests/deps.sh $(B)/atom-demo
-	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE)
+	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/sandbox/signal-decoder
 
 sanitize:
 	$(MAKE) B=build/sanitize \
@@ -146,6 +150,7 @@ uninstall:
 
 clean:
 	rm -rf build
+	rm -f $(SANDBOX_BINS)
 
 .PHONY: all sandbox test sanitize install uninstall clean
 

@@ -25,3 +25,4 @@ describes:
 |---|---|
 | 0.2.1 scroller, virtualized list, and table | [W3](work/W3-scrolling-and-lists) |
 | Sandbox games and demos | [W4](work/W4-sandbox-play) |
+| 0.2.2 text entry and Signal Decoder | [W5](work/W5-text-entry) |

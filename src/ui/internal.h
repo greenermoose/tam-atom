@@ -11,6 +11,9 @@
 #include "atom/font.h"
 #include "atom/ui.h"
 
+#define ATOM_BTN_LEFT 0x110u
+#define ATOM_BTN_MIDDLE 0x112u
+
 enum atom_ev_type {
 	ATOM_EV_ENTER,
 	ATOM_EV_LEAVE,
@@ -117,6 +120,13 @@ void atom__emit(atom_widget *w, enum atom_signal sig);
 /* Window internals that widgets reach. */
 void atom__win_focus_set(atom_widget *root, atom_widget *w);
 void atom__win_unref(atom_widget *root, atom_widget *gone);
+
+/* Shared text input glue. */
+void atom__entry_blur(atom_widget *w);
+void atom__entry_ime_sync(atom_widget *w);
+void atom__entry_ime_batch(atom_widget *w, unsigned before, unsigned after,
+	const char *commit, const char *preedit, int32_t cursor);
+bool atom__entry_is(const atom_widget *w);
 
 /* Widget classes. */
 extern const struct atom_class atom__win_class;

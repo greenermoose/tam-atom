@@ -85,6 +85,21 @@ A table uses zero-based row and column coordinates. Create a cell with
 several tracks. For overlapping cells, add the background first. Use
 `atom_table_column_expand_set()` to assign each column a share of extra width.
 
+## Text entry
+
+Use `atom_entry_add()` for one line and `atom_text_view_add()` for a
+scrolling field with soft wrapping. Both share the `atom_entry_*` text,
+placeholder and editable accessors. Text is plain UTF-8, up to 64 KiB
+per field. Set text with `atom_entry_text_set()`, which clears the undo
+history and reports failure with -1. Read it with `atom_entry_text_get()`
+or listen for `ATOM_CHANGED`. A single-line field emits `ATOM_ACTIVATED`
+on Enter. For a search field, use `atom_style(entry, "search")`.
+
+Read-only fields support selection and copy. `atom_clipboard_set(w, text)`
+queues a Wayland clipboard request using the window's most recent input
+serial. Use it in a key or button action. Editable fields handle system
+clipboard and primary-selection paste, Compose and text-input-v3.
+
 ## Signals
 
 ```c
@@ -100,7 +115,7 @@ quit-on-last-window policy).
 ## Keyboard
 
 - **Tab** and **Shift+Tab** move focus through focusable widgets in the
-  order they were made. A click does not take focus.
+  order they were made. Text fields also take focus on click.
 - Arrow keys move focus in the direction pressed when the focused widget
   leaves them unused. Tab and navigation repeat at the compositor's rate.
 - A focused button presses once with **Space** or **Enter**.

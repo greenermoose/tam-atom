@@ -1,6 +1,6 @@
 # P02: tam-keys widget set (0.2.x)
 
-**Status:** in progress (0.2.1 implemented, 0.2.2 next)
+**Status:** in progress (0.2.2 implemented, 0.2.3 next)
 
 ## Goal
 
@@ -51,12 +51,15 @@ feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
     item manager), single selection, keyboard navigation (Up, Down,
     PageUp, PageDown, Home, End).
   - Table: cells with column and row spans, per-column expand.
-- **0.2.2** Text entry
+- **0.2.2** Text entry (implemented 2026-11-28)
   - Entry: single line, cursor, selection with Shift, word moves with
     Ctrl, clipboard copy/cut/paste (Ctrl+C/X/V), primary selection,
     placeholder text, search style.
   - Text view: multi-line entry with wrapping, scrolled.
-  - text-input-v3 for input methods (lifted wire code already has it).
+  - text-input-v3 enables the focused editable field and sends surrounding
+    text and caret geometry. Compose works with the compiled keyboard layouts.
+  - Gallery and Signal Decoder smoke tests pass on headless tam-pane.
+    Fred's desktop trial is pending.
 - **0.2.3** Popups and splits
   - Dropdown on xdg_popup (needs xdg_positioner requests).
   - Tooltip on xdg_popup after a hover delay, with no timer while idle.

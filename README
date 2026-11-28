@@ -40,7 +40,10 @@ WHAT IT DOES
     with keyboard focus (Tab, Shift+Tab) and window-wide keys.
   - Offscreen windows, for tests and screenshots.
 
-  Next: the widgets tam-keys needs (PH02), then tam-keys itself moves
+  PH02 adds scrolling, virtualized lists, tables, and single-line and
+  multiline UTF-8 fields with clipboard and input-method support.
+
+  Next: finish the widget set (PH02), then tam-keys itself moves
   off EFL (PH03). ROADMAP.md has the whole path to the fred.* apps.
 
 
@@ -94,7 +97,7 @@ BUILDING
     make uninstall    remove what install put there
     make clean        remove build/ and generated sandbox executables
 
-  The headless check runs atom-demo under tam-pane (from
+  The headless check runs atom-demo and Signal Decoder under tam-pane (from
   ../tam-pane/build, or TAM_PANE) on wlroots' headless backend, so it
   never touches the running desktop. It is skipped when there is no
   tam-pane build. The dependency check confirms that atom-demo needs

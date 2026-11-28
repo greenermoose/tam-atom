@@ -40,6 +40,11 @@ struct atom_wl_window_events {
 	void (*ime_preedit)(void *ud, const char *text, int32_t cursor_begin,
 		int32_t cursor_end);
 	void (*ime_commit)(void *ud, const char *text, size_t len);
+	/* Widget clients manage enable/disable and submit full field state. */
+	void (*ime_focus)(void *ud, bool entered);
+	void (*ime_batch)(void *ud, unsigned before, unsigned after,
+		const char *commit, const char *preedit, int32_t cursor);
+	void (*ime_sync)(void *ud);
 };
 
 /* One Wayland connection shared by 0..N windows in the process. */
@@ -78,7 +83,9 @@ struct atom_wl_display {
 	size_t prim_len;
 	/* Input method (text-input-v3) double-buffered state on the seat. */
 	bool ti_enabled;
-	uint32_t ti_commit_serial;
+	uint32_t ti_commit_serial, ti_enable_serial;
+	bool ti_wait_for_done;
+	unsigned ti_before, ti_after;
 	char *ti_pending_preedit;
 	int32_t ti_pending_cursor_begin, ti_pending_cursor_end;
 	bool ti_has_pending_preedit;
@@ -100,6 +107,9 @@ struct atom_wl_window {
 	int32_t ti_rect_x, ti_rect_y, ti_rect_w, ti_rect_h;
 	bool ti_rect_valid;
 	bool ti_rect_sent;
+	char ti_surrounding[4001];
+	int32_t ti_cursor, ti_anchor;
+	bool ti_surrounding_sent;
 	bool configured;
 	int pending_w, pending_h;
 	struct atom_buffer bufs[2];
@@ -145,7 +155,7 @@ bool atom_wl_window_frame_pending(const struct atom_wl_window *win);
 
 void atom_wl_window_set_title(struct atom_wl_window *win, const char *title);
 void atom_wl_window_set_cursor(struct atom_wl_window *win, uint32_t shape);
-void atom_wl_window_set_clipboard(struct atom_wl_window *win, const char *text,
+bool atom_wl_window_set_clipboard(struct atom_wl_window *win, const char *text,
 	size_t len);
 void atom_wl_window_set_primary(struct atom_wl_window *win, const char *text, size_t len);
 /* Start receiving clipboard or primary selection into a non-blocking pipe.
@@ -156,6 +166,9 @@ int atom_wl_window_paste(struct atom_wl_window *win, bool primary);
  * active text-input-v3 input method (deduplicated). */
 void atom_wl_window_set_cursor_rect(struct atom_wl_window *win, int32_t x, int32_t y,
 	int32_t width, int32_t height);
+void atom_wl_window_text_input_disable(struct atom_wl_window *win);
+void atom_wl_window_text_input_state(struct atom_wl_window *win, const char *text,
+	int32_t cursor, int32_t anchor, struct atom_wl_rect rect, bool from_ime);
 bool atom_wl_window_has_text_input(const struct atom_wl_window *win);
 
 #endif

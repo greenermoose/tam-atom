@@ -137,6 +137,14 @@ static void build(atom_widget *win, struct demo *d)
 	atom_label_wrap_set(about, true);
 	build_gallery(col);
 	atom_separator_add(col);
+	atom_widget *entry = atom_entry_add(col);
+	atom_style(entry, "search");
+	atom_entry_placeholder_set(entry, "Search field example");
+	atom_widget *notes = atom_text_view_add(col);
+	atom_entry_text_set(notes, "Try selecting this line and pasting it into the entry.\n"
+		"Or type a note with an accent: café, déjà vu, Zürich.");
+	atom_min_size(notes, 0, 76);
+	atom_separator_add(col);
 
 	d->count = atom_label_add(col, "Not pressed yet.");
 	atom_style(d->count, "info");
@@ -163,7 +171,7 @@ static void build(atom_widget *win, struct demo *d)
 static int screenshot(const char *path, unsigned scale120)
 {
 	struct demo d = { 0 };
-	atom_widget *win = atom_win_offscreen(650, 440, scale120);
+	atom_widget *win = atom_win_offscreen(650, 565, scale120);
 	if (win == NULL) {
 		fprintf(stderr, "atom-demo: cannot make an offscreen window\n");
 		return 1;
@@ -226,7 +234,7 @@ int main(int argc, char **argv)
 
 	struct demo d = { 0 };
 	atom_widget *win = atom_win_add("tam-atom demo", "org.tamlinux.atom-demo",
-		650, 440);
+		650, 565);
 	if (win == NULL) {
 		fprintf(stderr, "atom-demo: %s\n", atom_error());
 		return 1;

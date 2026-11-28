@@ -3,6 +3,8 @@
  * keyboard input (fed as the compositor would), focus order, and
  * deletion (ASan's leak check covers the frees in make sanitize). */
 #include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include "check.h"
 #include "atom/atom.h"
@@ -12,6 +14,7 @@
 /* Test hooks in src/ui/win.c. */
 void atom__test_pointer(atom_widget *root, double x, double y);
 void atom__test_button(atom_widget *root, bool pressed);
+void atom__test_middle(atom_widget *root);
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
 
 void atom__test_repeat_info(atom_widget *root, int32_t rate, int32_t delay);
@@ -306,6 +309,188 @@ static void test_table(void)
 	settle();
 }
 
+static void tap(atom_widget *win, uint32_t key)
+{
+	atom__test_key(win, key, true);
+	atom__test_key(win, key, false);
+}
+
+static void chord(atom_widget *win, uint32_t mod, uint32_t key)
+{
+	atom__test_key(win, mod, true);
+	tap(win, key);
+	atom__test_key(win, mod, false);
+}
+
+static void test_entry(unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(180, 155, scale);
+	atom_widget *field = atom_entry_add(win);
+	atom_widget *view = atom_text_view_add(win);
+	atom_expand(view, 1, 1);
+	int edits = 0, activations = 0;
+	atom_on(field, ATOM_CHANGED, count_key, &edits);
+	atom_on(field, ATOM_ACTIVATED, count_key, &activations);
+	atom_focus(field);
+	CHECK(atom_entry_text_set(field, "café") == 0 && edits == 1);
+	CHECK(atom_entry_text_set(field, "\xc0\x80") == -1 && edits == 1);
+	chord(win, ATOM_KEY_LEFTSHIFT, ATOM_KEY_LEFT);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "cafe") == 0 && edits == 2);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_Z);
+	CHECK(strcmp(atom_entry_text_get(field), "café") == 0 && edits == 3);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_Y);
+	CHECK(strcmp(atom_entry_text_get(field), "cafe") == 0 && edits == 4);
+	tap(win, ATOM_KEY_ENTER);
+	CHECK(activations == 1);
+
+	CHECK(atom_entry_text_set(field, "été à Zürich") == 0);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_BACKSPACE);
+	CHECK(strcmp(atom_entry_text_get(field), "été à ") == 0);
+	CHECK(atom_entry_text_set(field, "a\r\nb\tc") == 0);
+	CHECK(strcmp(atom_entry_text_get(field), "a b c") == 0);
+	chord(win, ATOM_KEY_LEFTALT, ATOM_KEY_COMMA);
+	tap(win, ATOM_KEY_X);
+	CHECK(strcmp(atom_entry_text_get(field), "a b xc") == 0);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_A);
+	atom__entry_ime_batch(field, 0, 0, NULL, "候", 3);
+	CHECK(strcmp(atom_entry_text_get(field), "a b xc") == 0);
+	CHECK(atom_win_render(win) != NULL);
+	atom__entry_ime_batch(field, 0, 0, "réponse", NULL, 0);
+	CHECK(strcmp(atom_entry_text_get(field), "réponse") == 0);
+	atom__entry_ime_batch(field, 1, 0, "!", NULL, 0);
+	CHECK(strcmp(atom_entry_text_get(field), "répons!") == 0);
+	atom_entry_editable_set(field, false);
+	tap(win, ATOM_KEY_BACKSPACE);
+	tap(win, ATOM_KEY_A);
+	atom__entry_ime_batch(field, 1, 0, "z", NULL, 0);
+	CHECK(strcmp(atom_entry_text_get(field), "répons!") == 0);
+	tap(win, ATOM_KEY_TAB);
+	CHECK(atom_focused(view));
+
+	char text[800];
+	for (size_t i = 0; i < sizeof(text) - 1; i++)
+		text[i] = i % 9 == 0 ? ' ' : 'm';
+	text[sizeof(text) - 1] = 0;
+	CHECK(atom_entry_text_set(view, text) == 0);
+	tap(win, ATOM_KEY_ENTER);
+	CHECK(strlen(atom_entry_text_get(view)) == sizeof(text) &&
+		atom_entry_text_get(view)[sizeof(text) - 1] == '\n');
+	atom_win_render(win);
+	struct atom_scroll *v = view->priv;
+	CHECK(v->extent[1] > v->view.h && v->offset[1] > 0);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_HOME);
+	atom_win_render(win);
+	CHECK(v->offset[1] == 0);
+	tap(win, ATOM_KEY_DOWN);
+	tap(win, ATOM_KEY_X);
+	const char *typed = atom_entry_text_get(view);
+	const char *x = strchr(typed, 'x');
+	CHECK(x != NULL && x > typed);
+	atom_entry_editable_set(field, true);
+	atom_focus(field);
+	CHECK(atom_entry_text_set(field, text) == 0);
+	atom_win_render(win);
+	struct atom_scroll *h = field->priv;
+	CHECK(h->offset[0] > 0);
+	tap(win, ATOM_KEY_HOME);
+	atom_win_render(win);
+	CHECK(h->offset[0] == 0);
+	struct atom_rect g = atom_geometry(field);
+	atom__test_pointer(win, (g.x + 2) * 120.0 / scale, (g.y + g.h / 2) * 120.0 / scale);
+	atom__test_button(win, true);
+	atom__test_pointer(win, (g.x + 65) * 120.0 / scale, (g.y + g.h / 2) * 120.0 / scale);
+	atom__test_button(win, false);
+	tap(win, ATOM_KEY_A);
+	CHECK(strlen(atom_entry_text_get(field)) < strlen(text));
+	atom_del(win);
+	settle();
+}
+
+static int receive_request(struct atom_wire *server, struct atom_wl_display *dpy,
+	uint32_t offer, bool primary)
+{
+	CHECK(atom_wl_display_flush(dpy) == 0);
+	CHECK(atom_wire_read(server) > 0);
+	struct atom_wire_event event;
+	if (atom_wire_next(server, &event) != 1) {
+		CHECK(false);
+		return -1;
+	}
+	CHECK(event.object == offer && event.opcode == (primary ? 0 : 1));
+	CHECK(strcmp(atom_ev_str(&event), "text/plain") == 0);
+	return atom_ev_fd(&event);
+}
+
+static void test_entry_paste(void)
+{
+	int sockets[2];
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) != 0) {
+		CHECK(false);
+		return;
+	}
+	struct atom_wire server;
+	atom_wire_init(&server, sockets[1]);
+	struct atom_wl_display dpy = {0};
+	atom_wire_init(&dpy.wire, sockets[0]);
+	dpy.clip_offer = ATOM_WIRE_SERVER_ID_START;
+	dpy.prim_offer = dpy.clip_offer + 1;
+	strcpy(dpy.clip_mime, "text/plain");
+	strcpy(dpy.prim_mime, "text/plain");
+	atom_widget *win = atom_win_offscreen(250, 150, 120);
+	atom__win(win)->wl.dpy = &dpy;
+	atom_widget *field = atom_entry_add(win);
+	atom_widget *other = atom_entry_add(win);
+	atom_focus(field);
+	atom_win_render(win);
+	CHECK(atom_entry_text_set(field, "") == 0);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_V);
+	int fd = receive_request(&server, &dpy, dpy.clip_offer, false);
+	CHECK(fd >= 0);
+	if (fd >= 0) {
+		CHECK(write(fd, "caf\xc3", 4) == 4);
+		settle();
+		CHECK(strcmp(atom_entry_text_get(field), "") == 0);
+		CHECK(write(fd, "\xa9\nnotes", 7) == 7);
+		close(fd);
+		settle();
+		CHECK(strcmp(atom_entry_text_get(field), "café notes") == 0);
+	}
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_V);
+	fd = receive_request(&server, &dpy, dpy.clip_offer, false);
+	CHECK(fd >= 0);
+	atom_focus(other);
+	if (fd >= 0)
+		close(fd);
+	settle();
+	CHECK(strcmp(atom_entry_text_get(field), "café notes") == 0);
+	CHECK(strcmp(atom_entry_text_get(other), "") == 0);
+	atom_win_render(win);
+	struct atom_rect r = atom_geometry(other);
+	atom__test_pointer(win, r.x + 3, r.y + 3);
+	atom__test_middle(win);
+	fd = receive_request(&server, &dpy, dpy.prim_offer, true);
+	CHECK(fd >= 0);
+	if (fd >= 0) {
+		CHECK(write(fd, "focus", 5) == 5);
+		close(fd);
+		settle();
+		CHECK(strcmp(atom_entry_text_get(other), "focus") == 0);
+	}
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_V);
+	fd = receive_request(&server, &dpy, dpy.clip_offer, false);
+	CHECK(fd >= 0);
+	atom_visible_set(other, false);
+	if (fd >= 0)
+		close(fd);
+	settle();
+	CHECK(!atom_focused(other) && strcmp(atom_entry_text_get(other), "focus") == 0);
+	atom_del(win);
+	settle();
+	atom_wire_close(&server);
+	atom_wire_close(&dpy.wire);
+}
+
 int main(void)
 {
 	CHECK(atom_init() == 0);
@@ -465,6 +650,9 @@ int main(void)
 
 	test_navigation();
 	test_repeat();
+	test_entry(120);
+	test_entry(150);
+	test_entry_paste();
 	CHECK(strcmp(atom_version(), ATOM_VERSION_STRING) == 0);
 	atom_shutdown();
 	CHECK_DONE("test_ui");

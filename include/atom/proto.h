@@ -145,6 +145,9 @@ uint32_t atom_text_input_mgr_get(struct atom_wire *w, uint32_t mgr,
 void atom_text_input_destroy(struct atom_wire *w, uint32_t ti);
 void atom_text_input_enable(struct atom_wire *w, uint32_t ti);
 void atom_text_input_disable(struct atom_wire *w, uint32_t ti);
+void atom_text_input_set_surrounding(struct atom_wire *w, uint32_t ti,
+	const char *text, int32_t cursor, int32_t anchor);
+void atom_text_input_set_change_cause(struct atom_wire *w, uint32_t ti, bool from_ime);
 void atom_text_input_set_content_type(struct atom_wire *w, uint32_t ti,
 	uint32_t hint, uint32_t purpose);
 void atom_text_input_set_cursor_rectangle(struct atom_wire *w, uint32_t ti,

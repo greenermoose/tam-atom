@@ -10,12 +10,12 @@
 
 #include <tam.h>
 
+#include "atom/proto.h"
 #include "win.h"
 
 struct atom_wl_display *atom__display(void);
 int atom__app_add_win(atom_widget *win);
 
-#define BTN_LEFT 0x110u
 
 /* The class: a window lays its children out as a column. */
 
@@ -155,6 +155,8 @@ void atom__win_update(void *data)
 	}
 	if (win->need_layout)
 		layout(root);
+	if (win->wl_open)
+		atom__entry_ime_sync(win->focus);
 	if (atom_damage_empty(&win->damage))
 		return;
 	refresh_hover(root);
@@ -232,6 +234,8 @@ void atom__win_focus_set(atom_widget *root, atom_widget *w)
 		return;
 	atom_widget *old = win->focus;
 	win->focus = w;
+	if (atom__entry_is(old))
+		atom_wl_window_text_input_disable(&win->wl);
 	if (old != NULL) {
 		old->focused = false;
 		if (old->cls->event != NULL)
@@ -275,11 +279,14 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 			(size_t)(win->nkeys - i) * sizeof(win->keys[0]));
 	}
 	if (win->focus != NULL && within(win->focus, gone)) {
+		atom__entry_blur(win->focus);
+		atom_wl_window_text_input_disable(&win->wl);
 		win->focus->focused = false;
 		win->focus = NULL;
 	}
 	if (win->hover != NULL && within(win->hover, gone)) {
 		win->hover->hover = false;
+		atom_wl_window_set_cursor(&win->wl, ATOM_CURSOR_SHAPE_DEFAULT);
 		win->hover = NULL;
 	}
 	if (win->grab != NULL && within(win->grab, gone)) {
@@ -303,6 +310,9 @@ static void set_hover(atom_widget *root, atom_widget *w)
 		return;
 	atom_widget *old = win->hover;
 	win->hover = w;
+	atom_wl_window_set_cursor(&win->wl,
+		atom__entry_is(w) && !atom_disabled_get(w) ?
+			ATOM_CURSOR_SHAPE_TEXT : ATOM_CURSOR_SHAPE_DEFAULT);
 	if (old != NULL) {
 		old->hover = false;
 		send(old, &(struct atom_event){ .type = ATOM_EV_LEAVE });
@@ -365,12 +375,20 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 	(void)time;
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
-	if (button != BTN_LEFT)
+	if (button != ATOM_BTN_LEFT && button != ATOM_BTN_MIDDLE)
 		return;
 	if (win->need_layout && win->configured)
 		layout(root);
 	atom_widget *hit = win->pointer_inside ?
 		atom__hit(root, win->pointer_x, win->pointer_y) : NULL;
+	unsigned mods = atom_kbd_mods(&win->kbd);
+	if (button == ATOM_BTN_MIDDLE) {
+		if (pressed && atom__entry_is(hit))
+			send(hit, &(struct atom_event){ .type = ATOM_EV_PRESS,
+				.x = win->pointer_x, .y = win->pointer_y, .button = button,
+				.mods = mods, .inside = true });
+		return;
+	}
 	if (pressed) {
 		set_hover(root, hit);
 		atom_widget *t = win->hover;
@@ -380,7 +398,7 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 		t->pressed = true;
 		send(t, &(struct atom_event){ .type = ATOM_EV_PRESS,
 			.x = win->pointer_x, .y = win->pointer_y,
-			.button = button, .inside = true });
+			.button = button, .mods = mods, .inside = true });
 		atom__damage(t);
 		return;
 	}
@@ -550,6 +568,9 @@ static void on_focus_in(void *ud, const uint32_t *codes, size_t n)
 		atom_wl_display_repeat_info(win->wl.dpy, &rate, &delay);
 	on_repeat_info(root, rate, delay);
 	atom_kbd_enter(&win->kbd, codes, n);
+	win->keyboard_inside = true;
+	if (atom__entry_is(win->focus))
+		atom__damage(win->focus);
 }
 
 static void on_focus_out(void *ud)
@@ -558,6 +579,9 @@ static void on_focus_out(void *ud)
 	struct atom_win *win = root->priv;
 	cancel_repeat(win);
 	atom_kbd_leave(&win->kbd);
+	win->keyboard_inside = false;
+	atom__entry_blur(win->focus);
+	atom_wl_window_text_input_disable(&win->wl);
 }
 
 static void on_modifiers(void *ud, uint32_t depressed, uint32_t locked)
@@ -625,6 +649,30 @@ static void on_scale(void *ud, uint32_t scale120)
 	schedule(root);
 }
 
+static void on_ime_focus(void *ud, bool entered)
+{
+	struct atom_win *win = atom__win(ud);
+	if (!entered)
+		atom__entry_blur(win->focus);
+	else
+		atom__entry_ime_sync(win->focus);
+}
+
+static void on_ime_batch(void *ud, unsigned before, unsigned after,
+	const char *commit, const char *preedit, int32_t cursor)
+{
+	struct atom_win *win = atom__win(ud);
+	if (win->keyboard_inside)
+		atom__entry_ime_batch(win->focus, before, after, commit, preedit, cursor);
+}
+
+static void on_ime_sync(void *ud)
+{
+	struct atom_win *win = atom__win(ud);
+	if (!win->need_layout)
+		atom__entry_ime_sync(win->focus);
+}
+
 static const struct atom_wl_window_events win_events = {
 	.configure = on_configure,
 	.close = on_close,
@@ -640,6 +688,9 @@ static const struct atom_wl_window_events win_events = {
 	.pointer_motion = on_pointer,
 	.pointer_button = on_button,
 	.pointer_axis = on_axis,
+	.ime_focus = on_ime_focus,
+	.ime_batch = on_ime_batch,
+	.ime_sync = on_ime_sync,
 };
 
 static atom_widget *new_root(int w, int h, unsigned scale120)
@@ -758,13 +809,18 @@ int atom_scope_key(atom_widget *scope, unsigned mods, uint32_t key, atom_cb cb,
 void atom__test_pointer(atom_widget *root, double x, double y);
 void atom__test_button(atom_widget *root, bool pressed);
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
+void atom__test_middle(atom_widget *root);
 void atom__test_pointer(atom_widget *root, double x, double y)
 {
 	on_pointer(root, x, y);
 }
 void atom__test_button(atom_widget *root, bool pressed)
 {
-	on_button(root, BTN_LEFT, pressed, 0);
+	on_button(root, ATOM_BTN_LEFT, pressed, 0);
+}
+void atom__test_middle(atom_widget *root)
+{
+	on_button(root, ATOM_BTN_MIDDLE, true, 0);
 }
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed)
 {

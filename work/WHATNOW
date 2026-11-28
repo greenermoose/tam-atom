@@ -3,28 +3,28 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W4
+Updated: 2026-11-28, with W5
 
 STATE
 
-  Version 0.2.1 on dev. P02 has themed scrollbars, a virtualized
-  single-selection list, and a table with spans. The gallery exercises
-  all three. The sandbox also has Orbit Courier and Palette Lab, with
-  runnable binaries from make sandbox. Fred reviewed the foundation
-  demo on MSI, Dell, and HP.
+  Version 0.2.2 on dev. P02 has styled text entries, scrolling text views,
+  clipboard and primary selection, and text-input-v3. The gallery shows
+  the new fields. Signal Decoder joins Orbit Courier and Palette Lab
+  under sandbox/. Fred ran the earlier foundation demo and confirmed it
+  worked, including a visual review on MSI, Dell, and HP.
 
 NEXT
 
-  1. P02 0.2.2: build single-line and multi-line text entry, selection,
-     clipboard, and text-input-v3. See plans/P02-tam-keys-widget-set.md.
-  2. P02 0.2.3 and 0.2.4: popups and panes, tam-keys styles and shortcut
-     inhibition. Complete the P02 census.
+  1. P02 0.2.3: panes, dropdown, tooltip and confirmation dialog. See
+     plans/P02-tam-keys-widget-set.md and test popups on headless tam-pane.
+  2. P02 0.2.4: finish tam-keys styles and shortcut inhibition and
+     complete the P02 census.
   3. P03 0.3.0: try the tam-keys port with make UI=atom. Switch the
      default at 0.3.1 when the parity checks and Fred's trial pass.
 
 WAITING FOR FRED
 
-  - Desktop trial of the 0.2.1 gallery on tam-pane.
+  - Desktop trial of the 0.2.2 gallery and Signal Decoder on tam-pane.
   - P01 desktop idle measurement is pending.
   - Review the remaining draft plan decisions when their slices start.
 

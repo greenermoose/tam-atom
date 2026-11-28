@@ -261,7 +261,7 @@ void atom_data_source_offer(struct atom_wire *w, uint32_t source, const char *mi
 void atom_data_source_destroy(struct atom_wire *w, uint32_t source)
 {
 	send0(w, source, 1);
-	atom_wire_zombie(w, source);
+	/* A send event still in flight carries a descriptor to drain. */
 }
 
 void atom_data_offer_receive(struct atom_wire *w, uint32_t offer, const char *mime,
@@ -323,7 +323,7 @@ void atom_primary_source_offer(struct atom_wire *w, uint32_t source,
 void atom_primary_source_destroy(struct atom_wire *w, uint32_t source)
 {
 	send0(w, source, 1);
-	atom_wire_zombie(w, source);
+	/* A send event still in flight carries a descriptor to drain. */
 }
 
 void atom_primary_offer_receive(struct atom_wire *w, uint32_t offer,
@@ -479,6 +479,25 @@ void atom_text_input_enable(struct atom_wire *w, uint32_t ti)
 void atom_text_input_disable(struct atom_wire *w, uint32_t ti)
 {
 	send0(w, ti, 2);
+}
+
+void atom_text_input_set_surrounding(struct atom_wire *w, uint32_t ti,
+	const char *text, int32_t cursor, int32_t anchor)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_str(&m, text);
+	atom_msg_i32(&m, cursor);
+	atom_msg_i32(&m, anchor);
+	(void)atom_wire_send(w, ti, 3, &m);
+}
+
+void atom_text_input_set_change_cause(struct atom_wire *w, uint32_t ti, bool from_ime)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, from_ime ? 0 : 1);
+	(void)atom_wire_send(w, ti, 4, &m);
 }
 
 void atom_text_input_set_content_type(struct atom_wire *w, uint32_t ti,

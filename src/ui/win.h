@@ -31,6 +31,7 @@ struct atom_win {
 	atom_widget *local_layout;
 	int pointer_x, pointer_y;
 	bool pointer_inside, reveal_focus;
+	bool keyboard_inside;
 	struct atom_kbd kbd;
 	int32_t repeat_rate, repeat_delay;
 	int repeat_timer;
