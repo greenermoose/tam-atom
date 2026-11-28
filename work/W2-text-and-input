@@ -10,6 +10,9 @@ GUIDANCE
   Fred: "Do the next work slice of tam-atom. The goal is to be able to
   switch tam-keys from EFL to tam-atom. Let me know when we can do that."
   Fred: "Implement the plan."
+  Fred: "I have tried atom-demo on MSI, Dell, and hp at 1x and whatever
+  scaling factor the MSI and Dell have. Looked great everywhere.
+  Update the tam-atom repo to note this review."
 
 DONE
 
@@ -19,8 +22,9 @@ DONE
   - Added compiled-layout keysym names, Wayland repeat, subtree
     accelerators and directional focus. No new runtime dependencies.
   - make test and make sanitize passed, including headless tam-pane.
-  - Fred tried the foundation demo on the desktop and said it works.
-    Scale-specific look and idle results remain to be recorded.
+  - Fred completed the visual review on MSI, Dell, and HP at 1x and
+    at the configured scales on MSI and Dell. He said it looked great
+    everywhere. The desktop idle measurement remains pending.
 
 FAILED
 

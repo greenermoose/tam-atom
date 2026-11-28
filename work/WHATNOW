@@ -9,8 +9,9 @@ STATE
 
   Version 0.2.0 on dev. The text and input foundations in P02 are in
   place. W2 adds horizontal pair kerning, key repeat, keysym names,
-  scoped accelerators and arrow-key focus. Fred tried the foundation
-  demo on the desktop and said it works.
+  scoped accelerators and arrow-key focus. Fred said the foundation
+  demo looked great on MSI, Dell, and HP at 1x and at the configured
+  scales on MSI and Dell.
 
 NEXT
 
@@ -23,7 +24,7 @@ NEXT
 
 WAITING FOR FRED
 
-  - P01 scale, look and idle review details beyond the desktop launch.
+  - P01 desktop idle measurement is pending.
   - Review the remaining draft plan decisions when their slices start.
 
 WATCH OUT

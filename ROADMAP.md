@@ -5,7 +5,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 - **Current version:** 0.2.0 (`dev`)
 - **Progress:** PH02 tam-keys widget set in progress (0.2.0). PH03 ports tam-keys.
-  PH01 desktop review details remain open.
+  The PH01 visual review is complete. The desktop idle check is pending.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
   1.0 freezes the API.
@@ -48,7 +48,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | Version | Milestone | Status |
 |---|---|---|
 | 0.1.0 | Repository, EFL/Qt/GTK survey, layers, window/box/label/button/separator, demo, tests | Done (2026-11-28) |
-| 0.1.1 | Fred tries atom-demo on tam-pane at 1x and 1.25x; fixes from his review | Planned |
+| 0.1.1 | Review atom-demo at 1× and the configured display scales, then verify desktop idle | Visual review complete (2026-11-28). Idle check pending. |
 
 ### Phase PH02: tam-keys widget set (0.2.x) — [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md)
 
