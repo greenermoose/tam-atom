@@ -33,7 +33,8 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
   UI/UX ideas are blended in; EFL's modularity and speed are kept; apps
   look professional without gaudy eye candy.
 - 2026-11-28, Fred: the repository lives in `~/Code/tamlinux/tam-atom`
-  beside the other components; it starts local on `dev` (no remote yet).
+  beside the other components, on `dev`; Fred had it published as the
+  public repository greenermoose/tam-atom the same day.
 - 2026-11-28, Fred: tam-atom lifts tam-last's Wayland wire code,
   TrueType rasterizer and keymaps (UPSTREAM.md); a later phase moves
   tam-last onto them so there is one copy (PH09).

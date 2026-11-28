@@ -78,6 +78,9 @@ FAILED
 
 HANDOFF
 
+  - Fred then asked: "Create a public repo on GitHub for tam-atom,
+    then push." The repository greenermoose/tam-atom was created
+    public and dev pushed.
   - Fred has not run atom-demo on the desktop yet: that is P01 0.1.1.
   - Next is P02 0.2.0 (kerning, key repeat, keysym names,
     accelerators, directional focus). WHATNOW has the list.

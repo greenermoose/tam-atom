@@ -7,7 +7,8 @@ Updated: 2026-11-28, with W1
 
 STATE
 
-  Version 0.1.0 on branch dev, local only (no remote yet). Follows the
+  Version 0.1.0 on branch dev, public at github.com/greenermoose/
+  tam-atom (dev pushed 2026-11-28). Follows the
   tam-idol 1.5.0 standard. Phase PH01 (plans/P01-foundation.md) is in
   progress: 0.1.0 landed in W1 with the survey (ideas/), architecture
   (arch/), ROADMAP and plans P01-P09, and the first toolkit: loop,
@@ -36,7 +37,6 @@ WAITING FOR FRED
     of each (label markup in P02, EFL fallback in P03, form schemas in
     P05, SVG icons in P06, accessibility in P07, the bar host in P08,
     where the wire layer lives in P09).
-  - Whether and when to create the GitHub repository.
 
 WATCH OUT
 

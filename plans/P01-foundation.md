@@ -18,7 +18,8 @@ Fred decided on 2026-11-28 (W1):
 - tam-atom is our own toolkit in C17, depending only on the C library and
   libtam; it looks like EFL, keeps EFL's modularity and speed, and blends
   in good Qt and GTK UI/UX ideas, with no gaudy eye candy.
-- The repository lives at `~/Code/tamlinux/tam-atom`, local on `dev`.
+- The repository lives at `~/Code/tamlinux/tam-atom` on `dev`, public
+  as greenermoose/tam-atom.
 - tam-last's Wayland, font and keymap code is lifted, not shared yet.
 - The first work is the repository, the survey, the plans and this
   phase's code; the tam-keys port is PH03.
