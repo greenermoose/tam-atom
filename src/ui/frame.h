@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Keeping a window's two buffers current. Each buffer remembers what
+ * changed since it was last drawn; before a frame goes into it, those
+ * rectangles are copied across from the other buffer, which holds the
+ * newest frame (buffer age). The buffers need not alternate: the
+ * compositor may hand the same one back many frames in a row. */
+#ifndef ATOM_UI_FRAME_H
+#define ATOM_UI_FRAME_H
+
+#include "atom/draw.h"
+#include "atom/shm.h"
+
+struct atom_frames {
+	struct atom_damage missing[2]; /* changed since buffer i was drawn */
+	unsigned good_gen[2];          /* buffer i holds a whole frame */
+};
+
+/* Forget both buffers' contents; the next frame into each is drawn whole. */
+void atom__frames_reset(struct atom_frames *f, int w, int h);
+/* Make bufs[idx] current apart from damage, and return what to paint:
+ * damage, or everything when bufs[idx] cannot be brought up to date. */
+struct atom_damage atom__frames_prepare(struct atom_frames *f,
+	struct atom_buffer bufs[2], int idx, const struct atom_damage *damage);
+/* Record that the frame with this damage went into bufs[idx]. */
+void atom__frames_done(struct atom_frames *f, const struct atom_buffer bufs[2],
+	int idx, const struct atom_damage *damage);
+
+#endif

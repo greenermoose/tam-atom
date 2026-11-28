@@ -84,5 +84,8 @@ IN THIS REPOSITORY
   keyboard layer, the Wayland client and the widgets. A bug in code
   lifted from tam-last is checked against tam-last too (UPSTREAM.md).
 
-  Index: no bugs recorded yet. Add one line per bug: its file name and
-  title. Read the record for its status; the index does not repeat it.
+  Index: add one line per bug: its file name and title. Read the record
+  for its status; the index does not repeat it.
+
+    B1-stale-pixels-after-buffer-reuse.md   Stale pixels after the
+                                            compositor reuses one buffer

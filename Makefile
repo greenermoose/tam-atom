@@ -59,13 +59,13 @@ SRCS = src/loop/loop.c \
 	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
 	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
-	src/ui/panes.c src/ui/dialog.c src/ui/popup.c
+	src/ui/panes.c src/ui/dialog.c src/ui/popup.c src/ui/frame.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS)) $(B)/obj/keys/layouts_gen.o
 VERSION_H = $(B)/include/atom/version.h
 
 TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
-	$(B)/tests/test_wire $(B)/tests/test_ui
+	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames
 
 PLAY = orbit-courier palette-lab signal-decoder
 SANDBOX_BINS = sandbox/atom-demo $(addprefix sandbox/,$(PLAY))

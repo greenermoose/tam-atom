@@ -27,13 +27,19 @@ redraws, and frames paced by the compositor (the Evas idea,
 ## Two buffers, kept current
 
 Each window has two buffers (from tam-last's window layer). While the
-compositor reads one, tam-atom draws into the other, which holds the
-frame before last. Before drawing this frame's damage into it, the
-rectangles drawn into the other buffer last frame are copied across
-(copy-forward), so the buffer is current. A buffer made new (first
-frame, new size) is drawn whole. Each buffer carries a generation
-number (`struct atom_buffer.gen`) so a reused id or address is never
-mistaken for a buffer with a frame in it.
+compositor reads one, tam-atom draws into the other. The buffers need not
+alternate: tam-pane often hands the same one back many frames in a row,
+so the other can fall many frames behind. Each buffer therefore keeps the
+damage of every frame drawn since it was last drawn
+(`struct atom_frames.missing`, `src/ui/frame.c`). Before this frame's
+damage is drawn into a buffer, those rectangles are copied across from the
+other buffer, which holds the newest frame (copy-forward, the buffer-age
+idea), so the buffer is current. When that list overflows, the whole
+buffer is copied. A buffer made new (first frame, new size), or one whose
+partner cannot be trusted, is drawn whole. Each buffer carries a
+generation number (`struct atom_buffer.gen`) so a reused id or address is
+never mistaken for a buffer with a frame in it. Copying only one frame's
+damage, the assumption that the buffers alternate, was bug B1.
 
 ## Damage list
 

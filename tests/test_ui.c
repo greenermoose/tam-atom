@@ -775,7 +775,8 @@ static bool probe_tick(void *data)
 	}
 	switch (test->phase) {
 	case 0:
-		if (!win->configured || win->last_buf == NULL ||
+		if (!win->configured ||
+		    (win->frames.good_gen[0] == 0 && win->frames.good_gen[1] == 0) ||
 		    atom_wl_window_frame_pending(&win->wl))
 			return true;
 		if (!atom_win_shortcuts_inhibit_available(test->win) ||

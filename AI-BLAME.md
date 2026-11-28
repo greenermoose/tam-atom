@@ -28,3 +28,4 @@ describes:
 | 0.2.2 text entry and Signal Decoder | [W5](work/W5-text-entry) |
 | 0.2.3 split panes, popups, confirmation, and sandbox updates | [W6](work/W6-popups-and-splits) |
 | 0.2.4 styles, cursor feedback, and shortcut capture | [W7](work/W7-tam-keys-widget-set) |
+| 0.3.2 fix stale pixels after buffer reuse (B1) | [W10](work/W10-stale-pixels-b1) |

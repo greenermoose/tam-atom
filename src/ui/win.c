@@ -99,7 +99,7 @@ static void set_device_size(atom_widget *root)
 		win->h = 1;
 	atom_damage_reset(&win->damage, win->w, win->h);
 	atom_damage_all(&win->damage);
-	atom_damage_reset(&win->last, win->w, win->h);
+	atom__frames_reset(&win->frames, win->w, win->h);
 	win->need_layout = true;
 }
 
@@ -115,23 +115,6 @@ static void layout(atom_widget *root)
 	atom__popup_layout(root);
 	atom_damage_reset(&win->damage, win->w, win->h);
 	atom_damage_all(&win->damage);
-}
-
-/* Bring the rectangles last drawn into prev into b, which holds the
- * frame before that, so b is current before this frame's damage. */
-static void copy_forward(struct atom_buffer *b, const struct atom_buffer *prev,
-	const struct atom_damage *last)
-{
-	const struct atom_rect *rects;
-	int n = atom_damage_rects(last, &rects);
-	for (int i = 0; i < n; i++) {
-		struct atom_rect r = atom_rect_intersect(rects[i],
-			(struct atom_rect){ 0, 0, b->width, b->height });
-		for (int y = r.y; y < r.y + r.h; y++)
-			memcpy(b->pixels + (size_t)y * (size_t)b->width + (size_t)r.x,
-				prev->pixels + (size_t)y * (size_t)prev->width + (size_t)r.x,
-				(size_t)r.w * sizeof(uint32_t));
-	}
 }
 
 static void refresh_hover(atom_widget *root);
@@ -183,19 +166,11 @@ void atom__win_update(void *data)
 		atom_loop_timer(atom_main_loop(), 4, retry_update, root);
 		return;
 	}
-	/* What b needs: this frame's damage, plus what the other buffer got
-	 * last frame (copied across), or everything when b is new. */
-	struct atom_damage draw = win->damage;
+	/* What b needs: this frame's damage, after copying across what it
+	 * missed while frames went into the other buffer (frame.c). */
 	int idx = (int)(b - win->wl.bufs);
-	if (win->good_gen[idx] != b->gen)
-		atom_damage_all(&draw);
-	else if (b != win->last_buf && win->last_buf != NULL &&
-	    win->good_gen[1 - idx] == win->last_buf->gen &&
-	    win->last_buf->width == b->width &&
-	    win->last_buf->height == b->height)
-		copy_forward(b, win->last_buf, &win->last);
-	else if (b != win->last_buf)
-		atom_damage_all(&draw);
+	struct atom_damage draw = atom__frames_prepare(&win->frames,
+		win->wl.bufs, idx, &win->damage);
 	struct atom_surface s;
 	atom_surface_init(&s, b->pixels, b->width, b->height, b->width);
 	atom__win_paint(root, &s, &draw);
@@ -208,9 +183,7 @@ void atom__win_update(void *data)
 			rects[i].h };
 	atom_wl_window_present_damage(&win->wl, b, win->lw, win->lh, wr,
 		(size_t)n);
-	win->last = win->damage;
-	win->last_buf = b;
-	win->good_gen[idx] = b->gen;
+	atom__frames_done(&win->frames, win->wl.bufs, idx, &win->damage);
 	atom_damage_reset(&win->damage, win->w, win->h);
 }
 
@@ -770,7 +743,7 @@ static atom_widget *new_root(int w, int h, unsigned scale120)
 	win->scale120 = scale120 >= 120 && scale120 <= 960 ? scale120 : 120;
 	atom_kbd_init(&win->kbd);
 	atom_damage_reset(&win->damage, 0, 0);
-	atom_damage_reset(&win->last, 0, 0);
+	atom__frames_reset(&win->frames, 0, 0);
 	return root;
 }
 

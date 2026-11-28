@@ -6,6 +6,7 @@
 
 #include "atom/keys.h"
 #include "atom/wl.h"
+#include "frame.h"
 #include "internal.h"
 
 #define ATOM_WIN_FONTS 12
@@ -33,9 +34,7 @@ struct atom_win {
 	bool need_layout;
 	bool scheduled;
 	struct atom_damage damage;    /* to draw in the next frame */
-	struct atom_damage last;      /* drawn in the frame before */
-	struct atom_buffer *last_buf; /* the buffer that frame went into */
-	unsigned good_gen[2];         /* buffers holding a whole frame */
+	struct atom_frames frames;    /* keeps both buffers current */
 	char *title;
 	atom_widget *focus, *hover, *grab, *modal;
 	struct atom_popup_state popup;

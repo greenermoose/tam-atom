@@ -1,0 +1,36 @@
+W10 STALE PIXELS AFTER BUFFER REUSE (B1)
+
+Date: 2026-11-28
+AI harness: Claude Code 2.1.332
+AI model: claude-opus-5-5
+Continues: W9
+
+GUIDANCE
+
+  Fred: "See the rendering bugs in atom-demo on my Dell. Find the root
+  cause of the bug in tam-atom and fix."
+  Fred: "In your plan, explain all the options you consider and justify
+  the approach you are taking."
+
+DONE
+
+  - Found the cause of the leftover "F7 Available" row and gold line:
+    copy-forward assumed the two buffers alternate, but tam-pane hands
+    the first one back for many frames in a row (bugs/B1).
+  - Replaced it with per-buffer missing damage in src/ui/frame.c
+    (buffer age). Options weighed: repaint when stale, forcing the
+    buffers to alternate, full redraws, and repainting instead of
+    copying. Only buffer age is correct in any order and still cheap.
+  - Added tests/test_frames.c. It fails against the 0.3.1 logic (the B1
+    order and a 2000-frame random run) and passes with the fix. Normal
+    and sanitizer suites passed with headless tam-pane.
+
+FAILED
+
+  - Nothing yet. The cause was found by reading the code and confirmed
+    in simulation, not yet watched on the Dell.
+
+HANDOFF
+
+  - Fred checks atom-demo on the Dell: scroll Key availability fast,
+    drag the divider, resize. Then mark B1 Verified with the build.
