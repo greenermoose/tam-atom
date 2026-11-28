@@ -259,6 +259,42 @@ static void test_scroll(void)
 	settle();
 }
 
+static void test_keyboard_scroller(unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(220, 160, scale);
+	atom_widget *scroller = atom_scroller_add(win);
+	atom_expand(scroller, 1, 1);
+	atom_scroller_policy_set(scroller, ATOM_SCROLL_AUTO, ATOM_SCROLL_AUTO);
+	atom_widget *content = atom_box_add(scroller, ATOM_VERTICAL);
+	atom_min_size(content, 480, 480);
+	atom_win_render(win);
+	struct atom_scroll *scroll = scroller->priv;
+	atom_focus(scroller);
+	CHECK(!atom_focused(scroller));
+	atom_scroller_keyboard_set(scroller, true);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	CHECK(atom_focused(scroller));
+	atom__test_key(win, ATOM_KEY_PAGEDOWN, true);
+	CHECK(scroll->offset[1] == scroll->view.h);
+	atom__test_key(win, ATOM_KEY_END, true);
+	CHECK(scroll->offset[1] == scroll->extent[1] - scroll->view.h);
+	atom__test_key(win, ATOM_KEY_HOME, true);
+	atom__test_key(win, ATOM_KEY_UP, true);
+	CHECK(scroll->offset[1] == 0);
+	atom__test_key(win, ATOM_KEY_RIGHT, true);
+	CHECK(scroll->offset[0] == (int64_t)(32 * scale / 120));
+	atom__test_key(win, ATOM_KEY_LEFT, true);
+	CHECK(scroll->offset[0] == 0);
+	atom__test_key(win, ATOM_KEY_LEFTSHIFT, true);
+	char symbol[64];
+	CHECK(atom_win_base_keysym_name(win, ATOM_KEY_1, symbol, sizeof(symbol)) == 0);
+	CHECK(strcmp(symbol, "1") == 0);
+	atom_scroller_keyboard_set(scroller, false);
+	CHECK(!atom_focused(scroller));
+	atom_del(win);
+	settle();
+}
+
 static void test_nested_scroll(void)
 {
 	atom_widget *win = atom_win_offscreen(220, 160, 120);
@@ -972,6 +1008,8 @@ int main(int argc, char **argv)
 	CHECK(atom_button_add(lab, "no") == NULL);
 	CHECK(atom_label_add(NULL, "no") == NULL);
 
+	test_keyboard_scroller(120);
+	test_keyboard_scroller(150);
 	test_navigation();
 	test_repeat();
 	test_entry(120);

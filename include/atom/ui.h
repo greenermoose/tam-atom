@@ -83,6 +83,10 @@ int atom_win_inhibit_shortcuts(atom_widget *win, bool enabled);
 bool atom_win_shortcuts_inhibit_available(const atom_widget *win);
 bool atom_win_shortcuts_inhibit_active(const atom_widget *win);
 
+/* Name the unshifted, unlocked symbol in the window keyboard layout. */
+int atom_win_base_keysym_name(const atom_widget *win, uint32_t code,
+	char *out, size_t size);
+
 /* Filter physical key presses and releases before ordinary widget and
  * accelerator handling. Open menus and modal dialogs take precedence.
  * Return true to consume the event. keysym is NULL when unmapped, and
@@ -144,6 +148,8 @@ enum atom_scroll_policy { ATOM_SCROLL_OFF, ATOM_SCROLL_AUTO, ATOM_SCROLL_ON };
 atom_widget *atom_scroller_add(atom_widget *parent);
 void atom_scroller_policy_set(atom_widget *scroller,
 	enum atom_scroll_policy horizontal, enum atom_scroll_policy vertical);
+/* Let the scroller take focus and handle arrows, paging, Home and End. */
+void atom_scroller_keyboard_set(atom_widget *scroller, bool enabled);
 /* Reveal a rectangle in logical content coordinates. */
 void atom_scroller_region_show(atom_widget *scroller, int x, int y, int w, int h);
 

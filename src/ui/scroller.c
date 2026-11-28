@@ -295,12 +295,52 @@ static void allocate(atom_widget *w)
 	place(w);
 }
 
+static void scroller_focus_ring(atom_widget *w, struct atom_surface *surface)
+{
+	if (w->focused && atom__focus_visible(w))
+		atom_draw_rrect_border(surface, w->geom, 0, max_int(1, atom__px(w, 2)),
+			atom_theme_color(atom__theme(), "button", "", "focus", "ring"));
+}
+
+static bool scroller_event(atom_widget *w, const struct atom_event *ev)
+{
+	if (ev->type != ATOM_EV_KEY)
+		return atom__scroll_event(w, ev);
+	if (ev->mods != 0 || !w->focusable)
+		return false;
+
+	struct atom_scroll *s = w->priv;
+	enum atom_orient axis = ATOM_VERTICAL;
+	int64_t offset = s->offset[axis];
+	int step = atom__px(w, 32);
+	switch (ev->key) {
+	case ATOM_KEY_UP: offset -= step; break;
+	case ATOM_KEY_DOWN: offset += step; break;
+	case ATOM_KEY_PAGEUP: offset -= s->view.h; break;
+	case ATOM_KEY_PAGEDOWN: offset += s->view.h; break;
+	case ATOM_KEY_HOME: offset = 0; break;
+	case ATOM_KEY_END: offset = limit(s, axis); break;
+	case ATOM_KEY_LEFT:
+	case ATOM_KEY_RIGHT:
+		axis = ATOM_HORIZONTAL;
+		offset = s->offset[axis] + (ev->key == ATOM_KEY_LEFT ? -step : step);
+		break;
+	default:
+		return false;
+	}
+	if (s->policy[axis] == ATOM_SCROLL_OFF)
+		return false;
+	move(w, axis, offset);
+	return true;
+}
+
 const struct atom_class atom__scroller_class = {
 	.name = "scroller",
 	.measure = measure,
 	.allocate = allocate,
 	.draw = atom__scroll_draw,
-	.event = atom__scroll_event,
+	.draw_overlay = scroller_focus_ring,
+	.event = scroller_event,
 	.child_clip = atom__scroll_clip,
 	.single_child = true,
 	.container = true,
@@ -328,6 +368,15 @@ void atom_scroller_policy_set(atom_widget *w,
 	p->scroll.policy[1] = vertical;
 	p->scroll.drag = 0;
 	atom__relayout(w);
+}
+
+void atom_scroller_keyboard_set(atom_widget *w, bool enabled)
+{
+	if (w == NULL || w->cls != &atom__scroller_class || w->dead)
+		return;
+	w->focusable = enabled;
+	if (!enabled && w->focused)
+		atom__win_focus_set(w->root, NULL);
 }
 
 void atom_scroller_region_show(atom_widget *w, int x, int y, int width, int height)

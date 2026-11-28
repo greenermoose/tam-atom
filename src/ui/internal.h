@@ -49,6 +49,8 @@ struct atom_class {
 	void (*allocate)(atom_widget *w);
 	/* Draw w (not its children) into s, already clipped to damage. */
 	void (*draw)(atom_widget *w, struct atom_surface *s);
+	/* Draw above the children, after restoring the parent clip. */
+	void (*draw_overlay)(atom_widget *w, struct atom_surface *s);
 	/* Handle an event; true when used. */
 	bool (*event)(atom_widget *w, const struct atom_event *ev);
 	/* Free priv's contents (priv itself is freed by the caller). */
@@ -81,6 +83,7 @@ struct atom_widget {
 	enum atom_align align_x, align_y;
 	int min_w, min_h; /* logical */
 	char style[32];
+	bool focusable;
 	bool visible, disabled, hover, pressed, focused, dead, overlay;
 	char *tooltip;
 	struct atom_handler *handlers;

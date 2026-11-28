@@ -1,0 +1,27 @@
+W9 TAM-KEYS PARITY SUPPORT
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W8
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-keys"
+  Fred: "Implement the plan."
+
+DONE
+
+  - Added an unshifted keysym accessor and opt-in keyboard scrolling
+    for the tam-keys Ta workflows.
+  - Tested scroll focus, paging, and bounds offscreen at 1x and 1.25x.
+    Normal and sanitizer suites passed with isolated headless tam-pane.
+
+FAILED
+
+  - Headless Wayland socket creation was blocked inside the sandbox.
+    The tests passed with access to isolated compositor sockets.
+
+HANDOFF
+
+  - Fred's desktop parity trial is pending in tam-keys.

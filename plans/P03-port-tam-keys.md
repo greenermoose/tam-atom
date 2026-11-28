@@ -1,6 +1,6 @@
 # P03: tam-keys on tam-atom (0.3.x)
 
-**Status:** 0.3.0 browsing preview implemented. Desktop trial pending.
+**Status:** 0.3.1 supports the complete Ta workflows. Fred’s desktop trial is pending.
 
 ## Goal
 
@@ -21,7 +21,8 @@ tam-atom fixes what the port finds.
     the inspector, the availability table, and clipboard copy. The
     tam-keys parity checklist tracks each 0.1.9 workflow and its evidence.
 - **0.3.1** Parity
-  - Finish shortcut capture, macro recording, and the macro editor.
+  - Shortcut capture, macro recording, and the macro editor are wired.
+    The toolkit supplies base keysyms and opt-in keyboard scrolling.
   - Every checklist row passes on tam-pane at 1x and fractional scale.
   - EFL, wayland-client, wayland-protocols and xkbcommon leave tam-keys'
     Makefile; `readelf -d` shows libc and libm only.

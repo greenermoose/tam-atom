@@ -854,6 +854,15 @@ bool atom_win_shortcuts_inhibit_active(const atom_widget *root)
 		atom_wl_window_shortcuts_inhibit_active(&atom__win(root)->wl);
 }
 
+int atom_win_base_keysym_name(const atom_widget *root, uint32_t code,
+	char *out, size_t size)
+{
+	if (root == NULL || root->cls != &atom__win_class || root->dead)
+		return -1;
+	struct atom_kbd base = { .layout = atom__win(root)->kbd.layout };
+	return atom_kbd_keysym_name(&base, code, out, size);
+}
+
 void atom_win_key_filter_set(atom_widget *root, atom_key_filter_cb cb, void *data)
 {
 	if (!valid_window(root))

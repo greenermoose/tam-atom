@@ -25,6 +25,7 @@ atom_widget *atom__new(const struct atom_class *cls, atom_widget *parent,
 		return NULL;
 	}
 	w->cls = cls;
+	w->focusable = cls->focusable;
 	w->visible = true;
 	w->align_x = ATOM_FILL;
 	w->align_y = ATOM_FILL;
@@ -457,6 +458,8 @@ static void paint(atom_widget *w, struct atom_surface *s, struct atom_rect area)
 			if (!c->overlay)
 				paint(c, s, s->clip);
 	s->clip = old;
+	if (w->cls->draw_overlay != NULL)
+		w->cls->draw_overlay(w, s);
 }
 
 void atom__win_paint(atom_widget *root, struct atom_surface *s,
@@ -495,7 +498,7 @@ atom_widget *atom__hit(atom_widget *w, int x, int y)
 
 static bool can_focus(const atom_widget *w)
 {
-	if (!w->cls->focusable || w->dead || atom_disabled_get(w))
+	if (!w->focusable || w->dead || atom_disabled_get(w))
 		return false;
 	atom_widget *modal = atom__win(w)->modal;
 	if (modal != NULL) {

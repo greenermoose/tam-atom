@@ -3,20 +3,19 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W8
+Updated: 2026-11-28, with W9
 
 STATE
 
-  Version 0.3.0 on dev. tam-keys 0.2.0 has a Ta browsing preview built
-  with make UI=Ta. The default tam-keys build uses EFL. The parity
+  Version 0.3.1 on dev. The toolkit supplies base keysyms and opt-in
+  keyboard scrolling for the tam-keys 0.2.0 Ta preview. The default tam-keys build uses EFL. The parity
   checklist is in tam-keys' plans/P05-ta-parity.md.
   Fred ran the foundation demo and reviewed it on MSI, Dell, and HP.
 
 NEXT
 
-  1. P03 0.3.1: implement shortcut capture, macro recording and editing
-     against the parity checklist. Include keyboard scrolling checks.
-  2. Switch the default only after parity checks and Fred's trial pass.
+  1. Address Fred’s desktop findings from the tam-keys parity checklist.
+  2. Switch the default after parity checks and Fred’s trial pass.
 
 WAITING FOR FRED
 
