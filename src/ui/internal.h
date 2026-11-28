@@ -17,6 +17,7 @@ enum atom_ev_type {
 	ATOM_EV_MOTION,
 	ATOM_EV_PRESS,
 	ATOM_EV_RELEASE, /* inside says whether the pointer is still over it */
+	ATOM_EV_SCROLL,
 	ATOM_EV_KEY,     /* a key press for the focused widget */
 	ATOM_EV_FOCUS_IN,
 	ATOM_EV_FOCUS_OUT
@@ -26,6 +27,8 @@ struct atom_event {
 	enum atom_ev_type type;
 	int x, y;        /* device pixels, window coordinates */
 	uint32_t button; /* evdev BTN_* */
+	enum atom_orient axis;
+	double delta;    /* device pixels */
 	bool inside;
 	bool repeat;    /* a synthetic key repeat */
 	uint32_t key;    /* evdev KEY_* */
@@ -47,6 +50,12 @@ struct atom_class {
 	bool (*event)(atom_widget *w, const struct atom_event *ev);
 	/* Free priv's contents (priv itself is freed by the caller). */
 	void (*destroy)(atom_widget *w);
+	/* Clip descendants to the viewport. The widget itself can draw and
+	 * accept input in the scrollbar gutters. */
+	struct atom_rect (*child_clip)(const atom_widget *w);
+	const struct atom_class *child_class;
+	bool single_child;
+	bool input_self;
 	bool focusable;
 	bool container;
 };
@@ -115,6 +124,9 @@ extern const struct atom_class atom__box_class;
 extern const struct atom_class atom__label_class;
 extern const struct atom_class atom__button_class;
 extern const struct atom_class atom__separator_class;
+extern const struct atom_class atom__scroller_class;
+extern const struct atom_class atom__list_class;
+void atom__scroll_reveal_focus(atom_widget *w);
 
 /* The application, shared by every window. */
 struct atom_app_state;

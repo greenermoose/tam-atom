@@ -1,0 +1,37 @@
+W3 SCROLLING AND LISTS
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W2
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "Do the next work slice for tam-atom"
+  Fred: "Implement the plan."
+
+DONE
+
+  - Added the themed scroller with wheel and smooth input, draggable
+    thumbs, nested scroll routing, clipping, and region and focus
+    reveal.
+  - Added fixed-height list rows that reuse their widgets as the list
+    scrolls, with one selection and keyboard navigation.
+  - Added a table with row and column spans, width-aware row sizing,
+    and column expand weights. Cells can overlap in insertion order.
+  - The gallery shows the three widgets together. The offscreen tests
+    cover a million-row model, scrolling, focus reveal, and table
+    layout. Reviewed an offscreen gallery render at 1.25x.
+  - make test and make sanitize passed, including headless tam-pane.
+    Runtime dependencies remain libc and libm with libtam linked in.
+
+FAILED
+
+  - The sandbox blocked headless tam-pane's Wayland socket. Both
+    complete suites ran outside the sandbox.
+
+HANDOFF
+
+  - 0.2.2 adds text entry and clipboard. Fred's desktop gallery review
+    and the P01 desktop idle measurement are pending.

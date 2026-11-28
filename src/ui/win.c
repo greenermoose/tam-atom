@@ -105,6 +105,9 @@ static void layout(atom_widget *root)
 	root->geom = (struct atom_rect){ 0, 0, win->w, win->h };
 	win_allocate(root);
 	win->need_layout = false;
+	if (win->reveal_focus && win->focus != NULL)
+		atom__scroll_reveal_focus(win->focus);
+	win->reveal_focus = false;
 	atom_damage_reset(&win->damage, win->w, win->h);
 	atom_damage_all(&win->damage);
 }
@@ -125,6 +128,8 @@ static void copy_forward(struct atom_buffer *b, const struct atom_buffer *prev,
 				(size_t)r.w * sizeof(uint32_t));
 	}
 }
+
+static void refresh_hover(atom_widget *root);
 
 static bool retry_update(void *data)
 {
@@ -151,6 +156,9 @@ void atom__win_update(void *data)
 	if (win->need_layout)
 		layout(root);
 	if (atom_damage_empty(&win->damage))
+		return;
+	refresh_hover(root);
+	if (root->dead)
 		return;
 	if (win->offscreen) {
 		struct atom_surface s;
@@ -233,6 +241,10 @@ void atom__win_focus_set(atom_widget *root, atom_widget *w)
 	}
 	if (w != NULL) {
 		w->focused = true;
+		if (win->need_layout)
+			win->reveal_focus = true;
+		else
+			atom__scroll_reveal_focus(w);
 		if (w->cls->event != NULL)
 			w->cls->event(w, &(struct atom_event){
 				.type = ATOM_EV_FOCUS_IN });
@@ -303,6 +315,13 @@ static void set_hover(atom_widget *root, atom_widget *w)
 	}
 }
 
+static void refresh_hover(atom_widget *root)
+{
+	struct atom_win *win = root->priv;
+	if (win->pointer_inside && win->grab == NULL)
+		set_hover(root, atom__hit(root, win->pointer_x, win->pointer_y));
+}
+
 static int to_device(const struct atom_win *win, double v)
 {
 	return (int)(v * (double)win->scale120 / 120.0);
@@ -312,7 +331,12 @@ static void on_pointer(void *ud, double x, double y)
 {
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
+	if (win->need_layout && win->configured)
+		layout(root);
 	int dx = to_device(win, x), dy = to_device(win, y);
+	win->pointer_x = dx;
+	win->pointer_y = dy;
+	win->pointer_inside = true;
 	atom_widget *hit = atom__hit(root, dx, dy);
 	if (win->grab != NULL) {
 		/* While a button is held, only the widget that took the press
@@ -332,8 +356,8 @@ static void on_pointer_leave(void *ud)
 {
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
-	if (win->grab == NULL)
-		set_hover(root, NULL);
+	win->pointer_inside = false;
+	set_hover(root, NULL);
 }
 
 static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
@@ -343,13 +367,19 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 	struct atom_win *win = root->priv;
 	if (button != BTN_LEFT)
 		return;
+	if (win->need_layout && win->configured)
+		layout(root);
+	atom_widget *hit = win->pointer_inside ?
+		atom__hit(root, win->pointer_x, win->pointer_y) : NULL;
 	if (pressed) {
+		set_hover(root, hit);
 		atom_widget *t = win->hover;
 		if (t == NULL || atom_disabled_get(t))
 			return;
 		win->grab = t;
 		t->pressed = true;
 		send(t, &(struct atom_event){ .type = ATOM_EV_PRESS,
+			.x = win->pointer_x, .y = win->pointer_y,
 			.button = button, .inside = true });
 		atom__damage(t);
 		return;
@@ -358,11 +388,36 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 	if (g == NULL)
 		return;
 	win->grab = NULL;
-	bool inside = win->hover == g;
+	bool inside = hit == g;
+	set_hover(root, hit);
 	g->pressed = false;
 	atom__damage(g);
 	send(g, &(struct atom_event){ .type = ATOM_EV_RELEASE,
+		.x = win->pointer_x, .y = win->pointer_y,
 		.button = button, .inside = inside });
+}
+
+static void on_axis(void *ud, uint32_t axis, double value, int32_t v120)
+{
+	atom_widget *root = ud;
+	struct atom_win *win = root->priv;
+	if (!win->pointer_inside || axis > 1)
+		return;
+	if (win->need_layout && win->configured)
+		layout(root);
+	double logical = v120 != 0 ? 48.0 * v120 / 120.0 : value;
+	struct atom_event ev = {
+		.type = ATOM_EV_SCROLL,
+		.axis = axis == 0 ? ATOM_VERTICAL : ATOM_HORIZONTAL,
+		.delta = logical * win->scale120 / 120.0,
+	};
+	for (atom_widget *w = atom__hit(root, win->pointer_x, win->pointer_y);
+	     w != NULL; w = w->parent) {
+		if (!send(w, &ev))
+			continue;
+		refresh_hover(root);
+		break;
+	}
 }
 
 static bool accelerator(atom_widget *root, uint32_t code, unsigned mods)
@@ -584,6 +639,7 @@ static const struct atom_wl_window_events win_events = {
 	.pointer_leave = on_pointer_leave,
 	.pointer_motion = on_pointer,
 	.pointer_button = on_button,
+	.pointer_axis = on_axis,
 };
 
 static atom_widget *new_root(int w, int h, unsigned scale120)
@@ -725,4 +781,10 @@ void atom__test_repeat_info(atom_widget *root, int32_t rate, int32_t delay)
 void atom__test_focus_out(atom_widget *root)
 {
 	on_focus_out(root);
+}
+
+void atom__test_axis(atom_widget *root, uint32_t axis, double value,
+	int32_t v120)
+{
+	on_axis(root, axis, value, v120);
 }

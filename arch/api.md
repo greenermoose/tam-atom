@@ -66,6 +66,25 @@ Defaults: every widget fills; labels start at the left and sit in the
 middle vertically. An empty box with `atom_expand(gap, 1, 0)` pushes
 the widgets after it to the far end of a row.
 
+## Scrolling, lists, and tables
+
+A scroller owns one child. Set the axis policies with
+`atom_scroller_policy_set()` and use `atom_scroller_region_show()` to reveal a
+rectangle in logical content coordinates. Put a box or table inside the
+scroller when several widgets share its viewport.
+
+A list builds enough fixed-height rows for its viewport. Its build callback
+adds each row's widgets once and its fill callback updates them for a model
+index. Store row widget handles with `atom_data_set()`. After a change to the
+backing model, call `atom_list_count_set()` even if the count is the same.
+Selection is an index. Set it after reordering if it should follow a
+particular item. Read the current index in the `ATOM_SELECTED` handler.
+
+A table uses zero-based row and column coordinates. Create a cell with
+`atom_table_cell_add()`, then add widgets to that cell. A cell can span
+several tracks. For overlapping cells, add the background first. Use
+`atom_table_column_expand_set()` to assign each column a share of extra width.
+
 ## Signals
 
 ```c

@@ -11,7 +11,10 @@ atom_widget *atom__new(const struct atom_class *cls, atom_widget *parent,
 	size_t priv_size)
 {
 	if (parent == NULL ? cls != &atom__win_class :
-	    parent->dead || !parent->cls->container)
+	    parent->dead || !parent->cls->container ||
+	    (parent->cls->input_self && atom__win(parent)->local_layout != parent) ||
+	    (parent->cls->child_class != NULL && parent->cls->child_class != cls) ||
+	    (parent->cls->single_child && parent->first != NULL))
 		return NULL;
 	atom_widget *w = calloc(1, sizeof(*w));
 	if (w == NULL)
@@ -259,9 +262,11 @@ bool atom_focused(const atom_widget *w)
 	return w != NULL && w->focused;
 }
 
+static bool can_focus(const atom_widget *w);
+
 void atom_focus(atom_widget *w)
 {
-	if (w == NULL || w->dead || !w->cls->focusable || atom_disabled_get(w))
+	if (w == NULL || !can_focus(w))
 		return;
 	atom__win_focus_set(w->root, w);
 }
@@ -349,7 +354,13 @@ void atom__damage(atom_widget *w)
 		return;
 	/* A focus ring draws just outside the widget. */
 	int grow = atom__px(w, 3);
-	atom_damage_add(&win->damage, atom_rect_inset(w->geom, -grow));
+	struct atom_rect area = atom_rect_inset(w->geom, -grow);
+	for (atom_widget *p = w->parent; p != NULL; p = p->parent)
+		if (p->cls->child_clip != NULL)
+			area = atom_rect_intersect(area, p->cls->child_clip(p));
+	if (atom_rect_empty(area))
+		return;
+	atom_damage_add(&win->damage, area);
 	if (!win->scheduled) {
 		win->scheduled = true;
 		atom_loop_defer(atom_main_loop(), atom__win_update, w->root);
@@ -363,6 +374,9 @@ void atom__relayout(atom_widget *w)
 	struct atom_win *win = atom__win(w);
 	if (win == NULL || w->root->dead)
 		return;
+	for (const atom_widget *p = w; p != NULL; p = p->parent)
+		if (p == win->local_layout)
+			return;
 	win->need_layout = true;
 	if (!win->scheduled) {
 		win->scheduled = true;
@@ -431,8 +445,13 @@ static void paint(atom_widget *w, struct atom_surface *s, struct atom_rect area)
 		return;
 	if (w->cls->draw != NULL)
 		w->cls->draw(w, s);
-	for (atom_widget *c = w->first; c != NULL; c = c->next)
-		paint(c, s, area);
+	struct atom_rect old = s->clip;
+	if (w->cls->child_clip != NULL)
+		s->clip = atom_rect_intersect(old, w->cls->child_clip(w));
+	if (!atom_rect_empty(s->clip))
+		for (atom_widget *c = w->first; c != NULL; c = c->next)
+			paint(c, s, s->clip);
+	s->clip = old;
 }
 
 void atom__win_paint(atom_widget *root, struct atom_surface *s,
@@ -451,6 +470,9 @@ atom_widget *atom__hit(atom_widget *w, int x, int y)
 {
 	if (!w->visible || w->dead || !atom_rect_contains(w->geom, x, y))
 		return NULL;
+	if (w->cls->input_self || (w->cls->child_clip != NULL &&
+	    !atom_rect_contains(w->cls->child_clip(w), x, y)))
+		return w;
 	/* Later children draw on top, so look at them first. */
 	for (atom_widget *c = w->last; c != NULL; c = c->prev) {
 		atom_widget *h = atom__hit(c, x, y);
@@ -465,7 +487,7 @@ static bool can_focus(const atom_widget *w)
 	if (!w->cls->focusable || w->dead || atom_disabled_get(w))
 		return false;
 	for (const atom_widget *p = w; p != NULL; p = p->parent)
-		if (!p->visible)
+		if (!p->visible || (p != w && p->cls->input_self))
 			return false;
 	return true;
 }

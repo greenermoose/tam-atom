@@ -7,6 +7,7 @@
 #include "check.h"
 #include "atom/atom.h"
 #include "win.h"
+#include "scroll.h"
 
 /* Test hooks in src/ui/win.c. */
 void atom__test_pointer(atom_widget *root, double x, double y);
@@ -15,6 +16,8 @@ void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
 
 void atom__test_repeat_info(atom_widget *root, int32_t rate, int32_t delay);
 void atom__test_focus_out(atom_widget *root);
+
+void atom__test_axis(atom_widget *root, uint32_t axis, double value, int32_t v120);
 
 static int clicks, closes, destroys, escapes;
 
@@ -148,6 +151,161 @@ static struct atom_rect centre_of(atom_widget *w, double *x, double *y)
 	return g;
 }
 
+struct list_probe {
+	size_t built, filled, last;
+	int selected;
+};
+
+static void probe_row(atom_widget *row, void *data)
+{
+	struct list_probe *p = data;
+	p->built++;
+	atom_data_set(row, atom_label_add(row, ""));
+}
+
+static void probe_fill(atom_widget *row, size_t index, void *data)
+{
+	struct list_probe *p = data;
+	p->filled++;
+	p->last = index;
+	atom_label_text_set(atom_data_get(row), index % 2 ? "Odd" : "Even");
+}
+
+static void test_list(void)
+{
+	struct list_probe p = { 0 };
+	atom_widget *win = atom_win_offscreen(200, 160, 150);
+	atom_widget *list = atom_list_add(win, 24, probe_row, probe_fill, &p);
+	CHECK(list != NULL);
+	CHECK(atom_list_count_set(list, 1000000) == 0);
+	atom_on(list, ATOM_SELECTED, count_key, &p.selected);
+	atom_win_render(win);
+	CHECK(p.built <= 8 && p.filled <= 8 && p.filled > 0);
+	size_t built = p.built;
+	struct atom_rect g = atom_geometry(list);
+	atom__test_pointer(win, (g.x + 8) / 1.25, (g.y + 8) / 1.25);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom_list_selected_get(list) == 0 && p.selected == 2);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	CHECK(atom_focused(list));
+	atom__test_key(win, ATOM_KEY_END, true);
+	CHECK(atom_list_selected_get(list) == 999999 && p.last == 999999);
+	CHECK(p.built == built && p.filled <= 2 * built);
+	atom__test_key(win, ATOM_KEY_PAGEUP, true);
+	CHECK(atom_list_selected_get(list) < 999998);
+	atom__test_key(win, ATOM_KEY_HOME, true);
+	atom__test_key(win, ATOM_KEY_DOWN, true);
+	CHECK(atom_list_selected_get(list) == 1);
+	size_t filled = p.filled;
+	CHECK(atom_list_count_set(list, 1000000) == 0);
+	atom_win_render(win);
+	CHECK(p.filled > filled && p.built == built);
+	CHECK(atom_list_count_set(list, 0) == 0);
+	atom_win_render(win);
+	CHECK(list->first == NULL && atom_list_selected_get(list) == ATOM_LIST_NONE);
+	atom_del(win);
+	settle();
+}
+
+static void test_scroll(void)
+{
+	atom_widget *win = atom_win_offscreen(210, 160, 120);
+	atom_widget *scroller = atom_scroller_add(win);
+	atom_expand(scroller, 1, 1);
+	atom_widget *col = atom_box_add(scroller, ATOM_VERTICAL);
+	CHECK(atom_box_add(scroller, ATOM_VERTICAL) == NULL);
+	atom_box_padding_set(col, 0);
+	atom_box_spacing_set(col, 0);
+	atom_widget *first = atom_button_add(col, "First");
+	atom_widget *middle = atom_box_add(col, ATOM_VERTICAL);
+	atom_min_size(middle, 0, 350);
+	atom_widget *last = atom_button_add(col, "Last");
+	const struct atom_surface *surface = atom_win_render(win);
+	struct atom_scroll *s = scroller->priv;
+	struct atom_rect view = s->view;
+	CHECK(s->extent[1] > view.h);
+	CHECK(atom__hit(win, view.x + 2, view.y + 2) == first);
+	CHECK(atom__hit(win, view.x + 2, view.y + view.h) != middle);
+	CHECK((surface->px[(view.y + view.h) * surface->stride + view.x + 2] &
+		0xffffffu) == 0x0f1410);
+	atom__test_pointer(win, view.x + 2, view.y + 2);
+	atom__test_axis(win, 0, 10, 30);
+	CHECK(s->offset[1] == 12);
+	for (int i = 0; i < 4; i++)
+		atom__test_axis(win, 0, 0.25, 0);
+	CHECK(s->offset[1] == 13);
+	CHECK(!atom__win(win)->need_layout);
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	CHECK(s->offset[1] == 0);
+	int sx = view.x + view.w + 3;
+	atom__test_pointer(win, sx, view.y + 7);
+	atom__test_button(win, true);
+	atom__test_pointer(win, sx, view.y + view.h + 20);
+	atom__test_button(win, false);
+	CHECK(s->offset[1] == s->extent[1] - view.h);
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	atom_focus(last);
+	CHECK(s->offset[1] == s->extent[1] - view.h);
+	struct atom_rect last_r = atom_geometry(last);
+	CHECK(atom__hit(win, last_r.x + 2, last_r.y + 2) == last);
+	atom_del(win);
+	settle();
+}
+
+static void test_nested_scroll(void)
+{
+	atom_widget *win = atom_win_offscreen(220, 160, 120);
+	atom_widget *outer = atom_scroller_add(win);
+	atom_widget *stack = atom_box_add(outer, ATOM_VERTICAL);
+	atom_box_padding_set(stack, 0);
+	atom_widget *inner = atom_scroller_add(stack);
+	atom_widget *content = atom_box_add(inner, ATOM_VERTICAL);
+	atom_min_size(content, 0, 500);
+	atom_widget *below = atom_box_add(stack, ATOM_VERTICAL);
+	atom_min_size(below, 0, 500);
+	atom_win_render(win);
+	struct atom_scroll *a = outer->priv, *b = inner->priv;
+	atom__test_pointer(win, b->view.x + 2, b->view.y + 2);
+	atom__test_axis(win, 0, 0, 120);
+	CHECK(b->offset[1] == 48 && a->offset[1] == 0);
+	atom_scroller_region_show(inner, 0, 1000, 1, 1);
+	atom__test_axis(win, 0, 0, 120);
+	CHECK(a->offset[1] == 48);
+	atom_del(win);
+	settle();
+}
+
+static void test_table(void)
+{
+	atom_widget *win = atom_win_offscreen(230, 180, 120);
+	atom_widget *table = atom_table_add(win, 2, 2);
+	atom_table_spacing_set(table, 6, 5);
+	atom_table_column_expand_set(table, 1, 1);
+	CHECK(atom_table_cell_add(table, 0, 1, 2, 2) == NULL);
+	CHECK(atom_box_add(table, ATOM_VERTICAL) == NULL);
+	atom_widget *background = atom_table_cell_add(table, 0, 0, 2, 2);
+	atom_widget *head = atom_table_cell_add(table, 0, 0, 2, 1);
+	atom_label_add(head, "Availability");
+	atom_widget *key_cell = atom_table_cell_add(table, 0, 1, 1, 1);
+	atom_widget *key = atom_button_add(key_cell, "F1");
+	atom_widget *detail = atom_table_cell_add(table, 1, 1, 1, 1);
+	atom_widget *label = atom_label_add(detail,
+		"This description wraps across multiple lines within the second column.");
+	atom_label_wrap_set(label, true);
+	atom_win_render(win);
+	struct atom_rect b = atom_geometry(background), h = atom_geometry(head);
+	struct atom_rect k = atom_geometry(key_cell), d = atom_geometry(detail);
+	CHECK(b.w == h.w && h.w == atom_geometry(table).w);
+	CHECK(k.y == h.y + h.h + 5 && d.x == k.x + k.w + 6);
+	CHECK(b.h == h.h + 5 + d.h && d.h > h.h);
+	CHECK(atom__hit(win, k.x + 2, k.y + 2) == key);
+	atom_del(win);
+	settle();
+}
+
 int main(void)
 {
 	CHECK(atom_init() == 0);
@@ -156,6 +314,10 @@ int main(void)
 	atom_theme_defaults(&t);
 	atom_theme_set(&t);
 	CHECK(atom_font_find(ATOM_FONT_SANS) != NULL);
+	test_list();
+	test_scroll();
+	test_nested_scroll();
+	test_table();
 
 	atom_widget *win = atom_win_offscreen(400, 200, 120);
 	CHECK(win != NULL);

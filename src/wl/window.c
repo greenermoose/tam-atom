@@ -250,8 +250,14 @@ static void on_pointer(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		uint32_t axis = atom_ev_u32(ev);
 		double val = (double)atom_ev_i32(ev) / 256.0;
 		if (!ev->bad && axis < 2) {
-			dpy->axis_pending[axis] = true;
-			dpy->axis_val[axis] += val;
+			struct atom_wl_window *win = dpy->ptr_focus;
+			if (dpy->seat_version < 5) {
+				if (win != NULL && win->ev->pointer_axis != NULL)
+					win->ev->pointer_axis(win->ud, axis, val, 0);
+			} else {
+				dpy->axis_pending[axis] = true;
+				dpy->axis_val[axis] += val;
+			}
 		}
 		break;
 	}

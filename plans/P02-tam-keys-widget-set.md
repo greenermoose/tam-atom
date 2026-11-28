@@ -1,6 +1,6 @@
 # P02: tam-keys widget set (0.2.x)
 
-**Status:** in progress (0.2.0 implemented, 0.2.1 next)
+**Status:** in progress (0.2.1 implemented, 0.2.2 next)
 
 ## Goal
 
@@ -44,7 +44,7 @@ feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
     focused-widget keys; Escape layering helpers.
   - Arrow-key focus moves within boxes and tables (EFL's directional
     focus, `efl_ui_focus_manager_calc.c`).
-- **0.2.1** Scrolling and lists
+- **0.2.1** Scrolling and lists (implemented 2026-11-28)
   - Scroller: wheel and smooth axis (v120), scrollbars drawn in the
     theme's colours (the sage-gray thumb tam-keys wanted), region show.
   - List: count plus fill callback, recycled row widgets (GTK's list

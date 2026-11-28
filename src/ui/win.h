@@ -28,6 +28,9 @@ struct atom_win {
 	unsigned good_gen[2];         /* buffers holding a whole frame */
 	char *title;
 	atom_widget *focus, *hover, *grab;
+	atom_widget *local_layout;
+	int pointer_x, pointer_y;
+	bool pointer_inside, reveal_focus;
 	struct atom_kbd kbd;
 	int32_t repeat_rate, repeat_delay;
 	int repeat_timer;

@@ -52,6 +52,75 @@ static void on_quit(atom_widget *w, void *data)
 	atom_quit(0);
 }
 
+static void build_shortcut(atom_widget *row, void *data)
+{
+	(void)data;
+	atom_widget *name = atom_label_add(row, "");
+	atom_expand(name, 1, 0);
+	atom_widget *shortcut = atom_label_add(row, "");
+	atom_style(shortcut, "accent");
+	atom_data_set(name, shortcut);
+	atom_data_set(row, name);
+}
+
+static void fill_shortcut(atom_widget *row, size_t index, void *data)
+{
+	(void)data;
+	static const char *actions[] = {
+		"Open the application menu", "Switch workspace", "Move window",
+		"Toggle floating", "Focus next window", "Open a terminal",
+	};
+	char shortcut[32];
+	snprintf(shortcut, sizeof(shortcut), "Meta + F%zu", index % 12 + 1);
+	atom_widget *name = atom_data_get(row);
+	if (name != NULL) {
+		atom_label_text_set(name, actions[index % (sizeof(actions) / sizeof(actions[0]))]);
+		atom_label_text_set(atom_data_get(name), shortcut);
+	}
+}
+
+static void build_gallery(atom_widget *parent)
+{
+	atom_widget *gallery = atom_box_add(parent, ATOM_HORIZONTAL);
+	atom_box_padding_set(gallery, 0);
+	atom_expand(gallery, 1, 1);
+
+	atom_widget *shortcuts = atom_box_add(gallery, ATOM_VERTICAL);
+	atom_box_padding_set(shortcuts, 0);
+	atom_expand(shortcuts, 1, 1);
+	atom_style(atom_label_add(shortcuts, "Shortcuts"), "heading");
+	atom_widget *list = atom_list_add(shortcuts, 30, build_shortcut,
+		fill_shortcut, NULL);
+	atom_min_size(list, 250, 168);
+	atom_expand(list, 1, 1);
+	atom_list_count_set(list, 240);
+	atom_list_selected_set(list, 0);
+
+	atom_widget *availability = atom_box_add(gallery, ATOM_VERTICAL);
+	atom_box_padding_set(availability, 0);
+	atom_expand(availability, 1, 1);
+	atom_style(atom_label_add(availability, "Key availability"), "heading");
+	atom_widget *scroller = atom_scroller_add(availability);
+	atom_min_size(scroller, 190, 168);
+	atom_expand(scroller, 1, 1);
+	atom_widget *table = atom_table_add(scroller, 2, 14);
+	atom_table_spacing_set(table, 10, 6);
+	atom_table_column_expand_set(table, 1, 1);
+	atom_widget *title = atom_table_cell_add(table, 0, 0, 2, 1);
+	atom_style(atom_label_add(title, "Function keys"), "muted");
+	atom_style(atom_label_add(atom_table_cell_add(table, 0, 1, 1, 1),
+		"Key"), "accent");
+	atom_style(atom_label_add(atom_table_cell_add(table, 1, 1, 1, 1),
+		"Meta + key"), "accent");
+	for (size_t i = 0; i < 12; i++) {
+		char key[12];
+		snprintf(key, sizeof(key), "F%zu", i + 1);
+		atom_label_add(atom_table_cell_add(table, 0, i + 2, 1, 1), key);
+		atom_label_add(atom_table_cell_add(table, 1, i + 2, 1, 1),
+			i % 3 == 0 ? "Available" : "Assigned");
+	}
+}
+
 static void build(atom_widget *win, struct demo *d)
 {
 	atom_widget *col = atom_box_add(win, ATOM_VERTICAL);
@@ -64,11 +133,10 @@ static void build(atom_widget *win, struct demo *d)
 	atom_separator_add(col);
 
 	atom_widget *about = atom_label_add(col,
-		"Small, fast and plain: C17 with only the C library and libtam "
-		"underneath. Tab and the arrows move between buttons. Space or Enter "
-		"presses one, Ctrl+R resets the count, and Escape closes the window.");
+		"Scroll either pane, or use Tab and the arrow keys to browse shortcuts.");
 	atom_label_wrap_set(about, true);
-	atom_expand(about, 1, 1);
+	build_gallery(col);
+	atom_separator_add(col);
 
 	d->count = atom_label_add(col, "Not pressed yet.");
 	atom_style(d->count, "info");
@@ -95,7 +163,7 @@ static void build(atom_widget *win, struct demo *d)
 static int screenshot(const char *path, unsigned scale120)
 {
 	struct demo d = { 0 };
-	atom_widget *win = atom_win_offscreen(460, 230, scale120);
+	atom_widget *win = atom_win_offscreen(650, 440, scale120);
 	if (win == NULL) {
 		fprintf(stderr, "atom-demo: cannot make an offscreen window\n");
 		return 1;
@@ -158,7 +226,7 @@ int main(int argc, char **argv)
 
 	struct demo d = { 0 };
 	atom_widget *win = atom_win_add("tam-atom demo", "org.tamlinux.atom-demo",
-		0, 0);
+		650, 440);
 	if (win == NULL) {
 		fprintf(stderr, "atom-demo: %s\n", atom_error());
 		return 1;

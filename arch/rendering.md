@@ -69,4 +69,6 @@ with ARGB buffers and opaque regions computed from the tree.
 
 - Partial relayout: any size change lays out the whole window. Cheap
   for small trees; revisit when lists arrive (P02).
-- Scrolling by copying pixels: P02's scroller.
+- Scroll offsets reallocate the affected scroller and damage its viewport.
+  The list reuses its visible rows. Consider copying pixels if profiling
+  shows viewport redraws are expensive.

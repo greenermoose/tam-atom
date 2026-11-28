@@ -77,4 +77,16 @@ const char atom_theme_tamarack_dark[] =
 	"separator.fg = border\n"
 	"separator.margin = 2\n"
 	"\n"
-	"box.spacing = spacing\n";
+	"box.spacing = spacing\n"
+	"table.spacing = spacing\n"
+	"scroller.bar = 10\n"
+	"scroller.track = surface\n"
+	"scroller.thumb = muted\n"
+	"scroller.drag-thumb = accent\n"
+	"list.bar = 10\n"
+	"list.track = surface\n"
+	"list.thumb = muted\n"
+	"list.drag-thumb = accent\n"
+	"list.bg = surface\n"
+	"list.selected = #334f56\n"
+	"list.ring = focus\n";

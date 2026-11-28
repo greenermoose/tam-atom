@@ -1,0 +1,349 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include <math.h>
+#include <limits.h>
+
+#include "scroll.h"
+#include "win.h"
+
+struct scroller {
+	struct atom_scroll scroll; /* first, as in the list */
+	bool pending;
+	struct atom_rect region;
+};
+
+static int max_int(int a, int b) { return a > b ? a : b; }
+static int min_int(int a, int b) { return a < b ? a : b; }
+
+static int length(struct atom_rect r, enum atom_orient axis)
+{
+	return axis == ATOM_HORIZONTAL ? r.w : r.h;
+}
+
+static int start(struct atom_rect r, enum atom_orient axis)
+{
+	return axis == ATOM_HORIZONTAL ? r.x : r.y;
+}
+
+static int64_t limit(const struct atom_scroll *s, enum atom_orient axis)
+{
+	int64_t extra = s->extent[axis] - length(s->view, axis);
+	return s->policy[axis] != ATOM_SCROLL_OFF && extra > 0 ? extra : 0;
+}
+
+static int64_t clamp_offset(const struct atom_scroll *s, enum atom_orient axis,
+	int64_t offset)
+{
+	int64_t max = limit(s, axis);
+	return offset < 0 ? 0 : offset > max ? max : offset;
+}
+
+int atom__scroll_bar(const atom_widget *w)
+{
+	return max_int(1, atom__metric(w, "bar"));
+}
+
+void atom__scroll_configure(atom_widget *w, struct atom_scroll *s,
+	bool horizontal, bool vertical, int64_t width, int64_t height)
+{
+	struct atom_rect g = w->geom;
+	int bar = atom__scroll_bar(w);
+	int vbar = vertical ? min_int(bar, g.w) : 0;
+	int hbar = horizontal ? min_int(bar, g.h) : 0;
+	s->view = (struct atom_rect){ g.x, g.y, g.w - vbar, g.h - hbar };
+	s->track[ATOM_HORIZONTAL] = (struct atom_rect){
+		g.x, g.y + s->view.h, s->view.w, hbar };
+	s->track[ATOM_VERTICAL] = (struct atom_rect){
+		g.x + s->view.w, g.y, vbar, s->view.h };
+	s->extent[ATOM_HORIZONTAL] = width;
+	s->extent[ATOM_VERTICAL] = height;
+	unsigned scale = atom__win(w)->scale120;
+	for (int i = 0; i < 2; i++) {
+		if (s->scale != 0 && s->scale != scale) {
+			s->offset[i] = (int64_t)round((double)s->offset[i] * scale / s->scale);
+			s->fraction[i] = 0;
+			s->drag = 0;
+		}
+		s->offset[i] = clamp_offset(s, i, s->offset[i]);
+	}
+	s->scale = scale;
+}
+
+struct atom_rect atom__scroll_clip(const atom_widget *w)
+{
+	const struct atom_scroll *s = w->priv;
+	return s->view;
+}
+
+static struct atom_rect thumb(const struct atom_scroll *s, enum atom_orient axis)
+{
+	struct atom_rect r = s->track[axis];
+	int n = length(r, axis);
+	int64_t max = limit(s, axis);
+	if (max == 0 || n == 0)
+		return r;
+	int minimum = axis == ATOM_HORIZONTAL ? r.h : r.w;
+	int size = min_int(n, max_int(minimum,
+		(int)((double)n * length(s->view, axis) / s->extent[axis])));
+	int offset = (int)round((double)(n - size) * s->offset[axis] / max);
+	if (axis == ATOM_HORIZONTAL) {
+		r.x += offset;
+		r.w = size;
+	} else {
+		r.y += offset;
+		r.h = size;
+	}
+	return r;
+}
+
+void atom__scroll_draw(atom_widget *w, struct atom_surface *surface)
+{
+	struct atom_scroll *s = w->priv;
+	for (int i = 0; i < 2; i++) {
+		if (atom_rect_empty(s->track[i]))
+			continue;
+		atom_draw_fill(surface, s->track[i], atom__color(w, "track"));
+		if (limit(s, i) > 0)
+			atom_draw_rrect(surface, thumb(s, i), atom__px(w, 3),
+				atom__color(w, s->drag == i + 1 && w->pressed ?
+					"drag-thumb" : "thumb"));
+	}
+}
+
+static void update(atom_widget *w, struct atom_scroll *s)
+{
+	struct atom_win *win = atom__win(w);
+	if (win->need_layout)
+		return;
+	s->place(w);
+	atom__damage(w);
+}
+
+static bool move(atom_widget *w, enum atom_orient axis, int64_t offset)
+{
+	struct atom_scroll *s = w->priv;
+	offset = clamp_offset(s, axis, offset);
+	if (offset == s->offset[axis])
+		return false;
+	s->offset[axis] = offset;
+	update(w, s);
+	return true;
+}
+
+static int64_t reveal_axis(const struct atom_scroll *s, enum atom_orient axis,
+	int64_t pos, int64_t len)
+{
+	int64_t offset = s->offset[axis];
+	int view = length(s->view, axis);
+	if (pos < offset || len > view)
+		offset = pos;
+	else if (pos + len > offset + view)
+		offset = pos + len - view;
+	return clamp_offset(s, axis, offset);
+}
+
+void atom__scroll_reveal(atom_widget *w, int64_t x, int64_t y,
+	int64_t width, int64_t height)
+{
+	struct atom_scroll *s = w->priv;
+	int64_t dest_x = reveal_axis(s, ATOM_HORIZONTAL, x, width);
+	int64_t dest_y = reveal_axis(s, ATOM_VERTICAL, y, height);
+	if (dest_x == s->offset[0] && dest_y == s->offset[1])
+		return;
+	s->offset[0] = dest_x;
+	s->offset[1] = dest_y;
+	update(w, s);
+}
+
+void atom__scroll_reveal_focus(atom_widget *w)
+{
+	struct atom_rect target = w->geom;
+	for (atom_widget *p = w->parent; p != NULL; p = p->parent) {
+		if (p->cls != &atom__scroller_class)
+			continue;
+		const struct atom_scroll *s = p->priv;
+		int64_t x = (int64_t)target.x - s->view.x + s->offset[0];
+		int64_t y = (int64_t)target.y - s->view.y + s->offset[1];
+		atom__scroll_reveal(p, x, y, target.w, target.h);
+		target.x = (int)(x + s->view.x - s->offset[0]);
+		target.y = (int)(y + s->view.y - s->offset[1]);
+		target = atom_rect_intersect(target, s->view);
+		if (atom_rect_empty(target))
+			target = s->view;
+	}
+}
+
+static bool scroll_delta(atom_widget *w, const struct atom_event *ev)
+{
+	struct atom_scroll *s = w->priv;
+	enum atom_orient axis = ev->axis;
+	int64_t offset = s->offset[axis];
+	if (ev->delta == 0 || (ev->delta < 0 ? offset == 0 :
+	    offset >= limit(s, axis))) {
+		s->fraction[axis] = 0;
+		return false;
+	}
+	double delta = ev->delta + s->fraction[axis];
+	int64_t pixels = (int64_t)delta;
+	s->fraction[axis] = delta - (double)pixels;
+	move(w, axis, offset + pixels);
+	return true;
+}
+
+bool atom__scroll_event(atom_widget *w, const struct atom_event *ev)
+{
+	struct atom_scroll *s = w->priv;
+	if (ev->type == ATOM_EV_SCROLL)
+		return scroll_delta(w, ev);
+	if (ev->type == ATOM_EV_PRESS) {
+		s->drag = 0;
+		for (int i = 0; i < 2; i++) {
+			if (!atom_rect_contains(s->track[i], ev->x, ev->y))
+				continue;
+			struct atom_rect t = thumb(s, i);
+			int point = i == ATOM_HORIZONTAL ? ev->x : ev->y;
+			if (limit(s, i) > 0 && atom_rect_contains(t, ev->x, ev->y)) {
+				s->drag = i + 1;
+				s->anchor = point;
+				s->drag_offset = s->offset[i];
+			} else {
+				int page = length(s->view, i);
+				move(w, i, s->offset[i] + (point < start(t, i) ? -page : page));
+			}
+			return true;
+		}
+	}
+	if (ev->type == ATOM_EV_MOTION && s->drag != 0 && w->pressed) {
+		enum atom_orient axis = s->drag - 1;
+		int travel = length(s->track[axis], axis) - length(thumb(s, axis), axis);
+		int point = axis == ATOM_HORIZONTAL ? ev->x : ev->y;
+		if (travel > 0) {
+			double delta = ((double)point - s->anchor) * limit(s, axis) / travel;
+			double target = s->drag_offset + delta;
+			move(w, axis, target < 0 ? 0 : target > limit(s, axis) ?
+				limit(s, axis) : (int64_t)round(target));
+		}
+		return true;
+	}
+	if (ev->type == ATOM_EV_RELEASE && s->drag != 0) {
+		s->drag = 0;
+		return true;
+	}
+	return false;
+}
+
+static void measure(atom_widget *w, enum atom_orient axis, int for_size,
+	int *min, int *nat)
+{
+	struct scroller *p = w->priv;
+	enum atom_orient other = axis == ATOM_HORIZONTAL ? ATOM_VERTICAL : ATOM_HORIZONTAL;
+	int gutter = p->scroll.policy[other] == ATOM_SCROLL_ON ? atom__scroll_bar(w) : 0;
+	int lo = 0, hi = 0;
+	if (w->first != NULL)
+		atom__measure(w->first, axis, for_size < 0 ? -1 :
+			max_int(0, for_size - gutter), &lo, &hi);
+	if (p->scroll.policy[axis] != ATOM_SCROLL_OFF) {
+		lo = min_int(lo, atom__px(w, 32));
+		hi = min_int(hi, atom__px(w, 320));
+	}
+	*min = lo + gutter;
+	*nat = hi + gutter;
+}
+
+static void place(atom_widget *w)
+{
+	struct atom_scroll *s = w->priv;
+	if (w->first != NULL)
+		atom__place(w->first, (struct atom_rect){
+			s->view.x - (int)s->offset[0], s->view.y - (int)s->offset[1],
+			(int)s->extent[0], (int)s->extent[1] });
+}
+
+static void allocate(atom_widget *w)
+{
+	struct scroller *p = w->priv;
+	struct atom_scroll *s = &p->scroll;
+	bool h = s->policy[0] == ATOM_SCROLL_ON;
+	bool v = s->policy[1] == ATOM_SCROLL_ON;
+	int bar = atom__scroll_bar(w);
+	int width, height;
+	for (;;) {
+		int vw = max_int(0, w->geom.w - (v ? bar : 0));
+		int vh = max_int(0, w->geom.h - (h ? bar : 0));
+		int lo = 0, hi = 0;
+		if (w->first != NULL)
+			atom__measure(w->first, ATOM_HORIZONTAL, -1, &lo, &hi);
+		width = s->policy[0] == ATOM_SCROLL_OFF ? vw : max_int(vw, hi);
+		hi = 0;
+		if (w->first != NULL)
+			atom__measure(w->first, ATOM_VERTICAL, width, &lo, &hi);
+		height = s->policy[1] == ATOM_SCROLL_OFF ? vh : max_int(vh, hi);
+		bool next_h = h || (s->policy[0] == ATOM_SCROLL_AUTO && width > vw);
+		bool next_v = v || (s->policy[1] == ATOM_SCROLL_AUTO && height > vh);
+		if (h == next_h && v == next_v)
+			break;
+		h = next_h;
+		v = next_v;
+	}
+	atom__scroll_configure(w, s, h, v, width, height);
+	if (p->pending) {
+		p->pending = false;
+		struct atom_rect r = p->region;
+		s->offset[0] = reveal_axis(s, ATOM_HORIZONTAL, atom__px(w, r.x), atom__px(w, r.w));
+		s->offset[1] = reveal_axis(s, ATOM_VERTICAL, atom__px(w, r.y), atom__px(w, r.h));
+	}
+	place(w);
+}
+
+const struct atom_class atom__scroller_class = {
+	.name = "scroller",
+	.measure = measure,
+	.allocate = allocate,
+	.draw = atom__scroll_draw,
+	.event = atom__scroll_event,
+	.child_clip = atom__scroll_clip,
+	.single_child = true,
+	.container = true,
+};
+
+atom_widget *atom_scroller_add(atom_widget *parent)
+{
+	atom_widget *w = atom__new(&atom__scroller_class, parent, sizeof(struct scroller));
+	if (w != NULL) {
+		struct scroller *p = w->priv;
+		p->scroll.policy[1] = ATOM_SCROLL_AUTO;
+		p->scroll.place = place;
+	}
+	return w;
+}
+
+void atom_scroller_policy_set(atom_widget *w,
+	enum atom_scroll_policy horizontal, enum atom_scroll_policy vertical)
+{
+	if (w == NULL || w->cls != &atom__scroller_class || w->dead ||
+	    (unsigned)horizontal > ATOM_SCROLL_ON || (unsigned)vertical > ATOM_SCROLL_ON)
+		return;
+	struct scroller *p = w->priv;
+	p->scroll.policy[0] = horizontal;
+	p->scroll.policy[1] = vertical;
+	p->scroll.drag = 0;
+	atom__relayout(w);
+}
+
+void atom_scroller_region_show(atom_widget *w, int x, int y, int width, int height)
+{
+	if (w == NULL || w->cls != &atom__scroller_class || w->dead)
+		return;
+	/* Keep scaling within the rectangle coordinate range. */
+	const int max = INT_MAX / 16;
+	if (x < 0 || y < 0 || width < 0 || height < 0 ||
+	    x > max || y > max || width > max || height > max)
+		return;
+	struct scroller *p = w->priv;
+	if (!atom__win(w)->need_layout) {
+		atom__scroll_reveal(w, atom__px(w, x), atom__px(w, y),
+			atom__px(w, width), atom__px(w, height));
+		return;
+	}
+	p->pending = true;
+	p->region = (struct atom_rect){ x, y, width, height };
+}

@@ -43,6 +43,7 @@ enum atom_signal {
 	ATOM_CLOSE,       /* a window was asked to close; with no handler
 	                     it is deleted, and the last one quits */
 	ATOM_DESTROY,     /* the widget is being deleted */
+	ATOM_SELECTED,    /* a list selection changed or was clicked again */
 	ATOM_SIGNALS
 };
 
@@ -105,6 +106,36 @@ void atom_button_text_set(atom_widget *button, const char *text);
 
 /* A thin line across a box (it runs across the box's direction). */
 atom_widget *atom_separator_add(atom_widget *parent);
+
+/* A scroller owns one child. Axis policy defaults to OFF, AUTO. */
+enum atom_scroll_policy { ATOM_SCROLL_OFF, ATOM_SCROLL_AUTO, ATOM_SCROLL_ON };
+atom_widget *atom_scroller_add(atom_widget *parent);
+void atom_scroller_policy_set(atom_widget *scroller,
+	enum atom_scroll_policy horizontal, enum atom_scroll_policy vertical);
+/* Reveal a rectangle in logical content coordinates. */
+void atom_scroller_region_show(atom_widget *scroller, int x, int y, int w, int h);
+
+/* The toolkit owns the rows. Build each row once, then update its contents
+ * on fill. Callbacks may modify the supplied row subtree and read the model.
+ * Model data must remain valid until the list is deleted. */
+typedef void (*atom_list_fill_cb)(atom_widget *row, size_t index, void *data);
+#define ATOM_LIST_NONE SIZE_MAX
+atom_widget *atom_list_add(atom_widget *parent, int row_height,
+	atom_cb build, atom_list_fill_cb fill, void *data);
+/* Refreshes the model even if count is unchanged. A removed selection is
+ * cleared. Returns -1 for an invalid count or widget. */
+int atom_list_count_set(atom_widget *list, size_t count);
+size_t atom_list_selected_get(const atom_widget *list);
+/* Out-of-range indices are ignored. A valid index is scrolled into view. */
+void atom_list_selected_set(atom_widget *list, size_t index);
+
+/* Cells are parent-owned vertical boxes with zero padding and spacing.
+ * Coordinates start at zero. Later cells are drawn above earlier cells. */
+atom_widget *atom_table_add(atom_widget *parent, size_t columns, size_t rows);
+atom_widget *atom_table_cell_add(atom_widget *table, size_t column, size_t row,
+	size_t column_span, size_t row_span);
+void atom_table_spacing_set(atom_widget *table, int horizontal, int vertical);
+void atom_table_column_expand_set(atom_widget *table, size_t column, int weight);
 
 /* Every widget. */
 void atom_del(atom_widget *w);

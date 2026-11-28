@@ -3,27 +3,26 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W2
+Updated: 2026-11-28, with W3
 
 STATE
 
-  Version 0.2.0 on dev. The text and input foundations in P02 are in
-  place. W2 adds horizontal pair kerning, key repeat, keysym names,
-  scoped accelerators and arrow-key focus. Fred said the foundation
-  demo looked great on MSI, Dell, and HP at 1x and at the configured
-  scales on MSI and Dell.
+  Version 0.2.1 on dev. P02 has themed scrollbars, a virtualized
+  single-selection list, and a table with spans. The gallery exercises
+  all three. Fred reviewed the foundation demo on MSI, Dell, and HP.
 
 NEXT
 
-  1. P02 0.2.1: themed scroller, virtualized single-selection list and
-     table with spans. See plans/P02-tam-keys-widget-set.md.
-  2. P02 0.2.2 to 0.2.4: text entry and clipboard, popups and panes,
-     tam-keys styles and shortcut inhibition. Complete the P02 census.
+  1. P02 0.2.2: build single-line and multi-line text entry, selection,
+     clipboard, and text-input-v3. See plans/P02-tam-keys-widget-set.md.
+  2. P02 0.2.3 and 0.2.4: popups and panes, tam-keys styles and shortcut
+     inhibition. Complete the P02 census.
   3. P03 0.3.0: try the tam-keys port with make UI=atom. Switch the
      default at 0.3.1 when the parity checks and Fred's trial pass.
 
 WAITING FOR FRED
 
+  - Desktop trial of the 0.2.1 gallery on tam-pane.
   - P01 desktop idle measurement is pending.
   - Review the remaining draft plan decisions when their slices start.
 

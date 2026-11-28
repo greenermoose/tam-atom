@@ -56,7 +56,8 @@ SRCS = src/loop/loop.c \
 	src/keys/keymap.c src/keys/compose.c \
 	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \
 	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
-	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c
+	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
+	src/ui/scroller.c src/ui/list.c src/ui/table.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS)) $(B)/obj/keys/layouts_gen.o
 VERSION_H = $(B)/include/atom/version.h
 

@@ -18,3 +18,9 @@ describes:
   `AI-Model:` trailers, so `git log` and `git blame` show which AI wrote
   each line.
 - Transcripts are kept privately by the author.
+
+## Milestones
+
+| Work | Record |
+|---|---|
+| 0.2.1 scroller, virtualized list, and table | [W3](work/W3-scrolling-and-lists) |
