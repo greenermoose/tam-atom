@@ -7,6 +7,7 @@
 
 struct scroller {
 	struct atom_scroll scroll; /* first, as in the list */
+	int placed_x, placed_y;
 	bool pending;
 	struct atom_rect region;
 };
@@ -72,6 +73,17 @@ struct atom_rect atom__scroll_clip(const atom_widget *w)
 {
 	const struct atom_scroll *s = w->priv;
 	return s->view;
+}
+
+void atom__scroll_translate(atom_widget *w, int dx, int dy)
+{
+	struct atom_scroll *s = w->priv;
+	s->view.x += dx;
+	s->view.y += dy;
+	for (int i = 0; i < 2; i++) {
+		s->track[i].x += dx;
+		s->track[i].y += dy;
+	}
 }
 
 static struct atom_rect thumb(const struct atom_scroll *s, enum atom_orient axis)
@@ -250,13 +262,14 @@ static void measure(atom_widget *w, enum atom_orient axis, int for_size,
 	*nat = hi + gutter;
 }
 
-static void place(atom_widget *w)
+static void scroll_content(atom_widget *w)
 {
-	struct atom_scroll *s = w->priv;
+	struct scroller *p = w->priv;
+	int x = (int)p->scroll.offset[0], y = (int)p->scroll.offset[1];
 	if (w->first != NULL)
-		atom__place(w->first, (struct atom_rect){
-			s->view.x - (int)s->offset[0], s->view.y - (int)s->offset[1],
-			(int)s->extent[0], (int)s->extent[1] });
+		atom__translate(w->first, p->placed_x - x, p->placed_y - y);
+	p->placed_x = x;
+	p->placed_y = y;
 }
 
 static void allocate(atom_widget *w)
@@ -292,7 +305,12 @@ static void allocate(atom_widget *w)
 		s->offset[0] = reveal_axis(s, ATOM_HORIZONTAL, atom__px(w, r.x), atom__px(w, r.w));
 		s->offset[1] = reveal_axis(s, ATOM_VERTICAL, atom__px(w, r.y), atom__px(w, r.h));
 	}
-	place(w);
+	p->placed_x = (int)s->offset[0];
+	p->placed_y = (int)s->offset[1];
+	if (w->first != NULL)
+		atom__place(w->first, (struct atom_rect){
+			s->view.x - p->placed_x, s->view.y - p->placed_y,
+			width, height });
 }
 
 static void scroller_focus_ring(atom_widget *w, struct atom_surface *surface)
@@ -338,6 +356,7 @@ const struct atom_class atom__scroller_class = {
 	.name = "scroller",
 	.measure = measure,
 	.allocate = allocate,
+	.translate = atom__scroll_translate,
 	.draw = atom__scroll_draw,
 	.draw_overlay = scroller_focus_ring,
 	.event = scroller_event,
@@ -352,7 +371,7 @@ atom_widget *atom_scroller_add(atom_widget *parent)
 	if (w != NULL) {
 		struct scroller *p = w->priv;
 		p->scroll.policy[1] = ATOM_SCROLL_AUTO;
-		p->scroll.place = place;
+		p->scroll.place = scroll_content;
 	}
 	return w;
 }

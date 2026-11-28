@@ -988,6 +988,7 @@ static const struct atom_class entry_class = {
 	.name = "entry",
 	.measure = measure,
 	.allocate = allocate,
+	.translate = atom__scroll_translate,
 	.draw = draw,
 	.event = event,
 	.destroy = destroy,

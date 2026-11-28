@@ -231,6 +231,7 @@ const struct atom_class atom__list_class = {
 	.name = "list",
 	.measure = measure,
 	.allocate = allocate,
+	.translate = atom__scroll_translate,
 	.draw = draw,
 	.event = event,
 	.destroy = destroy,

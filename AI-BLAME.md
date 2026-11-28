@@ -29,3 +29,4 @@ describes:
 | 0.2.3 split panes, popups, confirmation, and sandbox updates | [W6](work/W6-popups-and-splits) |
 | 0.2.4 styles, cursor feedback, and shortcut capture | [W7](work/W7-tam-keys-widget-set) |
 | 0.3.2 and 0.3.3 buffer reuse (B1) and label clip (B2) fixes | [W10](work/W10-stale-pixels-b1) |
+| 0.3.4 scroller drag responsiveness (B3) | [W11](work/W11-scroll-drag) |

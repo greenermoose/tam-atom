@@ -3,15 +3,14 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W10
+Updated: 2026-11-28, with W11
 
 STATE
 
-  Version 0.3.3 on dev. 0.3.3 fixes B2, label text drawn outside
-  scrollers; 0.3.2 fixed B1, a copy-forward gap when one buffer is
-  reused. atom-demo shows its version. Fred verified B2 on the Dell. The toolkit supplies base keysyms and opt-in
-  keyboard scrolling for the tam-keys 0.2.0 Ta preview. The default tam-keys build uses EFL. The parity
-  checklist is in tam-keys' plans/P05-ta-parity.md.
+  Version 0.3.4 on dev. Scroll-only updates move the existing layout
+  (B3), improving thumb dragging in the tam-keys Availability table.
+  The toolkit and preview suites pass. The default tam-keys build
+  uses EFL. Its parity checklist is in plans/P05-ta-parity.md.
   Fred ran the foundation demo and reviewed it on MSI, Dell, and HP.
 
 NEXT
@@ -21,6 +20,7 @@ NEXT
 
 WAITING FOR FRED
 
+  - Recheck the Availability table's scrollbar on the updated preview.
   - tam-keys desktop preview at 1x and fractional scale, with popup
     filters, keyboard navigation, clipboard transfer, and output moves.
   - Desktop trial of the gallery and Signal Decoder on tam-pane,

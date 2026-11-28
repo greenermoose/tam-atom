@@ -438,6 +438,16 @@ void atom__place(atom_widget *w, struct atom_rect r)
 		w->cls->allocate(w);
 }
 
+void atom__translate(atom_widget *w, int dx, int dy)
+{
+	w->geom.x += dx;
+	w->geom.y += dy;
+	if (w->cls->translate != NULL)
+		w->cls->translate(w, dx, dy);
+	for (atom_widget *c = w->first; c != NULL; c = c->next)
+		atom__translate(c, dx, dy);
+}
+
 /* Painting, hit testing and focus order. */
 
 static void paint(atom_widget *w, struct atom_surface *s, struct atom_rect area)

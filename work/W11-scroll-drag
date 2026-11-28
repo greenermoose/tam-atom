@@ -1,0 +1,26 @@
+W11 SCROLL DRAG RESPONSIVENESS
+
+Date: 2026-11-28
+AI harness: Codex 0.172.0
+AI model: gpt-6.2-sol
+
+GUIDANCE
+
+  Fred: "But scrolling the available table glitches. I can only click
+  the scroll control, not drag it. Scrolling on this screen is painful."
+
+DONE
+
+  - Reproduced a 56 ms pointer-motion cost on a 209-binding fixture.
+  - Translated scroller content on offset changes. The same offscreen
+    drag took under 0.1 ms per motion before rendering.
+  - Tested thumb dragging and nested viewports. The toolkit and tam-keys
+    suites passed, including isolated headless tam-pane.
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  Recheck the Availability table in the updated tam-keys desktop trial.

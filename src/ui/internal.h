@@ -47,6 +47,8 @@ struct atom_class {
 		int *min, int *nat);
 	/* w->geom is set; place the children. */
 	void (*allocate)(atom_widget *w);
+	/* Shift cached absolute coordinates when an ancestor scrolls. */
+	void (*translate)(atom_widget *w, int dx, int dy);
 	/* Draw w (not its children) into s, already clipped to damage. */
 	void (*draw)(atom_widget *w, struct atom_surface *s);
 	/* Draw above the children, after restoring the parent clip. */
@@ -119,6 +121,7 @@ void atom__measure(atom_widget *w, enum atom_orient o, int for_size,
 /* Give w the rectangle r: it fills it, or takes its natural size inside
  * it by its alignment. */
 void atom__place(atom_widget *w, struct atom_rect r);
+void atom__translate(atom_widget *w, int dx, int dy);
 
 /* Signals. */
 void atom__emit(atom_widget *w, enum atom_signal sig);

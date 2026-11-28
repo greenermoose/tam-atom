@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.3.0 (`dev`)
+- **Current version:** 0.3.4 (`dev`)
 - **Progress:** PH02 implementation complete (0.2.4), desktop trial pending.
   PH03 has an opt-in tam-keys browsing preview (0.3.0).
   The PH01 visual review is complete. The desktop idle check is pending.

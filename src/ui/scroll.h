@@ -22,6 +22,7 @@ int atom__scroll_bar(const atom_widget *w);
 void atom__scroll_configure(atom_widget *w, struct atom_scroll *s,
 	bool horizontal, bool vertical, int64_t width, int64_t height);
 struct atom_rect atom__scroll_clip(const atom_widget *w);
+void atom__scroll_translate(atom_widget *w, int dx, int dy);
 void atom__scroll_draw(atom_widget *w, struct atom_surface *surface);
 bool atom__scroll_event(atom_widget *w, const struct atom_event *ev);
 void atom__scroll_reveal(atom_widget *w, int64_t x, int64_t y,

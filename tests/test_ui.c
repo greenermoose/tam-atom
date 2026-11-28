@@ -351,6 +351,55 @@ static void test_nested_scroll(void)
 	atom_scroller_region_show(inner, 0, 1000, 1, 1);
 	atom__test_axis(win, 0, 0, 120);
 	CHECK(a->offset[1] == 48);
+	CHECK(b->view.y == inner->geom.y);
+	CHECK(b->track[ATOM_VERTICAL].y == inner->geom.y);
+	atom_del(win);
+	settle();
+}
+
+static void count_measure(atom_widget *w, enum atom_orient axis, int for_size,
+	int *min, int *nat)
+{
+	(void)axis;
+	(void)for_size;
+	(*(int *)w->priv)++;
+	*min = *nat = 30;
+}
+
+static void test_scroll_drag_without_layout(unsigned scale)
+{
+	static const struct atom_class measured = {
+		.name = "label", .measure = count_measure,
+	};
+	atom_widget *win = atom_win_offscreen(240, 160, scale);
+	atom_widget *scroller = atom_scroller_add(win);
+	atom_expand(scroller, 1, 1);
+	atom_scroller_keyboard_set(scroller, true);
+	atom_widget *table = atom_table_add(scroller, 1, 40);
+	atom_widget *probe = NULL;
+	for (size_t i = 0; i < 40; i++) {
+		atom_widget *cell = atom_table_cell_add(table, 0, i, 1, 1);
+		probe = atom__new(&measured, cell, sizeof(int));
+	}
+	atom_focus(scroller);
+	atom_win_render(win);
+	struct atom_scroll *scroll = scroller->priv;
+	int *measurements = probe->priv;
+	*measurements = 0;
+	int before_y = probe->geom.y;
+	struct atom_rect track = scroll->track[ATOM_VERTICAL];
+	double logical = 120.0 / scale;
+	double x = (track.x + track.w / 2) * logical;
+	atom__test_pointer(win, x, (track.y + 5) * logical);
+	atom__test_button(win, true);
+	atom__test_pointer(win, x, (track.y + track.h / 2) * logical);
+	int64_t end = scroll->extent[1] - scroll->view.h;
+	CHECK(scroll->offset[1] > 0 && scroll->offset[1] < end);
+	atom__test_pointer(win, x, (track.y + track.h + 20) * logical);
+	atom__test_button(win, false);
+	CHECK(scroll->offset[1] == end);
+	CHECK(probe->geom.y == before_y - end);
+	CHECK(*measurements == 0);
 	atom_del(win);
 	settle();
 }
@@ -1050,6 +1099,8 @@ int main(int argc, char **argv)
 
 	test_keyboard_scroller(120);
 	test_keyboard_scroller(150);
+	test_scroll_drag_without_layout(120);
+	test_scroll_drag_without_layout(150);
 	test_navigation();
 	test_repeat();
 	test_entry(120);
