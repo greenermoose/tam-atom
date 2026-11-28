@@ -20,7 +20,6 @@ NEXT
 
 WAITING FOR FRED
 
-  - Recheck the Availability table's scrollbar on the updated preview.
   - tam-keys desktop preview at 1x and fractional scale, with popup
     filters, keyboard navigation, clipboard transfer, and output moves.
   - Desktop trial of the gallery and Signal Decoder on tam-pane,

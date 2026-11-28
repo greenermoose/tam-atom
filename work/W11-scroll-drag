@@ -8,6 +8,7 @@ GUIDANCE
 
   Fred: "But scrolling the available table glitches. I can only click
   the scroll control, not drag it. Scrolling on this screen is painful."
+  Fred: "Works."
 
 DONE
 
@@ -23,4 +24,5 @@ FAILED
 
 HANDOFF
 
-  Recheck the Availability table in the updated tam-keys desktop trial.
+  Fred verified the Availability scrollbar in the updated desktop trial.
+  Continue with the remaining tam-keys parity checks.
