@@ -123,6 +123,13 @@ void atom_layer_keyboard_set(atom_widget *win, bool exclusive);
 atom_widget *atom_layer_popup_add(atom_widget *anchor,
 	const struct atom_rect *rect, int width, int height);
 
+/* Prepare a window's children immediately before allocation. Width is
+ * the space inside the window padding, in device pixels. The callback
+ * may change children and their layout hints but must keep win alive. */
+typedef void (*atom_prepare_layout_cb)(atom_widget *win, int width, void *data);
+void atom_win_prepare_layout_set(atom_widget *win, atom_prepare_layout_cb cb,
+	void *data);
+
 /* Observe an unmodified left or right press. Return true to consume it.
  * Open a grabbing popup synchronously while the input serial is valid. */
 typedef bool (*atom_surface_press_cb)(atom_widget *hit, int x, int y, void *data);
@@ -176,6 +183,10 @@ atom_widget *atom_box_add(atom_widget *parent, enum atom_orient o);
  * Returns -1 for an invalid box or child order. */
 int atom_box_center_on(atom_widget *box, atom_widget *anchor,
 	atom_widget *left_gap, atom_widget *right_gap);
+/* Test whether the visible children fit at their natural widths. The
+ * box itself may be hidden. Width is in device pixels and includes box
+ * padding. With centered=true, require the configured anchor to center. */
+bool atom_box_fits(atom_widget *box, int width, bool centered);
 /* Space between children and around them, logical pixels; -1 for the
  * theme's value. */
 void atom_box_spacing_set(atom_widget *box, int spacing);

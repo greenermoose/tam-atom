@@ -3,11 +3,13 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-29, with W17
+Updated: 2026-11-29, with W18
 
 STATE
 
-  Version 0.4.2 on dev. Go proves grabbing layer popups on both edges.
+  Version 0.4.3 on dev. W18 adds a window preparation callback and
+  horizontal box fit query for dock overflow. Go proves grabbing
+  layer popups on both edges.
   See W17. PH01, PH02 and PH03 are done, with live
   desktop trials (W13). PH04 has started: 0.4.0 maps layer-shell
   surfaces bound to an output, with exclusive zones and margins and

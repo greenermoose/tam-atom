@@ -996,11 +996,26 @@ static void test_centered_row(int width, unsigned scale)
 	struct atom_rect b = atom_geometry(before);
 	struct atom_rect c = atom_geometry(after);
 	int spacing = (int)(4 * scale / 120);
+	CHECK(atom_box_fits(row, r.w, true) == (width > 400));
+	CHECK(atom_box_fits(row, r.w, false) == (width > 400));
+	CHECK(!atom_box_fits(row, 1, false));
+	atom_visible_set(row, false);
+	CHECK(atom_box_fits(row, r.w, true) == (width > 400));
+	atom_visible_set(row, true);
 	CHECK(b.x + b.w + spacing == a.x);
 	CHECK(a.x + a.w + spacing == c.x);
 	CHECK(atom_geometry(left).x == r.x);
 	if (width > 400) {
 		struct atom_rect last = atom_geometry(right);
+		int left_width = atom_geometry(left).w + b.w + 3 * spacing;
+		int right_width = c.w + last.w + 3 * spacing;
+		int sequential = left_width + a.w + right_width;
+		int centered = 2 * left_width + a.w;
+		CHECK(left_width > right_width);
+		CHECK(atom_box_fits(row, sequential, false));
+		CHECK(!atom_box_fits(row, sequential - 1, false));
+		CHECK(!atom_box_fits(row, centered - 1, true));
+		CHECK(atom_box_fits(row, centered, true));
 		CHECK(last.x + last.w == r.x + r.w);
 		int offset = 2 * (a.x - r.x) + a.w - r.w;
 		CHECK(offset >= -1 && offset <= 1);

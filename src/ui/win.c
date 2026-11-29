@@ -129,6 +129,10 @@ static void layout(atom_widget *root)
 {
 	struct atom_win *win = root->priv;
 	root->geom = (struct atom_rect){ 0, 0, win->w, win->h };
+	if (win->prepare_layout)
+		win->prepare_layout(root,
+			atom_rect_inset(root->geom, win_padding(root)).w,
+			win->prepare_layout_data);
 	win_allocate(root);
 	win->need_layout = false;
 	if (win->reveal_focus && win->focus != NULL)
@@ -945,6 +949,17 @@ atom_widget *atom_layer_popup_add(atom_widget *anchor,
 	layer_anchor = anchor;
 	layer_anchor_geometry = anchor->geom;
 	return root;
+}
+
+void atom_win_prepare_layout_set(atom_widget *root, atom_prepare_layout_cb cb,
+	void *data)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	win->prepare_layout = cb;
+	win->prepare_layout_data = data;
+	atom__relayout(root);
 }
 
 void atom_win_press_set(atom_widget *root, atom_surface_press_cb cb, void *data)

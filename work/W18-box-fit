@@ -1,0 +1,28 @@
+W18 BOX FIT FOR DOCK OVERFLOW
+
+Date: 2026-11-29
+AI harness: codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W17
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-dock"
+  Fred: "Implement the plan."
+
+DONE
+
+  - Exposed a pre-layout callback and a box fit query in 0.4.3.
+    The dock selects a row using the configured device width and the
+    same natural measurements and centering rule as the allocator.
+  - make test passed, including exact fit boundaries at 1x and 1.25x.
+
+FAILED
+
+  - The first small-width test expected a row to fit sequentially at
+    190 logical pixels. Its natural width was larger. The test now
+    checks the exact sequential and centered boundaries.
+
+HANDOFF
+
+  Continue layer-surface work in WHATNOW.

@@ -251,6 +251,32 @@ int atom_box_center_on(atom_widget *w, atom_widget *anchor,
 	return 0;
 }
 
+bool atom_box_fits(atom_widget *w, int width, bool centered)
+{
+	if (w == NULL || w->dead || w->cls != &atom__box_class ||
+	    atom__box_dir(w) != ATOM_HORIZONTAL)
+		return false;
+	struct share shares[BOX_CHILDREN_MAX];
+	int count = 0;
+	int spacing = box_spacing(w);
+	int along = width - 2 * box_padding(w);
+	int space = along;
+	for (atom_widget *c = w->first; c != NULL; c = c->next) {
+		if (!c->visible || c->dead || c->overlay)
+			continue;
+		if (count == BOX_CHILDREN_MAX)
+			return false;
+		int min, nat;
+		atom__measure(c, ATOM_HORIZONTAL, -1, &min, &nat);
+		space -= nat + (count ? spacing : 0);
+		if (space < 0)
+			return false;
+		shares[count++] = (struct share){ .w = c, .size = nat };
+	}
+	return space >= 0 && (!centered ||
+		center_child(shares, count, space, along, spacing));
+}
+
 void atom_box_spacing_set(atom_widget *w, int spacing)
 {
 	if (w == NULL || w->cls != &atom__box_class)

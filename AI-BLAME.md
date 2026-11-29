@@ -34,3 +34,4 @@ describes:
 | 0.4.0 layer-shell surfaces | [W14](work/W14-layer-shell) |
 | 0.4.1 transient layer focus and surface clicks | [W15](work/W15-dock-surface-input) |
 | Centered box child and opt-in event loop lifetime | [W16](work/W16-dock-layout) |
+| 0.4.3 box fit and window layout preparation | [W18](work/W18-box-fit) |

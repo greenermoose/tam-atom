@@ -33,6 +33,8 @@ struct atom_win {
 	unsigned scale120;
 	bool need_layout;
 	bool scheduled;
+	atom_prepare_layout_cb prepare_layout;
+	void *prepare_layout_data;
 	struct atom_damage damage;    /* to draw in the next frame */
 	struct atom_frames frames;    /* keeps both buffers current */
 	char *title;
