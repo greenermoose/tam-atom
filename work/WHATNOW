@@ -3,7 +3,7 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W15
+Updated: 2026-11-29, with W16
 
 STATE
 
@@ -11,7 +11,9 @@ STATE
   desktop trials (W13). PH04 has started: 0.4.0 maps layer-shell
   surfaces bound to an output, with exclusive zones and margins and
   no default keyboard focus. The dock prototype adds a transient
-  exclusive keyboard mode and a window click callback.
+  exclusive keyboard mode and a window click callback. W16 adds an
+  optional centered box child and keeps opt-in clients running after
+  the last layer surface closes.
   The opt-in EFL tam-keys build still builds.
 
 NEXT

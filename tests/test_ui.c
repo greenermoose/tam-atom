@@ -970,6 +970,50 @@ static void test_surface_click(void)
 	settle();
 }
 
+static void test_centered_row(int width, unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(width, 48, scale);
+	atom_widget *row = atom_box_add(win, ATOM_HORIZONTAL);
+	atom_box_padding_set(row, 0);
+	atom_box_spacing_set(row, 4);
+	atom_widget *left = atom_button_add(row, "Wide left group");
+	atom_widget *left_gap = atom_box_add(row, ATOM_HORIZONTAL);
+	atom_box_padding_set(left_gap, 0);
+	atom_expand(left_gap, 1, 1);
+	atom_widget *before = atom_button_add(row, "Before");
+	atom_widget *anchor = atom_button_add(row, "Anchor");
+	atom_widget *after = atom_button_add(row, "After");
+	atom_widget *right_gap = atom_box_add(row, ATOM_HORIZONTAL);
+	atom_box_padding_set(right_gap, 0);
+	atom_expand(right_gap, 1, 1);
+	atom_widget *right = atom_button_add(row, "R");
+
+	CHECK(atom_box_center_on(row, anchor, right_gap, left_gap) == -1);
+	CHECK(atom_box_center_on(row, anchor, left_gap, right_gap) == 0);
+	atom_win_render(win);
+	struct atom_rect r = atom_geometry(row);
+	struct atom_rect a = atom_geometry(anchor);
+	struct atom_rect b = atom_geometry(before);
+	struct atom_rect c = atom_geometry(after);
+	int spacing = (int)(4 * scale / 120);
+	CHECK(b.x + b.w + spacing == a.x);
+	CHECK(a.x + a.w + spacing == c.x);
+	CHECK(atom_geometry(left).x == r.x);
+	if (width > 400) {
+		struct atom_rect last = atom_geometry(right);
+		CHECK(last.x + last.w == r.x + r.w);
+		int offset = 2 * (a.x - r.x) + a.w - r.w;
+		CHECK(offset >= -1 && offset <= 1);
+		CHECK(atom_box_center_on(row, NULL, NULL, NULL) == 0);
+		atom_win_render(win);
+		CHECK(atom_geometry(anchor).x != a.x);
+	} else {
+		CHECK(atom_geometry(left_gap).w == atom_geometry(right_gap).w);
+	}
+	atom_del(win);
+	settle();
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -1148,6 +1192,10 @@ int main(int argc, char **argv)
 	test_entry_paste();
 	test_transients(120);
 	test_transients(150);
+	test_centered_row(801, 120);
+	test_centered_row(801, 150);
+	test_centered_row(190, 120);
+	test_centered_row(190, 150);
 	CHECK(strcmp(atom_version(), ATOM_VERSION_STRING) == 0);
 	atom_shutdown();
 	CHECK_DONE("test_ui");

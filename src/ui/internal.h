@@ -82,6 +82,7 @@ struct atom_widget {
 	atom_widget *root;
 	struct atom_rect geom;
 	int expand_x, expand_y;
+	unsigned box_center_role;
 	enum atom_align align_x, align_y;
 	int min_w, min_h; /* logical */
 	char style[32];

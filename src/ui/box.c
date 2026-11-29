@@ -52,6 +52,31 @@ struct share {
 	int min, nat, size;
 };
 
+enum { LEFT_GAP = 1, ANCHOR, RIGHT_GAP };
+
+static bool center_child(struct share *shares, int n, int space, int along,
+	int spacing)
+{
+	int roles[RIGHT_GAP + 1] = { -1, -1, -1, -1 };
+	int pos = 0, anchor_x = 0;
+	for (int i = 0; i < n; i++) {
+		unsigned role = shares[i].w->box_center_role;
+		if (role)
+			roles[role] = i;
+		if (role == ANCHOR)
+			anchor_x = pos;
+		pos += shares[i].size + spacing;
+	}
+	if (roles[LEFT_GAP] < 0 || roles[ANCHOR] < 0 || roles[RIGHT_GAP] < 0)
+		return false;
+	int left = (along - shares[roles[ANCHOR]].size) / 2 - anchor_x;
+	if (left < 0 || left > space)
+		return false;
+	shares[roles[LEFT_GAP]].size += left;
+	shares[roles[RIGHT_GAP]].size += space - left;
+	return true;
+}
+
 static int cmp_gap(const void *a, const void *b)
 {
 	const struct share *x = *(struct share *const *)a;
@@ -105,6 +130,9 @@ void atom__box_allocate(atom_widget *w, enum atom_orient dir, int spacing,
 			space -= give;
 		}
 	}
+	if (dir == ATOM_HORIZONTAL && space > 0 &&
+	    center_child(sh, n, space, along, spacing))
+		space = 0;
 	/* The rest by expand weight. */
 	if (space > 0) {
 		long total = 0;
@@ -195,6 +223,32 @@ atom_widget *atom_box_add(atom_widget *parent, enum atom_orient o)
 	b->spacing = -1;
 	b->padding = -1;
 	return w;
+}
+
+int atom_box_center_on(atom_widget *w, atom_widget *anchor,
+	atom_widget *left_gap, atom_widget *right_gap)
+{
+	if (w == NULL || w->cls != &atom__box_class || w->dead ||
+	    atom__box_dir(w) != ATOM_HORIZONTAL)
+		return -1;
+	if (anchor != NULL) {
+		unsigned role = 0;
+		for (atom_widget *c = w->first; c != NULL; c = c->next) {
+			if (role == 0 && c == left_gap)
+				role = LEFT_GAP;
+			else if (role == LEFT_GAP && c == anchor)
+				role = ANCHOR;
+			else if (role == ANCHOR && c == right_gap)
+				role = RIGHT_GAP;
+		}
+		if (role != RIGHT_GAP)
+			return -1;
+	}
+	for (atom_widget *c = w->first; c != NULL; c = c->next)
+		c->box_center_role = anchor == NULL ? 0 : c == anchor ? ANCHOR :
+			c == left_gap ? LEFT_GAP : c == right_gap ? RIGHT_GAP : 0;
+	atom__relayout(w);
+	return 0;
 }
 
 void atom_box_spacing_set(atom_widget *w, int spacing)

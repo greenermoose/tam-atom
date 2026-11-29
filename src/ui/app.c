@@ -12,6 +12,7 @@
 
 struct atom_app_state {
 	bool inited;
+	bool keep_running;
 	struct atom_loop loop;
 	struct atom_theme theme;
 	struct atom_wl_display dpy;
@@ -137,8 +138,14 @@ void atom__app_remove_win(atom_widget *win)
 	for (int i = 0; i < app.nwins; i++)
 		if (!((struct atom_win *)app.wins[i]->priv)->offscreen)
 			any = true;
-	if (!any && !((struct atom_win *)win->priv)->offscreen)
+	if (!any && !app.keep_running && !((struct atom_win *)win->priv)->offscreen)
 		atom_loop_quit(&app.loop, 0);
+}
+
+void atom_keep_running_set(bool keep_running)
+{
+	if (atom_init() == 0)
+		app.keep_running = keep_running;
 }
 
 static void empty_trash(void *data)

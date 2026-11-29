@@ -1,0 +1,28 @@
+W16 DOCK LAYOUT SUPPORT
+
+Date: 2026-11-29
+AI harness: codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W15
+
+GUIDANCE
+
+  Fred: "do the next slice of tam-dock"
+  Fred: "Implement the plan."
+
+DONE
+
+  - Added horizontal box centering around a child when the surrounding
+    controls fit. Offscreen checks cover asymmetric groups and compact
+    fallback at 1.0 and 1.25 scale.
+  - Added a keep-running option so the dock can remap after hiding or
+    losing its last selected output. The dock smoke test exercised both.
+
+FAILED
+
+  - The first wide test fixture did not fit its asymmetric controls.
+    The final fixture leaves enough room on both sides of the anchor.
+
+HANDOFF
+
+  Continue with anchored layer popups for the dock overflow and Go.

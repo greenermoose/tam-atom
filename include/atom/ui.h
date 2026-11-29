@@ -57,6 +57,8 @@ typedef void (*atom_cb)(atom_widget *w, void *data);
 int atom_init(void);
 /* Run the main loop until atom_quit. Returns quit's code. */
 int atom_run(void);
+/* Keep the loop running after the last display window closes. */
+void atom_keep_running_set(bool keep_running);
 void atom_quit(int code);
 /* Delete every window and close the connection. */
 void atom_shutdown(void);
@@ -157,6 +159,12 @@ int atom_scope_key(atom_widget *scope, unsigned mods, uint32_t key, atom_cb cb,
 
 /* Boxes lay their children out in a row or a column. Style class: card. */
 atom_widget *atom_box_add(atom_widget *parent, enum atom_orient o);
+/* Center a child of a horizontal box by sharing spare width between two
+ * expanding children, one on each side. Other children keep their natural
+ * widths when this fits. Pass a NULL anchor to restore ordinary allocation.
+ * Returns -1 for an invalid box or child order. */
+int atom_box_center_on(atom_widget *box, atom_widget *anchor,
+	atom_widget *left_gap, atom_widget *right_gap);
 /* Space between children and around them, logical pixels; -1 for the
  * theme's value. */
 void atom_box_spacing_set(atom_widget *box, int spacing);
