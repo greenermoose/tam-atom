@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.4.0 (`dev`)
+- **Current version:** 0.4.1 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -76,8 +76,8 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | Version | Milestone | Status |
 |---|---|---|
 | 0.4.0 | Layer-shell surfaces bound to an output, exclusive zones and margins | Done (2026-11-28). Headless layer check passed. |
-| 0.4.1 | Anchored popups and tooltips on layer surfaces, keyboard focus on demand | Planned |
-| 0.4.2 | Translucent (ARGB) surfaces with exact opaque regions; a bar sample | Planned |
+| 0.4.1 | Transient layer keyboard focus and surface click callback | Implemented |
+| 0.4.2 | Layer-anchored popups and tooltips, and translucent (ARGB) surfaces with exact opaque regions; a bar sample | Planned |
 
 ### Phase PH05: Controls and forms (0.5.x) — [P05-controls-and-forms.md](plans/P05-controls-and-forms.md)
 

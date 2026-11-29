@@ -32,3 +32,4 @@ describes:
 | 0.3.4 scroller drag responsiveness (B3) | [W11](work/W11-scroll-drag) |
 | PH02 and PH03 desktop trials | [W13](work/W13-desktop-trials) |
 | 0.4.0 layer-shell surfaces | [W14](work/W14-layer-shell) |
+| 0.4.1 transient layer focus and surface clicks | [W15](work/W15-dock-surface-input) |

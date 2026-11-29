@@ -41,6 +41,11 @@ struct atom_win {
 	atom_widget *local_layout;
 	int pointer_x, pointer_y;
 	bool pointer_inside, reveal_focus;
+	atom_surface_click_cb click;
+	void *click_data;
+	uint32_t click_button;
+	int click_x, click_y;
+	int pointer_logical_x, pointer_logical_y;
 	bool keyboard_inside;
 	struct atom_kbd kbd;
 	atom_key_filter_cb key_filter;

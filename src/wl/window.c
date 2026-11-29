@@ -1369,6 +1369,14 @@ void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone)
 		win->layer_surface, zone);
 }
 
+void atom_wl_layer_set_keyboard(struct atom_wl_window *win, bool exclusive)
+{
+	if (win == NULL || win->dpy == NULL || win->layer_surface == 0)
+		return;
+	atom_layer_surface_set_keyboard_interactivity(&win->dpy->wire,
+		win->layer_surface, exclusive ? 1 : 0);
+}
+
 void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,
 	int bottom, int left)
 {

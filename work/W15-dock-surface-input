@@ -1,0 +1,19 @@
+W15 DOCK SURFACE INPUT
+
+Date: 2026-11-28
+AI harness: codex 0.172.0
+AI model: gpt-6.2-sol
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "Implement the plan."
+
+DONE
+
+  Exposed layer keyboard focus and a window click callback for the
+  native dock prototype. Added a fractional-scale click test.
+
+HANDOFF
+
+  Layer-anchored popups and tooltips remain open in P04.

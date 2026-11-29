@@ -342,6 +342,8 @@ static void on_pointer(void *ud, double x, double y)
 	int dx = to_device(win, x), dy = to_device(win, y);
 	win->pointer_x = dx;
 	win->pointer_y = dy;
+	win->pointer_logical_x = (int)x;
+	win->pointer_logical_y = (int)y;
 	win->pointer_inside = true;
 	atom_widget *hit = atom__hit(root, dx, dy);
 	if (win->grab != NULL) {
@@ -366,6 +368,8 @@ static void on_pointer_leave(void *ud)
 	set_hover(root, NULL);
 }
 
+#define ATOM_BTN_RIGHT 0x111u
+
 static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 {
 	(void)time;
@@ -375,13 +379,30 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 		atom__tooltip_cancel(root);
 	if (atom__popup_parent_button(root, button, pressed))
 		return;
-	if (button != ATOM_BTN_LEFT && button != ATOM_BTN_MIDDLE)
+	if (button != ATOM_BTN_LEFT && button != ATOM_BTN_MIDDLE &&
+	    button != ATOM_BTN_RIGHT)
 		return;
 	if (win->need_layout && win->configured)
 		layout(root);
 	atom_widget *hit = win->pointer_inside ?
 		atom__hit(root, win->pointer_x, win->pointer_y) : NULL;
 	unsigned mods = atom_kbd_mods(&win->kbd);
+	if (win->click != NULL && button != ATOM_BTN_MIDDLE) {
+		if (pressed) {
+			win->click_button = hit != NULL && mods == 0 ? button : 0;
+			win->click_x = win->pointer_x;
+			win->click_y = win->pointer_y;
+		} else if (win->click_button == button) {
+			win->click_button = 0;
+			if (hit != NULL && mods == 0 &&
+			    hit == atom__hit(root, win->click_x, win->click_y))
+				win->click(hit, win->pointer_logical_x,
+					win->pointer_logical_y,
+					win->click_data);
+		}
+	}
+	if (button == ATOM_BTN_RIGHT)
+		return;
 	if (button == ATOM_BTN_MIDDLE) {
 		if (pressed && atom__entry_is(hit))
 			send(hit, &(struct atom_event){ .type = ATOM_EV_PRESS,
@@ -833,6 +854,26 @@ void atom_layer_margin_set(atom_widget *root, int top, int right, int bottom,
 		return;
 	struct atom_win *win = atom__win(root);
 	atom_wl_layer_set_margin(&win->wl, top, right, bottom, left);
+	atom_damage_all(&win->damage);
+	schedule(root);
+}
+
+void atom_win_click_set(atom_widget *root, atom_surface_click_cb cb, void *data)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	win->click = cb;
+	win->click_data = data;
+	win->click_button = 0;
+}
+
+void atom_layer_keyboard_set(atom_widget *root, bool exclusive)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	atom_wl_layer_set_keyboard(&win->wl, exclusive);
 	atom_damage_all(&win->damage);
 	schedule(root);
 }

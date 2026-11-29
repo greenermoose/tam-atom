@@ -1,6 +1,6 @@
 # P04: Desktop surfaces (0.4.x)
 
-**Status:** 0.4.0 done (headless layer check passed); 0.4.1 and 0.4.2 planned
+**Status:** 0.4.1 layer focus and surface clicks implemented; popup work pending
 
 ## Goal
 
@@ -21,18 +21,18 @@ what the fred.* bar apps stand on.
     surface binds to a monitor (fred.workspaces and the bar are per
     output). An output id of 0 lets the compositor choose.
   - `atom_layer_exclusive_zone_set()` and `atom_layer_margin_set()`.
-    Keyboard interactivity is always 0 here; 0.4.1 adds it on demand.
+    Keyboard interactivity is always 0 here; 0.4.1 adds explicit exclusive focus.
   - `atom_wl_display_open()` no longer requires xdg_wm_base; toplevels
     still report a clear error when it is missing.
   - `sandbox/layer-smoke.c` is the smallest example and the headless
     fixture.
-- **0.4.1** Popups and focus
-  - Popups anchored to a widget on a layer surface (xdg_popup with a
-    layer parent), dismissed by a click outside or Escape.
-  - Keyboard interactivity on demand: a panel takes the keyboard only
-    while it needs typing (tam-pane's keyboard focus is per seat).
-  - Tooltips on layer surfaces, as the fred.* hover messages need.
-- **0.4.2** Translucency
+- **0.4.1** Transient layer focus and surface clicks.
+  - Explicit exclusive keyboard focus for transient overlays.
+  - Observe blank-area clicks using a window callback that reports
+    the hit widget and logical coordinates.
+- **0.4.2** Layer popups, tooltips and translucency.
+  - Anchored xdg popups that dismiss on outside clicks or Escape.
+  - Tooltips on layer surfaces.
   - ARGB8888 buffers with premultiplied drawing, and wl_region opaque
     regions computed from the widget tree (tam-pane skips drawing under
     opaque parts; a wrong region leaves stale pixels).

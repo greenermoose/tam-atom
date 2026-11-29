@@ -931,6 +931,45 @@ static int probe_popups(void)
 	return result;
 }
 
+struct click_probe {
+	atom_widget *hit;
+	int count, x, y;
+};
+
+static void record_surface_click(atom_widget *hit, int x, int y, void *data)
+{
+	struct click_probe *probe = data;
+	*probe = (struct click_probe){hit, probe->count + 1, x, y};
+}
+
+static void test_surface_click(void)
+{
+	atom_widget *win = atom_win_offscreen(200, 90, 150);
+	atom_widget *button = atom_button_add(win, "Launch");
+	atom_align(button, ATOM_START, ATOM_START);
+	atom_win_render(win);
+
+	struct click_probe probe = {0};
+	atom_win_click_set(win, record_surface_click, &probe);
+	atom__test_pointer(win, 180, 70);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(probe.count == 1);
+	CHECK(probe.hit == win && probe.x == 180 && probe.y == 70);
+
+	atom__test_button(win, true);
+	struct atom_rect rect = atom_geometry(button);
+	atom__test_pointer(win, (rect.x + rect.w / 2) / 1.25,
+		(rect.y + rect.h / 2) / 1.25);
+	atom__test_button(win, false);
+	CHECK(probe.count == 1);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(probe.count == 2 && probe.hit == button);
+	atom_del(win);
+	settle();
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -941,6 +980,7 @@ int main(int argc, char **argv)
 	atom_theme_defaults(&t);
 	atom_theme_set(&t);
 	CHECK(atom_font_find(ATOM_FONT_SANS) != NULL);
+	test_surface_click();
 	test_list();
 	test_scroll();
 	test_label_clip(120);

@@ -68,10 +68,12 @@ the compositor choose; `atom_outputs()` gives the ids, names, scales
 and pixel sizes of the connected monitors. An exclusive zone of 0
 follows other panels, while -1 reserves nothing.
 
-Layer surfaces never request keyboard focus in 0.4.0; keys and input
-methods still work through the ordinary toplevel path. Popups and
-keyboard interactivity on demand come in 0.4.1. `sandbox/layer-smoke.c`
-is the smallest example.
+Layer surfaces default to no keyboard focus. A transient overlay can
+request exclusive keyboard focus with `atom_layer_keyboard_set()`.
+`atom_win_click_set()` observes unmodified left and right clicks and
+reports the hit widget with logical coordinates. A caller that needs to
+change the widget tree defers that work until the callback returns.
+`sandbox/layer-smoke.c` shows a non-focusing layer surface.
 
 ## Layout
 

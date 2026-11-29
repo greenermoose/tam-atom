@@ -167,6 +167,7 @@ int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dp
 	const char *namespace, uint32_t output, uint32_t layer, uint32_t anchor,
 	int width, int height, const struct atom_wl_window_events *ev, void *ud);
 void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone);
+void atom_wl_layer_set_keyboard(struct atom_wl_window *win, bool exclusive);
 void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,
 	int bottom, int left);
 

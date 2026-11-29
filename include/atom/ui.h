@@ -111,6 +111,17 @@ void atom_layer_exclusive_zone_set(atom_widget *win, int zone);
 void atom_layer_margin_set(atom_widget *win, int top, int right, int bottom,
 	int left);
 
+/* Request exclusive keyboard focus for a transient layer surface.
+ * Ordinary layer surfaces leave this off. */
+void atom_layer_keyboard_set(atom_widget *win, bool exclusive);
+
+/* Observe a completed, unmodified left or right click on the window.
+ * Coordinates are in logical pixels. The hit widget is borrowed for the
+ * duration of the callback; schedule tree changes for after it returns. */
+typedef void (*atom_surface_click_cb)(atom_widget *hit, int x, int y,
+	void *data);
+void atom_win_click_set(atom_widget *win, atom_surface_click_cb cb, void *data);
+
 /* Lay out and draw an offscreen window now; its pixels. */
 const struct atom_surface *atom_win_render(atom_widget *win);
 void atom_win_title_set(atom_widget *win, const char *title);

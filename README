@@ -44,10 +44,11 @@ WHAT IT DOES
   multiline UTF-8 fields with clipboard and input-method support. PH03
   moved tam-keys onto tam-atom. PH04's 0.4.0 adds layer-shell surfaces
   bound to an output, with exclusive zones and margins: the base for
-  panels and bars. They never take the keyboard in this version.
+  panels and bars. Version 0.4.1 adds opt-in keyboard focus for
+  transient overlays and a surface click callback.
 
-  Next: anchored popups, tooltips and keyboard focus on layer surfaces
-  (0.4.1), then translucent surfaces (0.4.2). ROADMAP.md has the whole
+  Next: anchored popups, tooltips and translucent layer surfaces
+  (0.4.2). ROADMAP.md has the whole
   path to the fred.* apps.
 
 
