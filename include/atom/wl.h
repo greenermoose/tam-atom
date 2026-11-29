@@ -129,6 +129,7 @@ struct atom_wl_window {
 	int32_t ti_cursor, ti_anchor;
 	bool ti_surrounding_sent;
 	bool configured;
+	bool argb;
 	int pending_w, pending_h;
 	struct atom_buffer bufs[2];
 	const struct atom_wl_window_events *ev;

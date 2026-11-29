@@ -480,6 +480,8 @@ void atom__win_paint(atom_widget *root, struct atom_surface *s,
 	int n = atom_damage_rects(d, &rects);
 	for (int i = 0; i < n; i++) {
 		struct atom_rect old = atom_draw_clip(s, rects[i]);
+		if (s->argb)
+			atom_draw_clear(s, rects[i]);
 		paint(root, s, rects[i]);
 		atom_widget *modal = atom__win(root)->modal;
 		if (modal != NULL)

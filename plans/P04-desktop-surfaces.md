@@ -1,6 +1,6 @@
 # P04: Desktop surfaces (0.4.x)
 
-**Status:** 0.4.2 grabbing layer popups implemented and exercised by tam-dock
+**Status:** tam-dock exercises grabbing layer popups and opt-in ARGB layers.
 
 ## Goal
 
@@ -32,11 +32,12 @@ what the fred.* bar apps stand on.
     the hit widget and logical coordinates.
 - **0.4.2** Anchored xdg popups with widget contents and seat grabs.
   The tam-dock Go preview proves inward placement and dismissal.
-- **Next** Tooltips and translucency.
+- **0.4.4** Opt-in ARGB8888 layer buffers with premultiplied drawing.
+  tam-dock uses them for shortcut menus with a transparent backdrop.
+- **Next** Tooltips and opaque regions.
   - Tooltips on layer surfaces.
-  - ARGB8888 buffers with premultiplied drawing, and wl_region opaque
-    regions computed from the widget tree (tam-pane skips drawing under
-    opaque parts; a wrong region leaves stale pixels).
+  - Compute opaque regions from the widget tree so tam-pane can skip
+    drawing under opaque parts.
   - A sample bar in `sandbox/` with a clock label and a popup.
 
 ## Acceptance

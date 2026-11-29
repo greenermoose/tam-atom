@@ -3,11 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-29, with W18
+Updated: 2026-11-29, with W19
 
 STATE
 
-  Version 0.4.3 on dev. W18 adds a window preparation callback and
+  Version 0.4.4 on dev. W19 adds opt-in premultiplied ARGB layer
+  buffers for tam-dock shortcut menus. W18 adds a window preparation callback and
   horizontal box fit query for dock overflow. Go proves grabbing
   layer popups on both edges.
   See W17. PH01, PH02 and PH03 are done, with live
@@ -23,7 +24,7 @@ NEXT
 
   1. Add tooltips on layer surfaces.
      See plans/P04-desktop-surfaces.md.
-  2. Later: ARGB surfaces, exact opaque regions and a bar
+  2. Later: exact opaque regions and a bar
      sample; Fred tries the bar on one monitor.
   3. Keep the opt-in EFL build until Fred decides whether to drop it.
 

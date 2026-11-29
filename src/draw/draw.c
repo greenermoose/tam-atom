@@ -12,6 +12,7 @@ void atom_surface_init(struct atom_surface *s, uint32_t *px, int w, int h,
 	s->w = w;
 	s->h = h;
 	s->stride = stride;
+	s->argb = false;
 	s->clip = (struct atom_rect){ 0, 0, w, h };
 }
 
@@ -70,7 +71,7 @@ struct atom_rect atom_draw_clip(struct atom_surface *s, struct atom_rect r)
 }
 
 /* dst blended with c at coverage a (0..255), c's own alpha included. */
-static inline uint32_t blend(uint32_t dst, atom_color c, unsigned a)
+static inline uint32_t blend(uint32_t dst, atom_color c, unsigned a, bool argb)
 {
 	a = (a * ATOM_ALPHA(c) + 127) / 255;
 	if (a == 0)
@@ -81,7 +82,18 @@ static inline uint32_t blend(uint32_t dst, atom_color c, unsigned a)
 	unsigned r = (((c >> 16) & 0xff) * a + ((dst >> 16) & 0xff) * ia + 127) / 255;
 	unsigned g = (((c >> 8) & 0xff) * a + ((dst >> 8) & 0xff) * ia + 127) / 255;
 	unsigned b = ((c & 0xff) * a + (dst & 0xff) * ia + 127) / 255;
-	return 0xff000000u | (r << 16) | (g << 8) | b;
+	unsigned out_a = argb ? a + (ATOM_ALPHA(dst) * ia + 127) / 255 : 255;
+	return (out_a << 24) | (r << 16) | (g << 8) | b;
+}
+
+void atom_draw_clear(struct atom_surface *s, struct atom_rect r)
+{
+	r = atom_rect_intersect(r, s->clip);
+	if (atom_rect_empty(r))
+		return;
+	for (int y = r.y; y < r.y + r.h; y++)
+		memset(s->px + (size_t)y * (size_t)s->stride + r.x, 0,
+			(size_t)r.w * sizeof(*s->px));
 }
 
 void atom_draw_fill(struct atom_surface *s, struct atom_rect r, atom_color c)
@@ -97,7 +109,7 @@ void atom_draw_fill(struct atom_surface *s, struct atom_rect r, atom_color c)
 				row[x] = v;
 		} else {
 			for (int x = r.x; x < r.x + r.w; x++)
-				row[x] = blend(row[x], c, 255);
+				row[x] = blend(row[x], c, 255, s->argb);
 		}
 	}
 }
@@ -163,7 +175,7 @@ void atom_draw_rrect(struct atom_surface *s, struct atom_rect r, int radius,
 		bool corner_row = y < r.y + radius || y >= r.y + r.h - radius;
 		for (int x = v.x; x < v.x + v.w; x++) {
 			unsigned a = corner_row ? rrect_cover(r, radius, x, y) : 255;
-			row[x] = blend(row[x], c, a);
+			row[x] = blend(row[x], c, a, s->argb);
 		}
 	}
 }
@@ -188,7 +200,7 @@ void atom_draw_rrect_border(struct atom_surface *s, struct atom_rect r,
 				inner = rrect_cover(in, in_radius, x, y);
 			unsigned a = outer > inner ? outer - inner : 0;
 			if (a > 0)
-				row[x] = blend(row[x], c, a);
+				row[x] = blend(row[x], c, a, s->argb);
 		}
 	}
 }
@@ -206,7 +218,7 @@ void atom_draw_mask(struct atom_surface *s, int x, int y, const uint8_t *mask,
 		for (int px = v.x; px < v.x + v.w; px++) {
 			unsigned a = m[px - x];
 			if (a)
-				row[px] = blend(row[px], c, a);
+				row[px] = blend(row[px], c, a, s->argb);
 		}
 	}
 }

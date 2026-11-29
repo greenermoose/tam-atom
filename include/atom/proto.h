@@ -49,6 +49,7 @@ enum {
 /* wl_seat capability bits, wl_shm formats, cursor shapes, text-input-v3. */
 #define ATOM_SEAT_CAP_POINTER 1u
 #define ATOM_SEAT_CAP_KEYBOARD 2u
+#define ATOM_SHM_ARGB8888 0u
 #define ATOM_SHM_XRGB8888 1u
 #define ATOM_CURSOR_SHAPE_DEFAULT 1u
 #define ATOM_CURSOR_SHAPE_POINTER 4u

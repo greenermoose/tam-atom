@@ -205,6 +205,7 @@ void atom__win_update(void *data)
 		win->wl.bufs, idx, &win->damage);
 	struct atom_surface s;
 	atom_surface_init(&s, b->pixels, b->width, b->height, b->width);
+	s.argb = win->wl.argb;
 	atom__win_paint(root, &s, &draw);
 
 	struct atom_wl_rect wr[ATOM_DAMAGE_MAX];
@@ -1010,6 +1011,17 @@ void atom_layer_keyboard_set(atom_widget *root, bool exclusive)
 	atom_wl_layer_set_keyboard(&win->wl, exclusive);
 	atom_damage_all(&win->damage);
 	schedule(root);
+}
+
+int atom_layer_alpha_enable(atom_widget *root)
+{
+	if (!valid_window(root))
+		return -1;
+	struct atom_win *win = atom__win(root);
+	if (!win->wl.layer_surface || win->configured)
+		return -1;
+	win->wl.argb = true;
+	return 0;
 }
 
 atom_widget *atom_win_offscreen(int w, int h, unsigned scale120)

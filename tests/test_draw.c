@@ -47,6 +47,17 @@ int main(void)
 	atom_draw_fill(&s, (struct atom_rect){ 0, 0, 1, 1 }, 0x80ffffffu);
 	CHECK(at(0, 0) == 0x808080);
 
+	/* ARGB blends in premultiplied space and clears within the clip. */
+	clear();
+	s.argb = true;
+	atom_draw_fill(&s, (struct atom_rect){ 0, 0, 2, 1 }, 0x80ff0000u);
+	CHECK(px[0] == 0x80800000u && px[1] == 0x80800000u);
+	atom_draw_fill(&s, (struct atom_rect){ 0, 0, 1, 1 }, 0x8000ff00u);
+	CHECK(px[0] == 0xc0408000u);
+	atom_draw_clip(&s, (struct atom_rect){ 0, 0, 1, 1 });
+	atom_draw_clear(&s, (struct atom_rect){ 0, 0, 2, 1 });
+	CHECK(px[0] == 0 && px[1] == 0x80800000u);
+
 	/* Rounded corners: the corner pixel is empty, an edge pixel near
 	 * the corner partly covered, the middle full. */
 	clear();

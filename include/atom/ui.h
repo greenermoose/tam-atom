@@ -117,6 +117,11 @@ void atom_layer_margin_set(atom_widget *win, int top, int right, int bottom,
  * Ordinary layer surfaces leave this off. */
 void atom_layer_keyboard_set(atom_widget *win, bool exclusive);
 
+/* Opt in to premultiplied ARGB buffers before the layer's first frame.
+ * Use a transparent window background style for a clear backdrop.
+ * Returns 0 on success and -1 if the layer is invalid or already configured. */
+int atom_layer_alpha_enable(atom_widget *win);
+
 /* Open a grabbing popup during a press callback on a configured top or
  * bottom layer. A non-NULL rectangle is in layer-local logical pixels;
  * NULL anchors to the widget. The popup accepts normal child widgets. */

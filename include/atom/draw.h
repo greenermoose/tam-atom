@@ -22,13 +22,14 @@ struct atom_rect {
 	int x, y, w, h;
 };
 
-/* A surface's pixels are XRGB8888 (or ARGB8888 for translucent
- * windows, later), stride counted in pixels. Drawing is limited to clip,
+/* Pixels are XRGB8888 by default, or premultiplied ARGB8888 when argb
+ * is set after initialization. Stride is counted in pixels. Drawing is limited to clip,
  * which is always inside the surface. */
 struct atom_surface {
 	uint32_t *px;
 	int w, h, stride;
 	struct atom_rect clip;
+	bool argb;
 };
 
 void atom_surface_init(struct atom_surface *s, uint32_t *px, int w, int h,
@@ -43,6 +44,9 @@ struct atom_rect atom_rect_inset(struct atom_rect r, int d);
 
 /* Set the clip (intersected with the surface) and return the old one. */
 struct atom_rect atom_draw_clip(struct atom_surface *s, struct atom_rect r);
+
+/* Clear the clipped rectangle to transparent black. */
+void atom_draw_clear(struct atom_surface *s, struct atom_rect r);
 
 /* Fill r with c, blending when c is not opaque. */
 void atom_draw_fill(struct atom_surface *s, struct atom_rect r, atom_color c);

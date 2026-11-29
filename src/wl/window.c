@@ -1470,8 +1470,9 @@ struct atom_buffer *atom_wl_window_buffer(struct atom_wl_window *win, int width,
 		if (b->id == 0 || !b->busy || b->width != width ||
 		    b->height != height) {
 			atom_buffer_free(b, &dpy->wire);
-			if (atom_buffer_create(b, &dpy->wire, dpy->shm, width,
-				    height) != 0)
+			int (*create)(struct atom_buffer *, struct atom_wire *, uint32_t, int, int) =
+				win->argb ? atom_buffer_create_argb : atom_buffer_create;
+			if (create(b, &dpy->wire, dpy->shm, width, height) != 0)
 				return NULL;
 			return b;
 		}
