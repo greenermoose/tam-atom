@@ -24,7 +24,7 @@ own header under `include/atom/`. A layer uses only the layers below it.
 | `font` | Evas text | TrueType parsing and rasterizing (lifted from tam-last); proportional text with quarter-pixel positions; measure, fit, ellipsis, line breaking; fallback faces; font lookup without fontconfig | about 1,100 |
 | `theme` | Edje (much smaller) | INI theme read with `tam_ini`: palette, metrics, style keys with fallback; the built-in Tamarack dark theme | about 280 |
 | `keys` | ecore_input | evdev codes to characters with Shift, Caps Lock and AltGr; compiled-in layouts; dead keys and compose (lifted) | about 290 |
-| `wl` | ecore_wl2 | the Wayland wire protocol, hand-written requests, shared-memory buffers, toplevel windows with fractional scale, cursor shapes, clipboard, text input (lifted) | about 2,260 |
+| `wl` | ecore_wl2 | the Wayland wire protocol, hand-written requests, shared-memory buffers, toplevel and layer surfaces with fractional scale, cursor shapes, clipboard, text input (lifted) | about 2,260 |
 | `ui` | Elementary | the widget tree, measure and allocate, signals, focus and window keys, frame-paced damage-only drawing, offscreen windows; window, box, label, button, separator | about 2,100 |
 
 ## One archive, not two

@@ -41,6 +41,38 @@ model is tested without a display.
 - **Windows are roots.** Every other widget needs a parent; a window
   lays its children out as a column with the theme's padding.
 
+## Layer surfaces
+
+A layer surface is a window anchored to an output, not managed as a
+toplevel: the base for panels, bars and desktop widgets. The compositor
+must offer `zwlr_layer_shell_v1` (tam-pane does, to same-uid clients);
+`atom_layer_add()` returns NULL with a message in `atom_error()` when it
+does not.
+
+```c
+struct atom_output_info outs[4];
+size_t n = atom_outputs(outs, 4);            /* NULL for just the count */
+atom_widget *bar = atom_layer_add("org.tamlinux.bar", n ? outs[0].id : 0,
+	ATOM_LAYER_TOP, ATOM_ANCHOR_TOP | ATOM_ANCHOR_LEFT |
+	ATOM_ANCHOR_RIGHT, 0, 36);
+atom_layer_exclusive_zone_set(bar, 32);      /* reserve 32 px from the
+                                               anchored edges */
+atom_layer_margin_set(bar, 0, 0, 8, 0);
+```
+
+`ATOM_LAYER_BACKGROUND`, `BOTTOM`, `TOP` and `OVERLAY` set the stacking
+layer; `ATOM_ANCHOR_TOP`, `BOTTOM`, `LEFT` and `RIGHT` are bit flags.
+A width or height of 0 lets the compositor size that axis and adds the
+opposite anchors, so a `0, 36` bar spans the output. Output id 0 lets
+the compositor choose; `atom_outputs()` gives the ids, names, scales
+and pixel sizes of the connected monitors. An exclusive zone of 0
+follows other panels, while -1 reserves nothing.
+
+Layer surfaces never request keyboard focus in 0.4.0; keys and input
+methods still work through the ordinary toplevel path. Popups and
+keyboard interactivity on demand come in 0.4.1. `sandbox/layer-smoke.c`
+is the smallest example.
+
 ## Layout
 
 Layout follows GTK 4's protocol with EFL's arithmetic (`ideas/gtk.md`,

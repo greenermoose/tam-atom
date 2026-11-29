@@ -3,11 +3,12 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.3.4 (`dev`)
+- **Current version:** 0.4.0 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
   parity and passed its desktop trial. The opt-in EFL build remains.
+  PH04 has started: 0.4.0 layer surfaces pass the headless check.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
   1.0 freezes the API.
@@ -19,7 +20,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | Done |
 | PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Done |
 | PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | Done; opt-in EFL build kept |
-| PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | Planned |
+| PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | In progress: 0.4.0 done |
 | PH05 | 0.5.x | Controls and forms: switches, sliders, chips, meters, calendar | [P05-controls-and-forms.md](plans/P05-controls-and-forms.md) | Planned |
 | PH06 | 0.6.x | Drawing and motion: paths, curves, plots, transitions, images | [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md) | Planned |
 | PH07 | 0.7.x | Theme integration and accessibility | [P07-theme-and-access.md](plans/P07-theme-and-access.md) | Planned |
@@ -74,7 +75,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.4.0 | Layer-shell surfaces bound to an output, exclusive zones | Planned |
+| 0.4.0 | Layer-shell surfaces bound to an output, exclusive zones and margins | Done (2026-11-28). Headless layer check passed. |
 | 0.4.1 | Anchored popups and tooltips on layer surfaces, keyboard focus on demand | Planned |
 | 0.4.2 | Translucent (ARGB) surfaces with exact opaque regions; a bar sample | Planned |
 

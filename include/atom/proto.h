@@ -14,6 +14,10 @@ enum {
 	ATOM_CALLBACK_DONE = 0,
 	ATOM_SURFACE_ENTER = 0, ATOM_SURFACE_LEAVE = 1,
 	ATOM_SURFACE_PREFERRED_BUFFER_SCALE = 2,
+	ATOM_OUTPUT_GEOMETRY = 0, ATOM_OUTPUT_MODE = 1, ATOM_OUTPUT_DONE = 2,
+	ATOM_OUTPUT_SCALE = 3, ATOM_OUTPUT_NAME = 4,
+	ATOM_OUTPUT_DESCRIPTION = 5,
+	ATOM_LAYER_SURFACE_CONFIGURE = 0, ATOM_LAYER_SURFACE_CLOSED = 1,
 	ATOM_SHM_FORMAT = 0,
 	ATOM_BUFFER_RELEASE = 0,
 	ATOM_SEAT_CAPABILITIES = 0, ATOM_SEAT_NAME = 1,
@@ -173,5 +177,25 @@ void atom_text_input_set_content_type(struct atom_wire *w, uint32_t ti,
 void atom_text_input_set_cursor_rectangle(struct atom_wire *w, uint32_t ti,
 	int32_t x, int32_t y, int32_t width, int32_t height);
 void atom_text_input_commit(struct atom_wire *w, uint32_t ti);
+
+/* wlr-layer-shell-unstable-v1: desktop layer surfaces. An output id of 0
+ * means NULL, and lets the compositor choose the output. */
+uint32_t atom_layer_shell_get_layer_surface(struct atom_wire *w, uint32_t shell,
+	uint32_t surface, uint32_t output, uint32_t layer, const char *name,
+	void *data);
+void atom_layer_shell_destroy(struct atom_wire *w, uint32_t shell);
+void atom_layer_surface_set_size(struct atom_wire *w, uint32_t ls,
+	uint32_t width, uint32_t height);
+void atom_layer_surface_set_anchor(struct atom_wire *w, uint32_t ls,
+	uint32_t anchor);
+void atom_layer_surface_set_exclusive_zone(struct atom_wire *w, uint32_t ls,
+	int32_t zone);
+void atom_layer_surface_set_margin(struct atom_wire *w, uint32_t ls,
+	int32_t top, int32_t right, int32_t bottom, int32_t left);
+void atom_layer_surface_set_keyboard_interactivity(struct atom_wire *w,
+	uint32_t ls, uint32_t value);
+void atom_layer_surface_ack_configure(struct atom_wire *w, uint32_t ls,
+	uint32_t serial);
+void atom_layer_surface_destroy(struct atom_wire *w, uint32_t ls);
 
 #endif

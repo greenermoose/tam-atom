@@ -41,10 +41,14 @@ WHAT IT DOES
   - Offscreen windows, for tests and screenshots.
 
   PH02 adds scrolling, virtualized lists, tables, and single-line and
-  multiline UTF-8 fields with clipboard and input-method support.
+  multiline UTF-8 fields with clipboard and input-method support. PH03
+  moved tam-keys onto tam-atom. PH04's 0.4.0 adds layer-shell surfaces
+  bound to an output, with exclusive zones and margins: the base for
+  panels and bars. They never take the keyboard in this version.
 
-  Next: finish the widget set (PH02), then tam-keys itself moves
-  off EFL (PH03). ROADMAP.md has the whole path to the fred.* apps.
+  Next: anchored popups, tooltips and keyboard focus on layer surfaces
+  (0.4.1), then translucent surfaces (0.4.2). ROADMAP.md has the whole
+  path to the fred.* apps.
 
 
 USING IT
@@ -97,15 +101,16 @@ BUILDING
     make uninstall    remove what install put there
     make clean        remove build/ and generated sandbox executables
 
-  The headless check runs atom-demo and Signal Decoder under tam-pane (from
-  ../tam-pane/build, or TAM_PANE) on wlroots' headless backend, so it
-  never touches the running desktop. It is skipped when there is no
-  tam-pane build. The dependency check confirms that atom-demo needs
-  only libc and libm at run time.
+  The headless check runs atom-demo, Signal Decoder and layer-smoke under
+  tam-pane (from ../tam-pane/build, or TAM_PANE) on wlroots' headless
+  backend, so it never touches the running desktop. It is skipped when
+  there is no tam-pane build. The dependency check confirms that the
+  demo and layer-smoke need only libc and libm at run time.
 
     build/atom-demo                           the demo window
     build/atom-demo --screenshot out.ppm      draw it into a file
     build/atom-demo --screenshot out.ppm --scale 150
+    build/layer-smoke                         a top-anchored layer panel
 
 
 THEMES
@@ -142,7 +147,7 @@ WHERE THINGS ARE
   protocols/       the Wayland protocol files our requests follow
   tests/           unit tests, the dependency and headless checks
   tools/           gen-layouts and pull-references
-  sandbox/         atom-demo, the demo and app template
+  sandbox/         atom-demo (the app template) and layer-smoke
   keys/            keybindings, linked to tam-idol's standard
   arch/            architecture: principles, layers, API, rendering,
                    the look, dependencies, the libtam boundary

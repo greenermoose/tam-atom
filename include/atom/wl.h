@@ -12,6 +12,16 @@
 
 struct atom_wl_window;
 
+/* Outputs the compositor advertised. The global name is used to notice
+ * removal; the bound object id is what a layer surface attaches to. */
+#define ATOM_WL_OUTPUTS 8
+struct atom_wl_output {
+	uint32_t global, id;
+	int32_t scale;
+	int width, height;
+	char name[64];
+};
+
 struct atom_wl_window_events {
 	/* Draw and present a width x height frame. 0 means "you choose". */
 	void (*configure)(void *ud, int width, int height);
@@ -52,6 +62,9 @@ struct atom_wl_window_events {
 struct atom_wl_display {
 	struct atom_wire wire;
 	uint32_t registry, compositor, shm, seat, wm_base;
+	uint32_t layer_shell;
+	struct atom_wl_output outputs[ATOM_WL_OUTPUTS];
+	size_t noutputs;
 	uint32_t viewporter, fractional_manager;
 	uint32_t cursor_shape_mgr, cursor_shape_dev;
 	uint32_t shortcuts_inhibit_mgr;
@@ -100,6 +113,7 @@ struct atom_wl_display {
 struct atom_wl_window {
 	struct atom_wl_display *dpy;
 	uint32_t surface, xdg_surface, toplevel, popup;
+	uint32_t layer_surface, output;
 	uint32_t viewport, fractional;
 	uint32_t frame_cb;
 	int dest_w, dest_h; /* the viewport destination last set */
@@ -145,6 +159,16 @@ int atom_wl_window_open_on(struct atom_wl_window *win, struct atom_wl_display *d
 int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *parent,
 	struct atom_wl_rect anchor, int width, int height, uint32_t serial,
 	bool interactive, const struct atom_wl_window_events *ev, void *ud);
+/* Map a layer surface. output is an atom_wl_output.id, or 0 to let the
+ * compositor choose. layer is 0..3 (background..overlay) and anchor is a
+ * bitmask of 1 (top), 2 (bottom), 4 (left), 8 (right). Keyboard focus is
+ * never requested here; it arrives with the UI's on-demand API. */
+int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dpy,
+	const char *namespace, uint32_t output, uint32_t layer, uint32_t anchor,
+	int width, int height, const struct atom_wl_window_events *ev, void *ud);
+void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone);
+void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,
+	int bottom, int left);
 
 /* Destroy this window's Wayland objects and buffers on its shared display. */
 void atom_wl_window_close(struct atom_wl_window *win);

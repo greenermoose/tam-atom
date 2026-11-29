@@ -1,0 +1,41 @@
+W14 PH04 0.4.0 LAYER-SHELL SURFACES
+
+Date: 2026-11-28
+AI harness: opencode 2.2.5
+AI model: big-pickle
+Continues: W13
+
+GUIDANCE
+
+  Fred: "make it so"
+
+DONE
+
+  - Took the first PH04 milestone only: 0.4.0 layer surfaces bound to
+    an output, with exclusive zones and margins. Popups, tooltips and
+    ARGB/opaque regions are still for 0.4.1 and 0.4.2.
+  - Copied wlr-layer-shell-unstable-v1.xml from tam-pane and recorded
+    its path, commits and notice in UPSTREAM.md and COPYRIGHT.
+  - Added wl_output events and layer-shell requests in proto.h/proto.c,
+    wl_output globals and layer windows in wl.h/window.c, and the
+    public atom_outputs, atom_layer_add, atom_layer_exclusive_zone_set
+    and atom_layer_margin_set in ui.h/win.c. Keyboard interactivity is
+    always 0; toplevels still require xdg_wm_base, layers do not.
+  - Added test_layer_wire and opcode checks against the copied XML,
+    plus sandbox/layer-smoke.c as a tiny top-anchored panel.
+  - tests/headless.sh now runs layer-smoke and looks for tam-pane's
+    "layer surface mapped: org.tamlinux.layer-smoke (layer 2, excl 32,
+    kb 0)" line. make, make test, make sanitize and idol-check pass.
+
+FAILED
+
+  - atom_layer_shell_destroy first used opcode 3; the XML says 1. The
+    request check caught it and it is fixed.
+  - on_output read two strings from wl_output.description, which has
+    only one. The headless run caught it with a malformed-message
+    error; fixed and covered by a description event in test_wire.
+
+HANDOFF
+
+  0.4.0 is done on dev, headless verified, no desktop trial (none was
+  asked for). Next: 0.4.1 popups and keyboard focus on layer surfaces.

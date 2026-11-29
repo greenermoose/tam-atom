@@ -7,6 +7,7 @@
 #include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,19 @@
 static uint32_t min_u32(uint32_t a, uint32_t b)
 {
 	return a < b ? a : b;
+}
+
+/* Common to toplevels, popups and layer surfaces. */
+static void init_window(struct atom_wl_window *win, struct atom_wl_display *dpy,
+	const struct atom_wl_window_events *ev, void *ud)
+{
+	memset(win, 0, sizeof(*win));
+	win->dpy = dpy;
+	win->buffer_scale = 1;
+	win->sent_buffer_scale = 1;
+	win->cursor_shape = ATOM_CURSOR_SHAPE_DEFAULT;
+	win->ev = ev;
+	win->ud = ud;
 }
 
 static struct atom_wl_window *surface_window(const struct atom_wl_display *dpy,
@@ -55,6 +69,22 @@ static void on_global(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 	} else if (strcmp(iface, "xdg_wm_base") == 0 && dpy->wm_base == 0) {
 		dpy->wm_base = atom_registry_bind(w, dpy->registry, name, iface,
 			1, ATOM_IF_WM_BASE, dpy);
+	} else if (strcmp(iface, "zwlr_layer_shell_v1") == 0 &&
+		   dpy->layer_shell == 0) {
+		dpy->layer_shell = atom_registry_bind(w, dpy->registry, name,
+			iface, min_u32(version, 4), ATOM_IF_LAYER_SHELL, dpy);
+	} else if (strcmp(iface, "wl_output") == 0 &&
+		   dpy->noutputs < ATOM_WL_OUTPUTS) {
+		uint32_t id = atom_registry_bind(w, dpy->registry, name, iface,
+			min_u32(version, 4), ATOM_IF_OUTPUT, dpy);
+		if (id != 0) {
+			struct atom_wl_output *o =
+				&dpy->outputs[dpy->noutputs++];
+			memset(o, 0, sizeof(*o));
+			o->global = name;
+			o->id = id;
+			o->scale = 1;
+		}
 	} else if (strcmp(iface, "wp_viewporter") == 0 && dpy->viewporter == 0) {
 		dpy->viewporter = atom_registry_bind(w, dpy->registry, name,
 			iface, 1, ATOM_IF_VIEWPORTER, dpy);
@@ -608,6 +638,87 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 	}
 }
 
+/* wl_output state is informational: layer surfaces bind to the object id. */
+static void on_output(struct atom_wl_display *dpy, struct atom_wire_event *ev)
+{
+	struct atom_wl_output *o = NULL;
+	for (size_t i = 0; i < dpy->noutputs; i++) {
+		if (dpy->outputs[i].id == ev->object) {
+			o = &dpy->outputs[i];
+			break;
+		}
+	}
+	if (o == NULL)
+		return;
+	switch (ev->opcode) {
+	case ATOM_OUTPUT_GEOMETRY:
+		(void)atom_ev_i32(ev); /* x */
+		(void)atom_ev_i32(ev); /* y */
+		(void)atom_ev_i32(ev); /* physical width */
+		(void)atom_ev_i32(ev); /* physical height */
+		(void)atom_ev_u32(ev); /* subpixel */
+		(void)atom_ev_str(ev); /* make */
+		(void)atom_ev_str(ev); /* model */
+		(void)atom_ev_i32(ev); /* transform */
+		break;
+	case ATOM_OUTPUT_MODE: {
+		uint32_t flags = atom_ev_u32(ev);
+		int32_t width = atom_ev_i32(ev), height = atom_ev_i32(ev);
+		(void)atom_ev_i32(ev); /* refresh */
+		if (!ev->bad && width > 0 && height > 0 &&
+		    ((flags & 1) || o->width == 0)) {
+			o->width = width;
+			o->height = height;
+		}
+		break;
+	}
+	case ATOM_OUTPUT_SCALE: {
+		int32_t scale = atom_ev_i32(ev);
+		if (!ev->bad && scale >= 1 && scale <= 8)
+			o->scale = scale;
+		break;
+	}
+	case ATOM_OUTPUT_NAME: {
+		const char *name = atom_ev_str(ev);
+		if (!ev->bad && name != NULL)
+			snprintf(o->name, sizeof(o->name), "%s", name);
+		break;
+	}
+	case ATOM_OUTPUT_DESCRIPTION:
+		(void)atom_ev_str(ev);
+		break;
+	default:
+		break;
+	}
+}
+
+/* The compositor removed a monitor. Tell layers bound to it to go away,
+ * then drop it from the advertised list. */
+static void remove_output(struct atom_wl_display *dpy, uint32_t global)
+{
+	struct atom_wire *w = &dpy->wire;
+	for (size_t i = 0; i < dpy->noutputs; i++) {
+		if (dpy->outputs[i].global != global)
+			continue;
+		uint32_t id = dpy->outputs[i].id;
+		for (uint32_t oid = 2; oid < ATOM_WIRE_OBJECTS; oid++) {
+			const struct atom_object *obj = atom_wire_object(w, oid);
+			if (obj == NULL || obj->iface != ATOM_IF_LAYER_SURFACE ||
+			    obj->data == NULL)
+				continue;
+			struct atom_wl_window *win = obj->data;
+			if (win->output == id && win->ev != NULL &&
+			    win->ev->close != NULL)
+				win->ev->close(win->ud);
+		}
+		atom_wire_zombie(w, id);
+		memmove(&dpy->outputs[i], &dpy->outputs[i + 1],
+			(dpy->noutputs - i - 1) * sizeof(dpy->outputs[0]));
+		dpy->noutputs--;
+		return;
+	}
+}
+
 static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 {
 	const struct atom_object *obj = atom_wire_object(&dpy->wire, ev->object);
@@ -621,6 +732,14 @@ static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 	case ATOM_IF_REGISTRY:
 		if (ev->opcode == ATOM_REGISTRY_GLOBAL)
 			on_global(dpy, ev);
+		else if (ev->opcode == 1) { /* global_remove */
+			uint32_t name = atom_ev_u32(ev);
+			if (!ev->bad)
+				remove_output(dpy, name);
+		}
+		break;
+	case ATOM_IF_OUTPUT:
+		on_output(dpy, ev);
 		break;
 	case ATOM_IF_CALLBACK:
 		if (ev->object == dpy->sync_cb) {
@@ -914,6 +1033,29 @@ static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 				win->ev->close(win->ud);
 		}
 		break;
+	case ATOM_IF_LAYER_SURFACE: {
+		struct atom_wl_window *win = obj->data;
+		if (win == NULL)
+			break;
+		if (ev->opcode == ATOM_LAYER_SURFACE_CONFIGURE) {
+			uint32_t serial = atom_ev_u32(ev);
+			uint32_t width = atom_ev_u32(ev), height = atom_ev_u32(ev);
+			if (!ev->bad) {
+				atom_layer_surface_ack_configure(w, win->layer_surface,
+					serial);
+				win->configured = true;
+				win->pending_w = width > INT_MAX ? 0 : (int)width;
+				win->pending_h = height > INT_MAX ? 0 : (int)height;
+				if (win->ev->configure != NULL)
+					win->ev->configure(win->ud, win->pending_w,
+						win->pending_h);
+			}
+		} else if (ev->opcode == ATOM_LAYER_SURFACE_CLOSED &&
+			   win->ev->close != NULL) {
+			win->ev->close(win->ud);
+		}
+		break;
+	}
 	default:
 		/* Surfaces, shm formats, zombies: nothing to do. */
 		break;
@@ -1013,14 +1155,15 @@ int atom_wl_display_open(struct atom_wl_display *dpy)
 		atom_wl_display_close(dpy);
 		return -1;
 	}
-	if (dpy->compositor == 0 || dpy->shm == 0 || dpy->wm_base == 0) {
+	if (dpy->compositor == 0 || dpy->shm == 0) {
 		snprintf(dpy->err, sizeof(dpy->err),
 			"the compositor lacks %s",
 			dpy->compositor == 0 ? "wl_compositor version 4" :
-			dpy->shm == 0 ? "wl_shm" : "xdg_wm_base");
+			"wl_shm");
 		atom_wl_display_close(dpy);
 		return -1;
 	}
+	/* xdg_wm_base is needed by toplevels, not by layer-only apps. */
 	if (dpy->seat != 0 && dpy->data_mgr != 0)
 		dpy->data_device = atom_data_mgr_get_device(w, dpy->data_mgr,
 			dpy->seat, dpy);
@@ -1073,13 +1216,13 @@ int atom_wl_window_open_on(struct atom_wl_window *win, struct atom_wl_display *d
 	const char *title, const char *app_id,
 	const struct atom_wl_window_events *ev, void *ud)
 {
-	memset(win, 0, sizeof(*win));
-	win->dpy = dpy;
-	win->buffer_scale = 1;
-	win->sent_buffer_scale = 1;
-	win->cursor_shape = ATOM_CURSOR_SHAPE_DEFAULT;
-	win->ev = ev;
-	win->ud = ud;
+	init_window(win, dpy, ev, ud);
+	if (dpy == NULL || dpy->wm_base == 0) {
+		if (dpy != NULL)
+			snprintf(dpy->err, sizeof(dpy->err),
+				"the compositor lacks xdg_wm_base");
+		return -1;
+	}
 
 	struct atom_wire *w = &dpy->wire;
 	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);
@@ -1131,13 +1274,8 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 		return -1;
 	atom_positioner_place(w, pos, width, height, anchor.x, anchor.y,
 		anchor.w, anchor.h);
-	memset(win, 0, sizeof(*win));
-	win->dpy = dpy;
-	win->ev = ev;
-	win->ud = ud;
+	init_window(win, dpy, ev, ud);
 	win->buffer_scale = parent->buffer_scale;
-	win->sent_buffer_scale = 1;
-	win->cursor_shape = ATOM_CURSOR_SHAPE_DEFAULT;
 	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);
 	if (win->surface != 0)
 		win->xdg_surface = atom_wm_base_get_xdg_surface(w, dpy->wm_base,
@@ -1158,6 +1296,86 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 		atom_popup_grab(w, win->popup, dpy->seat, serial);
 	atom_surface_commit(w, win->surface);
 	return 0;
+}
+
+int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dpy,
+	const char *namespace, uint32_t output, uint32_t layer, uint32_t anchor,
+	int width, int height, const struct atom_wl_window_events *ev, void *ud)
+{
+	if (dpy == NULL || dpy->layer_shell == 0 || dpy->compositor == 0 ||
+	    dpy->shm == 0) {
+		if (dpy != NULL)
+			snprintf(dpy->err, sizeof(dpy->err),
+				"the compositor lacks zwlr_layer_shell_v1");
+		return -1;
+	}
+	if (layer > 3 || anchor > 15 || width < 0 || height < 0) {
+		snprintf(dpy->err, sizeof(dpy->err), "invalid layer surface");
+		return -1;
+	}
+	bool found = output == 0;
+	for (size_t i = 0; i < dpy->noutputs && !found; i++)
+		found = dpy->outputs[i].id == output;
+	if (!found) {
+		snprintf(dpy->err, sizeof(dpy->err), "unknown output %u", output);
+		return -1;
+	}
+
+	init_window(win, dpy, ev, ud);
+	/* An omitted dimension must be anchored to both opposite edges. */
+	if (width <= 0)
+		anchor |= 4 | 8;
+	if (height <= 0)
+		anchor |= 1 | 2;
+	win->output = output;
+
+	struct atom_wire *w = &dpy->wire;
+	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);
+	if (win->surface == 0) {
+		snprintf(dpy->err, sizeof(dpy->err), "cannot create surface");
+		return -1;
+	}
+	win->layer_surface = atom_layer_shell_get_layer_surface(w,
+		dpy->layer_shell, win->surface, output, layer,
+		namespace != NULL ? namespace : "tam-atom", win);
+	if (win->layer_surface == 0) {
+		atom_surface_destroy(w, win->surface);
+		win->surface = 0;
+		snprintf(dpy->err, sizeof(dpy->err), "cannot create layer surface");
+		return -1;
+	}
+	atom_layer_surface_set_anchor(w, win->layer_surface, anchor);
+	atom_layer_surface_set_size(w, win->layer_surface,
+		width > 0 ? (uint32_t)width : 0, height > 0 ? (uint32_t)height : 0);
+	atom_layer_surface_set_exclusive_zone(w, win->layer_surface, 0);
+	/* A bar never takes the keyboard unless 0.4.1 asks for it. */
+	atom_layer_surface_set_keyboard_interactivity(w, win->layer_surface, 0);
+	if (dpy->viewporter != 0 && dpy->fractional_manager != 0) {
+		win->viewport = atom_viewporter_get_viewport(w, dpy->viewporter,
+			win->surface, win);
+		win->fractional = atom_fractional_get(w, dpy->fractional_manager,
+			win->surface, win);
+	}
+	/* The first commit, with no buffer, asks for the first configure. */
+	atom_surface_commit(w, win->surface);
+	return 0;
+}
+
+void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone)
+{
+	if (win == NULL || win->dpy == NULL || win->layer_surface == 0)
+		return;
+	atom_layer_surface_set_exclusive_zone(&win->dpy->wire,
+		win->layer_surface, zone);
+}
+
+void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,
+	int bottom, int left)
+{
+	if (win == NULL || win->dpy == NULL || win->layer_surface == 0)
+		return;
+	atom_layer_surface_set_margin(&win->dpy->wire, win->layer_surface,
+		top, right, bottom, left);
 }
 
 void atom_wl_window_close(struct atom_wl_window *win)
@@ -1198,6 +1416,8 @@ void atom_wl_window_close(struct atom_wl_window *win)
 			atom_viewport_destroy(w, win->viewport);
 		if (win->popup != 0)
 			atom_popup_destroy(w, win->popup);
+		if (win->layer_surface != 0)
+			atom_layer_surface_destroy(w, win->layer_surface);
 		if (win->toplevel != 0)
 			atom_toplevel_destroy(w, win->toplevel);
 		if (win->xdg_surface != 0)

@@ -64,6 +64,20 @@ An idea taken without its code goes in `ideas/`, not here.
 - **Changes:** renamed as above.
 - **Taken:** 2026-11-28
 
+## wlroots layer-shell protocol file
+
+- **Project:** tam-pane, the Tamlinux compositor,
+  https://github.com/greenermoose/tam-pane
+- **License:** the permissive notice in the file's `<copyright>` block
+  (Copyright © 2017 Drew DeVault), not GPL
+- **Source:** `protocols/wlr-layer-shell-unstable-v1.xml` at commit
+  `d840afb9`; tam-pane took it unchanged from MangoWM `protocols/`
+  commit `5ba74a95`, which took it from upstream `wlr-protocols`
+- **Here:** `protocols/wlr-layer-shell-unstable-v1.xml`
+- **Changes:** copied unchanged. It documents the opcodes and argument
+  order checked by `tests/test_wire.c`; no generated code is used.
+- **Taken:** 2026-11-28
+
 Until P09 moves tam-last onto these layers, a fix in either copy is
 checked against the other, and the check is recorded in `bugs/`.
 

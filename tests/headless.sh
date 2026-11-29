@@ -4,7 +4,7 @@
 # atom-demo (which closes itself after a moment), and logs the window it
 # maps. Modelled on tam-last's tests/headless.sh.
 #
-#   tests/headless.sh ATOM_DEMO TAM_PANE SIGNAL_DECODER TEST_UI
+#   tests/headless.sh ATOM_DEMO TAM_PANE SIGNAL_DECODER TEST_UI LAYER_SMOKE
 #
 # Skipped (not failed) when the tam-pane build is missing.
 set -u
@@ -12,6 +12,7 @@ demo=$1
 pane=$2
 signal=$3
 ui=$4
+layer=$5
 
 if [ ! -x "$pane" ]; then
 	echo "headless: skipped (no tam-pane build at $pane)"
@@ -21,6 +22,7 @@ case $demo in /*) ;; *) demo="$(pwd)/$demo" ;; esac
 
 case $signal in /*) ;; *) signal="$(pwd)/$signal" ;; esac
 case $ui in /*) ;; *) ui="$(pwd)/$ui" ;; esac
+case $layer in /*) ;; *) layer="$(pwd)/$layer" ;; esac
 dir=$(mktemp -d "${TMPDIR:-/tmp}/tam-atom-headless.XXXXXX") || exit 1
 chmod 700 "$dir"
 cleanup() { rm -rf "$dir"; }
@@ -30,7 +32,8 @@ cat >"$dir/run.sh" <<EOF
 #!/bin/sh
 "$demo" --exit-after 1000 2>"$dir/demo.err" &&
 "$signal" --smoke 2>>"$dir/demo.err" &&
-"$ui" --headless-popups >"$dir/popups.out" 2>>"$dir/demo.err"
+"$ui" --headless-popups >"$dir/popups.out" 2>>"$dir/demo.err" &&
+"$layer" --exit-after 800 2>>"$dir/demo.err"
 echo \$? > "$dir/status"
 EOF
 chmod +x "$dir/run.sh"
@@ -61,12 +64,18 @@ else
 	echo "headless: Signal Decoder window mapped: FAILED"
 	fail=1
 fi
+if grep -q 'layer surface mapped: org.tamlinux.layer-smoke (layer 2, excl 32, kb 0)' "$dir/log" 2>/dev/null; then
+	echo "headless: layer-smoke surface mapped: ok"
+else
+	echo "headless: layer-smoke surface mapped: FAILED"
+	fail=1
+fi
 status=$(cat "$dir/status" 2>/dev/null)
 if [ "$status" = 0 ]; then
 	cat "$dir/popups.out"
-	echo "headless: gallery, Signal Decoder, and popup smoke status: ok"
+	echo "headless: gallery, Signal Decoder, popup and layer smoke status: ok"
 else
-	echo "headless: gallery, Signal Decoder, and popup smoke status: FAILED (got '${status:-none}', want 0)"
+	echo "headless: gallery, Signal Decoder, popup and layer smoke status: FAILED (got '${status:-none}', want 0)"
 	fail=1
 fi
 if [ "$fail" -ne 0 ]; then

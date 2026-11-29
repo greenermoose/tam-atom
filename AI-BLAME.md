@@ -31,3 +31,4 @@ describes:
 | 0.3.2 and 0.3.3 buffer reuse (B1) and label clip (B2) fixes | [W10](work/W10-stale-pixels-b1) |
 | 0.3.4 scroller drag responsiveness (B3) | [W11](work/W11-scroll-drag) |
 | PH02 and PH03 desktop trials | [W13](work/W13-desktop-trials) |
+| 0.4.0 layer-shell surfaces | [W14](work/W14-layer-shell) |

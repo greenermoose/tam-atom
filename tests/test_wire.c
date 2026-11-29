@@ -11,6 +11,7 @@
 
 #include "check.h"
 #include "atom/proto.h"
+#include "atom/ui.h"
 #include "atom/wl.h"
 #include "atom/wire.h"
 
@@ -739,6 +740,149 @@ static void test_inhibitor_and_cursor(void)
 	atom_wire_close(&peer);
 }
 
+struct layer_rec {
+	int configures, closes;
+	int width, height;
+};
+
+static void layer_configure(void *ud, int width, int height)
+{
+	struct layer_rec *r = ud;
+	r->configures++;
+	r->width = width;
+	r->height = height;
+}
+
+static void layer_closed(void *ud)
+{
+	struct layer_rec *r = ud;
+	r->closes++;
+}
+
+static void test_layer_wire(void)
+{
+	int sv[2];
+	CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+	fcntl(sv[0], F_SETFL, O_NONBLOCK);
+	fcntl(sv[1], F_SETFL, O_NONBLOCK);
+	struct atom_wire srv;
+	atom_wire_init(&srv, sv[1]);
+
+	struct atom_wl_display dpy;
+	memset(&dpy, 0, sizeof(dpy));
+	atom_wire_init(&dpy.wire, sv[0]);
+	dpy.compositor = atom_wire_new_id(&dpy.wire, ATOM_IF_COMPOSITOR, &dpy);
+	dpy.shm = atom_wire_new_id(&dpy.wire, ATOM_IF_SHM, &dpy);
+	dpy.layer_shell = atom_wire_new_id(&dpy.wire, ATOM_IF_LAYER_SHELL, &dpy);
+	dpy.noutputs = 1;
+	dpy.outputs[0].global = 7;
+	dpy.outputs[0].id = atom_wire_new_id(&dpy.wire, ATOM_IF_OUTPUT, &dpy);
+	dpy.outputs[0].scale = 1;
+
+	struct layer_rec rec;
+	memset(&rec, 0, sizeof(rec));
+	struct atom_wl_window_events cbs;
+	memset(&cbs, 0, sizeof(cbs));
+	cbs.configure = layer_configure;
+	cbs.close = layer_closed;
+	struct atom_wl_window win;
+	CHECK(atom_wl_layer_open_on(&win, &dpy, "org.tamlinux.test",
+		dpy.outputs[0].id, ATOM_LAYER_TOP, ATOM_ANCHOR_TOP, 200, 32,
+		&cbs, &rec) == 0);
+	CHECK(win.layer_surface != 0 && win.output == dpy.outputs[0].id);
+
+	/* The setup requests reach the compositor in order. */
+	CHECK(atom_wire_flush(&dpy.wire) == 0);
+	CHECK(atom_wire_read(&srv) > 0);
+	struct atom_wire_event ev;
+	CHECK(atom_wire_next(&srv, &ev) == 1);
+	CHECK(ev.object == dpy.compositor && ev.opcode == 0); /* create_surface */
+	CHECK(atom_wire_next(&srv, &ev) == 1);
+	CHECK(ev.object == dpy.layer_shell && ev.opcode == 0);
+	uint32_t new_id = atom_ev_u32(&ev);
+	CHECK(new_id == win.layer_surface);
+	CHECK(atom_ev_u32(&ev) == win.surface); /* wl_surface */
+	CHECK(atom_ev_u32(&ev) == dpy.outputs[0].id);
+	CHECK(atom_ev_u32(&ev) == ATOM_LAYER_TOP);
+	const char *ns = atom_ev_str(&ev);
+	CHECK(ns != NULL && strcmp(ns, "org.tamlinux.test") == 0);
+	CHECK(!ev.bad);
+	CHECK(atom_wire_next(&srv, &ev) == 1); /* set_anchor */
+	CHECK(ev.object == win.layer_surface && ev.opcode == 1);
+	CHECK(atom_ev_u32(&ev) == ATOM_ANCHOR_TOP);
+	CHECK(atom_wire_next(&srv, &ev) == 1); /* set_size */
+	CHECK(ev.object == win.layer_surface && ev.opcode == 0);
+	CHECK(atom_ev_u32(&ev) == 200 && atom_ev_u32(&ev) == 32);
+
+	/* A configure is acked and forwarded to the widget root. */
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 55);
+	atom_msg_u32(&m, 200);
+	atom_msg_u32(&m, 32);
+	CHECK(atom_wire_send(&srv, win.layer_surface,
+		ATOM_LAYER_SURFACE_CONFIGURE, &m) == 0);
+	CHECK(atom_wire_flush(&srv) == 0);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(rec.configures == 1 && rec.width == 200 && rec.height == 32);
+	CHECK(win.configured);
+	CHECK(atom_wire_flush(&dpy.wire) == 0);
+	CHECK(atom_wire_read(&srv) > 0);
+	bool acked = false;
+	while (atom_wire_next(&srv, &ev) == 1) {
+		if (ev.object == win.layer_surface && ev.opcode == 6) {
+			acked = atom_ev_u32(&ev) == 55 && !ev.bad;
+		}
+	}
+	CHECK(acked);
+
+	/* Output metadata fills the advertised list. */
+	atom_msg_init(&m);
+	atom_msg_i32(&m, 0); /* x */
+	atom_msg_i32(&m, 0); /* y */
+	atom_msg_i32(&m, 600); /* physical width */
+	atom_msg_i32(&m, 340); /* physical height */
+	atom_msg_u32(&m, 0); /* subpixel */
+	atom_msg_str(&m, "Tam"); /* make */
+	atom_msg_str(&m, "Headless"); /* model */
+	atom_msg_i32(&m, 0); /* transform */
+	CHECK(atom_wire_send(&srv, dpy.outputs[0].id, ATOM_OUTPUT_GEOMETRY,
+		&m) == 0);
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 1); /* current */
+	atom_msg_i32(&m, 1280);
+	atom_msg_i32(&m, 720);
+	atom_msg_i32(&m, 16667);
+	CHECK(atom_wire_send(&srv, dpy.outputs[0].id, ATOM_OUTPUT_MODE, &m) == 0);
+	atom_msg_init(&m);
+	atom_msg_i32(&m, 2);
+	CHECK(atom_wire_send(&srv, dpy.outputs[0].id, ATOM_OUTPUT_SCALE, &m) == 0);
+	atom_msg_init(&m);
+	atom_msg_str(&m, "DP-42");
+	CHECK(atom_wire_send(&srv, dpy.outputs[0].id, ATOM_OUTPUT_NAME, &m) == 0);
+	atom_msg_init(&m);
+	atom_msg_str(&m, "Tamlinux headless output");
+	CHECK(atom_wire_send(&srv, dpy.outputs[0].id, ATOM_OUTPUT_DESCRIPTION,
+		&m) == 0);
+	CHECK(atom_wire_flush(&srv) == 0);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(dpy.outputs[0].width == 1280 && dpy.outputs[0].height == 720);
+	CHECK(dpy.outputs[0].scale == 2);
+	CHECK(strcmp(dpy.outputs[0].name, "DP-42") == 0);
+
+	atom_msg_init(&m);
+	CHECK(atom_wire_send(&srv, win.layer_surface,
+		ATOM_LAYER_SURFACE_CLOSED, &m) == 0);
+	CHECK(atom_wire_flush(&srv) == 0);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(rec.closes == 1);
+
+	atom_wl_window_close(&win);
+	CHECK(win.layer_surface == 0 && win.surface == 0);
+	atom_wire_close(&dpy.wire);
+	atom_wire_close(&srv);
+}
+
 int main(void)
 {
 	int sv[2];
@@ -750,6 +894,7 @@ int main(void)
 	const char *si = "protocols/keyboard-shortcuts-inhibit-unstable-v1.xml";
 	const char *ps = "protocols/primary-selection-unstable-v1.xml";
 	const char *ti = "protocols/text-input-unstable-v3.xml";
+	const char *layer = "protocols/wlr-layer-shell-unstable-v1.xml";
 
 	CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
 	atom_wire_init(&client, sv[0]);
@@ -887,6 +1032,15 @@ int main(void)
 	REQ(ti, "zwp_text_input_v3", "set_cursor_rectangle", atom_text_input_set_cursor_rectangle(&client, 25, 10, 20, 8, 16));
 	REQ(ti, "zwp_text_input_v3", "commit", atom_text_input_commit(&client, 25));
 	REQ(ti, "zwp_text_input_v3", "destroy", atom_text_input_destroy(&client, 25));
+	REQ(layer, "zwlr_layer_shell_v1", "get_layer_surface", atom_layer_shell_get_layer_surface(&client, 30, 4, 0, 2, "test", NULL));
+	REQ(layer, "zwlr_layer_shell_v1", "destroy", atom_layer_shell_destroy(&client, 30));
+	REQ(layer, "zwlr_layer_surface_v1", "set_size", atom_layer_surface_set_size(&client, 31, 100, 30));
+	REQ(layer, "zwlr_layer_surface_v1", "set_anchor", atom_layer_surface_set_anchor(&client, 31, ATOM_ANCHOR_TOP));
+	REQ(layer, "zwlr_layer_surface_v1", "set_exclusive_zone", atom_layer_surface_set_exclusive_zone(&client, 31, 32));
+	REQ(layer, "zwlr_layer_surface_v1", "set_margin", atom_layer_surface_set_margin(&client, 31, 1, 2, 3, 4));
+	REQ(layer, "zwlr_layer_surface_v1", "set_keyboard_interactivity", atom_layer_surface_set_keyboard_interactivity(&client, 31, 0));
+	REQ(layer, "zwlr_layer_surface_v1", "ack_configure", atom_layer_surface_ack_configure(&client, 31, 7));
+	REQ(layer, "zwlr_layer_surface_v1", "destroy", atom_layer_surface_destroy(&client, 31));
 	for (size_t i = 0; i < server.in_nfds; i++)
 		close(server.in_fds[i]);
 	server.in_nfds = 0;
@@ -901,6 +1055,14 @@ int main(void)
 	EVT(wl, "wl_registry", "global", ATOM_REGISTRY_GLOBAL);
 	EVT(wl, "wl_callback", "done", ATOM_CALLBACK_DONE);
 	EVT(wl, "wl_surface", "preferred_buffer_scale", ATOM_SURFACE_PREFERRED_BUFFER_SCALE);
+	EVT(wl, "wl_output", "geometry", ATOM_OUTPUT_GEOMETRY);
+	EVT(wl, "wl_output", "mode", ATOM_OUTPUT_MODE);
+	EVT(wl, "wl_output", "done", ATOM_OUTPUT_DONE);
+	EVT(wl, "wl_output", "scale", ATOM_OUTPUT_SCALE);
+	EVT(wl, "wl_output", "name", ATOM_OUTPUT_NAME);
+	EVT(wl, "wl_output", "description", ATOM_OUTPUT_DESCRIPTION);
+	EVT(layer, "zwlr_layer_surface_v1", "configure", ATOM_LAYER_SURFACE_CONFIGURE);
+	EVT(layer, "zwlr_layer_surface_v1", "closed", ATOM_LAYER_SURFACE_CLOSED);
 	EVT(wl, "wl_buffer", "release", ATOM_BUFFER_RELEASE);
 	EVT(wl, "wl_seat", "capabilities", ATOM_SEAT_CAPABILITIES);
 	EVT(wl, "wl_keyboard", "keymap", ATOM_KEYBOARD_KEYMAP);
@@ -950,5 +1112,6 @@ int main(void)
 	test_inhibitor_and_cursor();
 	test_selection_send();
 	test_multi_window_routing();
+	test_layer_wire();
 	CHECK_DONE("test_wire");
 }

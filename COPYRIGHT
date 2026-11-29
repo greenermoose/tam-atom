@@ -23,3 +23,13 @@ the tests. UPSTREAM.md lists each piece and how it was changed.
   The portions of tam-last written by a human are Copyright (C) 2026
   Fred Horch. tam-last is free software under the GNU General Public
   License, version 3 or later, the same license as tam-atom.
+
+protocols/wlr-layer-shell-unstable-v1.xml came from tam-pane (which
+copied it unchanged from MangoWM, originally wlroots):
+
+  Copyright (C) 2017 Drew DeVault. Permission to use, copy, modify,
+  distribute, and sell this software and its documentation for any
+  purpose is granted without fee, provided that this notice appears in
+  all copies and supporting documentation. It is provided "as is"
+  without warranty. The full notice is in the file's <copyright>
+  block. UPSTREAM.md records the path and commits.

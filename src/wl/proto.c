@@ -618,6 +618,91 @@ void atom_popup_destroy(struct atom_wire *w, uint32_t id)
 	atom_wire_zombie(w, id);
 }
 
+uint32_t atom_layer_shell_get_layer_surface(struct atom_wire *w, uint32_t shell,
+	uint32_t surface, uint32_t output, uint32_t layer, const char *name,
+	void *data)
+{
+	struct atom_msg m;
+	uint32_t id = atom_wire_new_id(w, ATOM_IF_LAYER_SURFACE, data);
+	atom_msg_init(&m);
+	atom_msg_u32(&m, id);
+	atom_msg_u32(&m, surface);
+	atom_msg_u32(&m, output); /* 0 is the null object */
+	atom_msg_u32(&m, layer);
+	atom_msg_str(&m, name);
+	return send_new(w, shell, 0, &m, id);
+}
+
+void atom_layer_shell_destroy(struct atom_wire *w, uint32_t shell)
+{
+	send0(w, shell, 1);
+	atom_wire_zombie(w, shell);
+}
+
+void atom_layer_surface_set_size(struct atom_wire *w, uint32_t ls,
+	uint32_t width, uint32_t height)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, width);
+	atom_msg_u32(&m, height);
+	(void)atom_wire_send(w, ls, 0, &m);
+}
+
+void atom_layer_surface_set_anchor(struct atom_wire *w, uint32_t ls,
+	uint32_t anchor)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, anchor);
+	(void)atom_wire_send(w, ls, 1, &m);
+}
+
+void atom_layer_surface_set_exclusive_zone(struct atom_wire *w, uint32_t ls,
+	int32_t zone)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_i32(&m, zone);
+	(void)atom_wire_send(w, ls, 2, &m);
+}
+
+void atom_layer_surface_set_margin(struct atom_wire *w, uint32_t ls,
+	int32_t top, int32_t right, int32_t bottom, int32_t left)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_i32(&m, top);
+	atom_msg_i32(&m, right);
+	atom_msg_i32(&m, bottom);
+	atom_msg_i32(&m, left);
+	(void)atom_wire_send(w, ls, 3, &m);
+}
+
+void atom_layer_surface_set_keyboard_interactivity(struct atom_wire *w,
+	uint32_t ls, uint32_t value)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, value);
+	(void)atom_wire_send(w, ls, 4, &m);
+}
+
+void atom_layer_surface_ack_configure(struct atom_wire *w, uint32_t ls,
+	uint32_t serial)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, serial);
+	(void)atom_wire_send(w, ls, 6, &m);
+}
+
+void atom_layer_surface_destroy(struct atom_wire *w, uint32_t ls)
+{
+	send0(w, ls, 7);
+	atom_wire_zombie(w, ls);
+}
+
 bool atom_surface_input_empty(struct atom_wire *w, uint32_t compositor, uint32_t surface)
 {
 	uint32_t id = atom_wire_new_id(w, ATOM_IF_REGION, NULL);

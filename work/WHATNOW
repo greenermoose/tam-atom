@@ -3,34 +3,39 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W13
+Updated: 2026-11-28, with W14
 
 STATE
 
-  Version 0.3.4 on dev. PH01, PH02 and PH03 are done. The gallery,
-  Signal Decoder and Ta tam-keys passed live desktop trials; Fred
-  checked pointer drags, tooltips, Availability thumb drag and output
-  moves, then confirmed "Everything looked good" (W13). Toolkit and
-  preview suites pass. The Ta binary links only libc and libm. The
-  opt-in EFL tam-keys build still builds.
+  Version 0.4.0 on dev. PH01, PH02 and PH03 are done, with live
+  desktop trials (W13). PH04 has started: 0.4.0 maps layer-shell
+  surfaces bound to an output, with exclusive zones and margins and
+  no keyboard focus. make, make test, make sanitize and idol-check
+  pass; the headless check confirms layer-smoke maps on tam-pane.
+  The opt-in EFL tam-keys build still builds.
 
 NEXT
 
-  1. Start PH04 desktop surfaces: layer shell, anchored popups and
-     tooltips. See plans/P04-desktop-surfaces.md.
-  2. Keep the opt-in EFL build until Fred decides whether to drop it.
+  1. Start 0.4.1: popups and tooltips on layer surfaces, and keyboard
+     focus on demand. See plans/P04-desktop-surfaces.md. Keep the
+     layer's keyboard interactivity at 0 until that milestone.
+  2. Later, 0.4.2: ARGB surfaces, exact opaque regions and a bar
+     sample; Fred tries the bar on one monitor.
+  3. Keep the opt-in EFL build until Fred decides whether to drop it.
 
 WAITING FOR FRED
 
   Decide whether `make UI=efl` stays as a tam-keys fallback.
+  No desktop trial was asked for in 0.4.0; Fred can try layer-smoke
+  on a live tam-pane if he wants one.
 
 WATCH OUT
 
+  - Layer opcodes and argument order are checked against the copied
+    wlr-layer-shell XML. wl_output.description has one string, not two.
   - atom_draw_clip replaces the clip. Widgets must pass it
     atom_rect_intersect(s->clip, ...) or they escape scrollers (B2).
   - tam-last and tam-atom share origins for Wayland, font and keymap
     code (UPSTREAM.md). Check fixes in either copy against the other.
   - Apps use the public headers in include/atom.
-  - Key names follow the toolkit's compiled layouts. Check names and
-    physical-key matching against the active layouts during the port.
   - Headless checks require a built tam-pane and a Wayland socket.

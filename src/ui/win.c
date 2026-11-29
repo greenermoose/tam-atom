@@ -16,6 +16,8 @@
 struct atom_wl_display *atom__display(void);
 int atom__app_add_win(atom_widget *win);
 
+static bool valid_window(const atom_widget *root);
+
 
 /* The class: a window lays its children out as a column. */
 
@@ -768,6 +770,71 @@ atom_widget *atom_win_add(const char *title, const char *app_id, int w, int h)
 		return NULL;
 	}
 	return root;
+}
+
+size_t atom_outputs(struct atom_output_info *out, size_t cap)
+{
+	struct atom_wl_display *dpy = atom__display();
+	if (dpy == NULL)
+		return 0;
+	size_t n = dpy->noutputs;
+	if (out == NULL)
+		return n;
+	if (n > cap)
+		n = cap;
+	for (size_t i = 0; i < n; i++) {
+		out[i].id = dpy->outputs[i].id;
+		out[i].scale = dpy->outputs[i].scale;
+		out[i].width = dpy->outputs[i].width;
+		out[i].height = dpy->outputs[i].height;
+		snprintf(out[i].name, sizeof(out[i].name), "%s",
+			dpy->outputs[i].name);
+	}
+	return n;
+}
+
+atom_widget *atom_layer_add(const char *namespace, uint32_t output,
+	enum atom_layer layer, unsigned anchor, int w, int h)
+{
+	struct atom_wl_display *dpy = atom__display();
+	if (dpy == NULL || (unsigned)layer > 3 || anchor > 15)
+		return NULL;
+	atom_widget *root = new_root(w, h, 120);
+	if (root == NULL)
+		return NULL;
+	struct atom_win *win = root->priv;
+	if (atom_wl_layer_open_on(&win->wl, dpy, namespace, output,
+		    (uint32_t)layer, anchor, w, h, &win_events, root) != 0) {
+		atom__free_tree(root);
+		return NULL;
+	}
+	win->wl_open = true;
+	if (atom__app_add_win(root) != 0) {
+		atom__free_tree(root);
+		return NULL;
+	}
+	return root;
+}
+
+void atom_layer_exclusive_zone_set(atom_widget *root, int zone)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	atom_wl_layer_set_exclusive_zone(&win->wl, zone);
+	atom_damage_all(&win->damage);
+	schedule(root);
+}
+
+void atom_layer_margin_set(atom_widget *root, int top, int right, int bottom,
+	int left)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	atom_wl_layer_set_margin(&win->wl, top, right, bottom, left);
+	atom_damage_all(&win->damage);
+	schedule(root);
 }
 
 atom_widget *atom_win_offscreen(int w, int h, unsigned scale120)

@@ -73,6 +73,44 @@ atom_widget *atom_win_add(const char *title, const char *app_id, int w, int h);
 /* A window that draws into memory and never touches the display, at
  * scale120 / 120 (120 is 1). For tests, and for screenshots. */
 atom_widget *atom_win_offscreen(int w, int h, unsigned scale120);
+
+/* Layer surfaces: windows anchored to an output, not managed as toplevels.
+ * They are the base for panels, bars and desktop widgets. */
+enum atom_layer {
+	ATOM_LAYER_BACKGROUND = 0,
+	ATOM_LAYER_BOTTOM = 1,
+	ATOM_LAYER_TOP = 2,
+	ATOM_LAYER_OVERLAY = 3
+};
+/* Anchor bit flags; combine them to pin an edge or a corner. */
+enum {
+	ATOM_ANCHOR_TOP = 1,
+	ATOM_ANCHOR_BOTTOM = 2,
+	ATOM_ANCHOR_LEFT = 4,
+	ATOM_ANCHOR_RIGHT = 8
+};
+struct atom_output_info {
+	uint32_t id; /* pass to atom_layer_add; 0 lets the compositor choose */
+	int32_t scale;
+	int width, height;
+	char name[64];
+};
+/* Connected outputs, with index 0 first. Returns the number copied, or
+ * the total when out is NULL. */
+size_t atom_outputs(struct atom_output_info *out, size_t cap);
+/* Open a layer surface. w/h of 0 lets the compositor size that axis; the
+ * matching opposite anchors are added automatically. The namespace names
+ * the surface to the compositor. NULL when the global is missing or the
+ * arguments are invalid. */
+atom_widget *atom_layer_add(const char *namespace, uint32_t output,
+	enum atom_layer layer, unsigned anchor, int w, int h);
+/* Reserve space from the anchored edge (0 follows other panels, -1 does
+ * not). Margins shift the surface from its anchor. Both apply at the next
+ * commit. */
+void atom_layer_exclusive_zone_set(atom_widget *win, int zone);
+void atom_layer_margin_set(atom_widget *win, int top, int right, int bottom,
+	int left);
+
 /* Lay out and draw an offscreen window now; its pixels. */
 const struct atom_surface *atom_win_render(atom_widget *win);
 void atom_win_title_set(atom_widget *win, const char *title);

@@ -68,13 +68,17 @@ TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
 	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames
 
 PLAY = orbit-courier palette-lab signal-decoder
-SANDBOX_BINS = sandbox/atom-demo $(addprefix sandbox/,$(PLAY))
+SANDBOX_BINS = sandbox/atom-demo sandbox/layer-smoke \
+	$(addprefix sandbox/,$(PLAY))
 
 all: $(B)/libatom.a $(B)/tam-atom.pc sandbox
 
 sandbox: $(SANDBOX_BINS)
 
 sandbox/atom-demo: $(B)/atom-demo
+	cp $< $@
+
+sandbox/layer-smoke: $(B)/layer-smoke
 	cp $< $@
 
 $(addprefix $(B)/sandbox/,$(PLAY)): $(B)/sandbox/%: sandbox/%.c sandbox/play.h $(B)/libatom.a $(LIBTAM)
@@ -121,18 +125,24 @@ $(B)/atom-demo: sandbox/atom-demo.c $(B)/libatom.a $(LIBTAM)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ sandbox/atom-demo.c $(B)/libatom.a \
 		$(LDLIBS)
 
+$(B)/layer-smoke: sandbox/layer-smoke.c $(B)/libatom.a $(LIBTAM)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ sandbox/layer-smoke.c $(B)/libatom.a \
+		$(LDLIBS)
+
 $(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM) tests/check.h
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
 		$(LDLIBS)
 
-test: $(TESTS) $(B)/atom-demo $(B)/sandbox/signal-decoder
+test: $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/sandbox/signal-decoder
 	@for t in $(TESTS); do $$t || exit 1; done
 	@test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || \
 		{ echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }
 	@echo "version: atom-demo $(VERSION): ok"
 	@sh tests/deps.sh $(B)/atom-demo
-	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/sandbox/signal-decoder $(B)/tests/test_ui
+	@sh tests/deps.sh $(B)/layer-smoke
+	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) \
+		$(B)/sandbox/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
 
 sanitize:
 	$(MAKE) B=build/sanitize \
