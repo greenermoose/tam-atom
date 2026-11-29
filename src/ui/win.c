@@ -58,6 +58,26 @@ static void cancel_repeat(struct atom_win *win)
 	win->repeat_code = 0;
 }
 
+static atom_widget *layer_popup, *layer_anchor;
+static struct atom_rect layer_anchor_geometry;
+
+void atom__layer_popup_unref(atom_widget *gone)
+{
+	if (gone == layer_popup) {
+		struct atom_win *win = atom__win(gone);
+		atom_wl_window_close(&win->wl);
+		win->wl_open = false;
+		layer_popup = layer_anchor = NULL;
+		return;
+	}
+	for (atom_widget *w = layer_anchor; w != NULL; w = w->parent) {
+		if (w == gone) {
+			atom_del(layer_popup);
+			return;
+		}
+	}
+}
+
 static void win_destroy(atom_widget *w)
 {
 	struct atom_win *win = w->priv;
@@ -115,6 +135,12 @@ static void layout(atom_widget *root)
 		atom__scroll_reveal_focus(win->focus);
 	win->reveal_focus = false;
 	atom__popup_layout(root);
+	if (layer_anchor && layer_anchor->root == root) {
+		struct atom_rect now = layer_anchor->geom;
+		struct atom_rect old = layer_anchor_geometry;
+		if (now.x != old.x || now.y != old.y || now.w != old.w || now.h != old.h)
+			atom_del(layer_popup);
+	}
 	atom_damage_reset(&win->damage, win->w, win->h);
 	atom_damage_all(&win->damage);
 }
@@ -250,6 +276,7 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 	if (root == NULL || root->priv == NULL)
 		return;
 	struct atom_win *win = root->priv;
+	atom__layer_popup_unref(gone);
 	atom__popup_unref(root, gone);
 	atom__dialog_unref(root, gone);
 	for (int i = 0; i < win->nkeys; ) {
@@ -387,6 +414,16 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 	atom_widget *hit = win->pointer_inside ?
 		atom__hit(root, win->pointer_x, win->pointer_y) : NULL;
 	unsigned mods = atom_kbd_mods(&win->kbd);
+	if (layer_popup != NULL && layer_popup != root) {
+		if (pressed)
+			atom_del(layer_popup);
+		return;
+	}
+	if (pressed && hit != NULL && mods == 0 && win->press != NULL &&
+	    button != ATOM_BTN_MIDDLE &&
+	    win->press(hit, win->pointer_logical_x, win->pointer_logical_y,
+		win->press_data))
+		return;
 	if (win->click != NULL && button != ATOM_BTN_MIDDLE) {
 		if (pressed) {
 			win->click_button = hit != NULL && mods == 0 ? button : 0;
@@ -664,8 +701,11 @@ static void on_configure(void *ud, int width, int height)
 		height = win->req_h > 0 ? win->req_h : nh;
 	bool changed = !win->configured || width != win->lw || height != win->lh;
 	win->configured = true;
-	if (win->lw != width || win->lh != height)
+	if (win->lw != width || win->lh != height) {
+		if (root != layer_popup)
+			atom__layer_popup_unref(root);
 		atom__popup_close(root);
+	}
 	win->lw = width;
 	win->lh = height;
 	if (changed)
@@ -694,6 +734,8 @@ static void on_scale(void *ud, uint32_t scale120)
 	struct atom_win *win = root->priv;
 	if (scale120 == win->scale120)
 		return;
+	if (root != layer_popup)
+		atom__layer_popup_unref(root);
 	atom__popup_close(root);
 	win->scale120 = scale120;
 	drop_fonts(win);
@@ -835,6 +877,83 @@ atom_widget *atom_layer_add(const char *namespace, uint32_t output,
 		return NULL;
 	}
 	return root;
+}
+
+atom_widget *atom_layer_popup_add(atom_widget *anchor,
+	const struct atom_rect *rect, int width, int height)
+{
+	if (anchor == NULL || anchor->dead || atom_disabled_get(anchor) ||
+	    width <= 0 || height <= 0)
+		return NULL;
+	struct atom_win *parent = atom__win(anchor);
+	unsigned edge = parent->wl.layer_anchor & 3;
+	if (!parent->configured || parent->wl.layer_surface == 0 ||
+	    (edge != ATOM_ANCHOR_TOP && edge != ATOM_ANCHOR_BOTTOM) ||
+	    parent->wl.dpy->input_serial == 0)
+		return NULL;
+	struct atom_rect box = rect != NULL ? *rect : anchor->geom;
+	if (rect == NULL) {
+		for (atom_widget *w = anchor->parent; w != NULL; w = w->parent)
+			if (w->cls->child_clip)
+				box = atom_rect_intersect(box, w->cls->child_clip(w));
+		if (atom_rect_empty(box))
+			return NULL;
+		int right = (int)(((long)(box.x + box.w) * 120 + parent->scale120 - 1) /
+			parent->scale120);
+		int bottom = (int)(((long)(box.y + box.h) * 120 + parent->scale120 - 1) /
+			parent->scale120);
+		box.x = (int)((long)box.x * 120 / parent->scale120);
+		box.y = (int)((long)box.y * 120 / parent->scale120);
+		box.w = right - box.x;
+		box.h = bottom - box.y;
+	}
+	box = atom_rect_intersect(box, (struct atom_rect){0, 0, parent->lw, parent->lh});
+	if (atom_rect_empty(box))
+		return NULL;
+	struct atom_wl_display *dpy = parent->wl.dpy;
+	for (size_t i = 0; i < dpy->noutputs; i++) {
+		const struct atom_wl_output *out = &dpy->outputs[i];
+		if (out->id != parent->wl.output || out->width <= 0 || out->height <= 0)
+			continue;
+		int mode_w = out->transform & 1 ? out->height : out->width;
+		int mode_h = out->transform & 1 ? out->width : out->height;
+		int max_w = (int)((long)mode_w * 120 / parent->scale120);
+		int max_h = (int)((long)mode_h * 120 / parent->scale120) - parent->lh;
+		width = width < max_w ? width : max_w;
+		height = height < max_h ? height : max_h;
+		break;
+	}
+	if (width <= 0 || height <= 0)
+		return NULL;
+	atom_del(layer_popup);
+	atom_widget *root = new_root(width, height, parent->scale120);
+	if (root == NULL)
+		return NULL;
+	struct atom_win *win = atom__win(root);
+	struct atom_wl_rect position = {box.x, box.y, box.w, box.h};
+	if (atom_wl_popup_open_on(&win->wl, &parent->wl, position, width, height,
+	    dpy->input_serial, true, &win_events, root) != 0) {
+		atom__free_tree(root);
+		return NULL;
+	}
+	win->wl_open = true;
+	if (atom__app_add_win(root) != 0) {
+		atom__free_tree(root);
+		return NULL;
+	}
+	layer_popup = root;
+	layer_anchor = anchor;
+	layer_anchor_geometry = anchor->geom;
+	return root;
+}
+
+void atom_win_press_set(atom_widget *root, atom_surface_press_cb cb, void *data)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	win->press = cb;
+	win->press_data = data;
 }
 
 void atom_layer_exclusive_zone_set(atom_widget *root, int zone)

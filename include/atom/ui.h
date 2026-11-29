@@ -117,6 +117,17 @@ void atom_layer_margin_set(atom_widget *win, int top, int right, int bottom,
  * Ordinary layer surfaces leave this off. */
 void atom_layer_keyboard_set(atom_widget *win, bool exclusive);
 
+/* Open a grabbing popup during a press callback on a configured top or
+ * bottom layer. A non-NULL rectangle is in layer-local logical pixels;
+ * NULL anchors to the widget. The popup accepts normal child widgets. */
+atom_widget *atom_layer_popup_add(atom_widget *anchor,
+	const struct atom_rect *rect, int width, int height);
+
+/* Observe an unmodified left or right press. Return true to consume it.
+ * Open a grabbing popup synchronously while the input serial is valid. */
+typedef bool (*atom_surface_press_cb)(atom_widget *hit, int x, int y, void *data);
+void atom_win_press_set(atom_widget *win, atom_surface_press_cb cb, void *data);
+
 /* Observe a completed, unmodified left or right click on the window.
  * Coordinates are in logical pixels. The hit widget is borrowed for the
  * duration of the callback; schedule tree changes for after it returns. */

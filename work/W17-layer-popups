@@ -1,0 +1,29 @@
+W17 ANCHORED LAYER POPUPS
+
+Date: 2026-11-29
+AI harness: codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W16
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-dock"
+  Fred: "Implement the plan."
+
+DONE
+
+  - Added grabbing, widget-backed layer popups and a press callback
+    that can open one with the current seat serial.
+  - make test passed. tam-dock's headless proof exercised both edges
+    on mixed-scale outputs.
+  - libatom.a SHA-256:
+    24debb233cf1176bdf72c5f0f5229d688e9ebd54b1beb10e1579e775638fcf66
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  Keep layer tooltips and translucency as the next desktop-surface work.
+  The dock can use the popup API for overflow.

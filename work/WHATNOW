@@ -3,11 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-29, with W16
+Updated: 2026-11-29, with W17
 
 STATE
 
-  Version 0.4.1 on dev. PH01, PH02 and PH03 are done, with live
+  Version 0.4.2 on dev. Go proves grabbing layer popups on both edges.
+  See W17. PH01, PH02 and PH03 are done, with live
   desktop trials (W13). PH04 has started: 0.4.0 maps layer-shell
   surfaces bound to an output, with exclusive zones and margins and
   no default keyboard focus. The dock prototype adds a transient
@@ -18,9 +19,9 @@ STATE
 
 NEXT
 
-  1. Add anchored popups and tooltips on layer surfaces.
+  1. Add tooltips on layer surfaces.
      See plans/P04-desktop-surfaces.md.
-  2. Later, 0.4.2: ARGB surfaces, exact opaque regions and a bar
+  2. Later: ARGB surfaces, exact opaque regions and a bar
      sample; Fred tries the bar on one monitor.
   3. Keep the opt-in EFL build until Fred decides whether to drop it.
 

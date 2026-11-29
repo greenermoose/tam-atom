@@ -117,6 +117,7 @@ void atom_del(atom_widget *w)
 		return;
 	atom_widget *root = w->root;
 	mark_dead(w);
+	atom__layer_popup_unref(w);
 	if (root != w)
 		atom__win_unref(root, w);
 	else if (w->cls == &atom__win_class) {

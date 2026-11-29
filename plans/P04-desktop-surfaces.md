@@ -1,6 +1,6 @@
 # P04: Desktop surfaces (0.4.x)
 
-**Status:** 0.4.1 layer focus and surface clicks implemented; popup work pending
+**Status:** 0.4.2 grabbing layer popups implemented and exercised by tam-dock
 
 ## Goal
 
@@ -30,8 +30,9 @@ what the fred.* bar apps stand on.
   - Explicit exclusive keyboard focus for transient overlays.
   - Observe blank-area clicks using a window callback that reports
     the hit widget and logical coordinates.
-- **0.4.2** Layer popups, tooltips and translucency.
-  - Anchored xdg popups that dismiss on outside clicks or Escape.
+- **0.4.2** Anchored xdg popups with widget contents and seat grabs.
+  The tam-dock Go preview proves inward placement and dismissal.
+- **Next** Tooltips and translucency.
   - Tooltips on layer surfaces.
   - ARGB8888 buffers with premultiplied drawing, and wl_region opaque
     regions computed from the widget tree (tam-pane skips drawing under
@@ -45,7 +46,7 @@ what the fred.* bar apps stand on.
   - 0.4.0: `make test` and `make sanitize` pass; tam-pane logs
     `layer surface mapped: org.tamlinux.layer-smoke (layer 2, excl 32,
     kb 0)`. Wire opcodes are checked against the copied XML.
-- Fred tries the sample bar on one monitor (0.4.2, not yet).
+- Fred tries the sample bar on one monitor when it is ready.
 
 ## Dependencies
 

@@ -560,8 +560,8 @@ uint32_t atom_wm_base_create_positioner(struct atom_wire *w, uint32_t wm)
 	return send_new(w, wm, 1, &m, id);
 }
 
-void atom_positioner_place(struct atom_wire *w, uint32_t id, int width, int height,
-	int x, int y, int anchor_width, int anchor_height)
+static void positioner_place(struct atom_wire *w, uint32_t id, int width, int height,
+	int x, int y, int anchor_width, int anchor_height, bool layer, bool above)
 {
 	struct atom_msg m;
 	atom_msg_init(&m);
@@ -575,14 +575,28 @@ void atom_positioner_place(struct atom_wire *w, uint32_t id, int width, int heig
 	atom_msg_i32(&m, anchor_height);
 	(void)atom_wire_send(w, id, 2, &m);
 	atom_msg_init(&m);
-	atom_msg_u32(&m, 6); /* anchor: bottom left */
+	atom_msg_u32(&m, above ? 5 : 6); /* top-left or bottom-left */
 	(void)atom_wire_send(w, id, 3, &m);
 	atom_msg_init(&m);
-	atom_msg_u32(&m, 8); /* gravity: bottom right */
+	atom_msg_u32(&m, above ? 7 : 8); /* top-right or bottom-right */
 	(void)atom_wire_send(w, id, 4, &m);
 	atom_msg_init(&m);
-	atom_msg_u32(&m, 1 | 2 | 8); /* slide x/y, flip y */
+	atom_msg_u32(&m, layer ? (1 | 16 | 32) : (1 | 2 | 8)); /* slide x, resize x/y for layers */
 	(void)atom_wire_send(w, id, 5, &m);
+}
+
+void atom_positioner_place(struct atom_wire *w, uint32_t id, int width, int height,
+	int x, int y, int anchor_width, int anchor_height)
+{
+	positioner_place(w, id, width, height, x, y, anchor_width, anchor_height,
+		false, false);
+}
+
+void atom_positioner_place_layer(struct atom_wire *w, uint32_t id, int width,
+	int height, int x, int y, int anchor_width, int anchor_height, bool above)
+{
+	positioner_place(w, id, width, height, x, y, anchor_width, anchor_height,
+		true, above);
 }
 
 void atom_positioner_destroy(struct atom_wire *w, uint32_t id)
@@ -686,6 +700,14 @@ void atom_layer_surface_set_keyboard_interactivity(struct atom_wire *w,
 	atom_msg_init(&m);
 	atom_msg_u32(&m, value);
 	(void)atom_wire_send(w, ls, 4, &m);
+}
+
+bool atom_layer_surface_get_popup(struct atom_wire *w, uint32_t ls, uint32_t popup)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, popup);
+	return atom_wire_send(w, ls, 5, &m) == 0;
 }
 
 void atom_layer_surface_ack_configure(struct atom_wire *w, uint32_t ls,

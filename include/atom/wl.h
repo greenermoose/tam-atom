@@ -17,7 +17,7 @@ struct atom_wl_window;
 #define ATOM_WL_OUTPUTS 8
 struct atom_wl_output {
 	uint32_t global, id;
-	int32_t scale;
+	int32_t scale, transform;
 	int width, height;
 	char name[64];
 };
@@ -113,7 +113,7 @@ struct atom_wl_display {
 struct atom_wl_window {
 	struct atom_wl_display *dpy;
 	uint32_t surface, xdg_surface, toplevel, popup;
-	uint32_t layer_surface, output;
+	uint32_t layer_surface, output, layer_anchor;
 	uint32_t viewport, fractional;
 	uint32_t frame_cb;
 	int dest_w, dest_h; /* the viewport destination last set */

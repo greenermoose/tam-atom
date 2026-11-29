@@ -659,7 +659,9 @@ static void on_output(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		(void)atom_ev_u32(ev); /* subpixel */
 		(void)atom_ev_str(ev); /* make */
 		(void)atom_ev_str(ev); /* model */
-		(void)atom_ev_i32(ev); /* transform */
+		int32_t transform = atom_ev_i32(ev);
+		if (!ev->bad)
+			o->transform = transform;
 		break;
 	case ATOM_OUTPUT_MODE: {
 		uint32_t flags = atom_ev_u32(ev);
@@ -1264,7 +1266,9 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 	bool interactive, const struct atom_wl_window_events *ev, void *ud)
 {
 	struct atom_wl_display *dpy = parent->dpy;
-	if (dpy == NULL || !parent->configured || parent->toplevel == 0 ||
+	bool layer = parent->layer_surface != 0;
+	if (dpy == NULL || !dpy->wm_base || !parent->configured ||
+	    (!layer && parent->toplevel == 0) ||
 	    width <= 0 || height <= 0 || anchor.w <= 0 || anchor.h <= 0 ||
 	    (serial != 0 && (dpy->seat == 0 || serial != dpy->input_serial)))
 		return -1;
@@ -1272,8 +1276,12 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 	uint32_t pos = atom_wm_base_create_positioner(w, dpy->wm_base);
 	if (pos == 0)
 		return -1;
-	atom_positioner_place(w, pos, width, height, anchor.x, anchor.y,
-		anchor.w, anchor.h);
+	if (layer)
+		atom_positioner_place_layer(w, pos, width, height, anchor.x, anchor.y,
+			anchor.w, anchor.h, (parent->layer_anchor & 2) != 0);
+	else
+		atom_positioner_place(w, pos, width, height, anchor.x, anchor.y,
+			anchor.w, anchor.h);
 	init_window(win, dpy, ev, ud);
 	win->buffer_scale = parent->buffer_scale;
 	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);
@@ -1282,18 +1290,26 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 			win->surface, win);
 	if (win->xdg_surface != 0)
 		win->popup = atom_xdg_surface_get_popup(w, win->xdg_surface,
-			parent->xdg_surface, pos, win);
+			layer ? 0 : parent->xdg_surface, pos, win);
 	atom_positioner_destroy(w, pos);
 	if (win->popup == 0 || (!interactive &&
 	    !atom_surface_input_empty(w, dpy->compositor, win->surface))) {
 		atom_wl_window_close(win);
 		return -1;
 	}
-	if (parent->viewport != 0)
+	if (parent->viewport != 0) {
 		win->viewport = atom_viewporter_get_viewport(w, dpy->viewporter,
 			win->surface, win);
+		if (layer)
+			win->fractional = atom_fractional_get(w, dpy->fractional_manager,
+				win->surface, win);
+	}
 	if (serial != 0)
 		atom_popup_grab(w, win->popup, dpy->seat, serial);
+	if (layer && !atom_layer_surface_get_popup(w, parent->layer_surface, win->popup)) {
+		atom_wl_window_close(win);
+		return -1;
+	}
 	atom_surface_commit(w, win->surface);
 	return 0;
 }
@@ -1328,6 +1344,7 @@ int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dp
 	if (height <= 0)
 		anchor |= 1 | 2;
 	win->output = output;
+	win->layer_anchor = anchor;
 
 	struct atom_wire *w = &dpy->wire;
 	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);

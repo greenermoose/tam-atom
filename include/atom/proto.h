@@ -133,6 +133,8 @@ void atom_wm_base_pong(struct atom_wire *w, uint32_t wm_base, uint32_t serial);
 uint32_t atom_wm_base_create_positioner(struct atom_wire *w, uint32_t wm);
 void atom_positioner_place(struct atom_wire *w, uint32_t id, int width, int height,
 	int x, int y, int anchor_width, int anchor_height);
+void atom_positioner_place_layer(struct atom_wire *w, uint32_t id, int width,
+	int height, int x, int y, int anchor_width, int anchor_height, bool above);
 void atom_positioner_destroy(struct atom_wire *w, uint32_t id);
 uint32_t atom_xdg_surface_get_popup(struct atom_wire *w, uint32_t surface,
 	uint32_t parent, uint32_t positioner, void *data);
@@ -194,6 +196,7 @@ void atom_layer_surface_set_margin(struct atom_wire *w, uint32_t ls,
 	int32_t top, int32_t right, int32_t bottom, int32_t left);
 void atom_layer_surface_set_keyboard_interactivity(struct atom_wire *w,
 	uint32_t ls, uint32_t value);
+bool atom_layer_surface_get_popup(struct atom_wire *w, uint32_t ls, uint32_t popup);
 void atom_layer_surface_ack_configure(struct atom_wire *w, uint32_t ls,
 	uint32_t serial);
 void atom_layer_surface_destroy(struct atom_wire *w, uint32_t ls);

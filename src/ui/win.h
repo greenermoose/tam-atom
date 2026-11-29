@@ -41,6 +41,8 @@ struct atom_win {
 	atom_widget *local_layout;
 	int pointer_x, pointer_y;
 	bool pointer_inside, reveal_focus;
+	atom_surface_press_cb press;
+	void *press_data;
 	atom_surface_click_cb click;
 	void *click_data;
 	uint32_t click_button;
@@ -91,6 +93,7 @@ atom_widget *atom__focus_direction(atom_widget *root, atom_widget *from,
 
 void atom__dialog_finish(atom_widget *root, bool accepted, bool notify);
 void atom__dialog_unref(atom_widget *root, atom_widget *gone);
+void atom__layer_popup_unref(atom_widget *gone);
 void atom__popup_close(atom_widget *root);
 void atom__popup_hover(atom_widget *root, atom_widget *hover);
 void atom__tooltip_cancel(atom_widget *root);
