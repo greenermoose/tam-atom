@@ -1,0 +1,56 @@
+W13 PH02 AND PH03 DESKTOP TRIALS
+
+Date: 2026-11-28
+AI harness: opencode 2.2.5
+AI model: big-pickle
+Continues: W12
+
+GUIDANCE
+
+  Fred: "For tam-atom, take care of the phase PH02 and PH03 desktop
+  trials that are listed as pending in the ROADMAP. We want all that
+  verified and marked fully done."
+  Fred: "Make it so."
+  Fred: "Everything looked good."
+  Fred: "Commit and push dev"
+
+DONE
+
+  - Refreshed and recorded the trial builds: atom-demo
+    2d508985a05d918852e399986a6972e31e82725139a24dea09ebaaeaf8b79b00,
+    signal-decoder
+    88aa48616e9fac93dad5b0f606f09a5cbf4ba65d42878adcc219701c9d342ed4,
+    Ta tam-keys
+    3a573b650869bb82ba1cdcbb688d1c4cef47a8bf5ac94bbf085874f92db261b6,
+    and trial tam-macro
+    5cd8c622a98ea3c0e63ae63699727ab90807d39984f104b092291d5cabf186fa.
+  - make all, make test and make sanitize passed for tam-atom.
+    tam-keys make, make test and make sanitize passed; make UI=efl
+    still builds. readelf -d showed libc and libm only for Ta.
+  - Agent drove gallery, Signal Decoder and Ta tam-keys on live
+    tam-pane. Gallery: counter, Ctrl+R confirmation plus Escape,
+    dropdown popup and list refilter. Decoder: typed "cho" and
+    filtered to ÉCHO. Ta: "terminal" cut 210 bindings to 5,
+    Ctrl+2 opened Text Macros, Ctrl+N opened the editor and Escape
+    closed it, Ctrl+U reloaded, and the window closed cleanly.
+  - Fred checked divider drags, hover tooltips, Availability thumb
+    drag and output moves, then said "Everything looked good."
+  - Marked PH02 0.2.2-0.2.4 and PH03 0.3.0-0.3.2 done in the
+    roadmap and phase plans. The opt-in EFL build stays as an open
+    product decision, not a pending trial.
+
+FAILED
+
+  - wtype cannot inject keys on tam-pane ("Compositor does not
+    support the virtual keyboard protocol"); used
+    tam-pane msg dispatch send_key instead.
+  - Direct grim cannot capture ("compositor doesn't support the
+    screen capture protocol"); used tam-capture-screenshot.
+  - Captures hung while outputs were DPMS-dark; woke them with
+    fred-idle-dpms on before retrying.
+
+HANDOFF
+
+  PH02 and PH03 desktop trials are done. Next: PH04 desktop
+  surfaces. Decide later whether to keep the opt-in EFL tam-keys
+  build as a fallback.

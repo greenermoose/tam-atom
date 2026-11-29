@@ -1,6 +1,6 @@
 # P02: tam-keys widget set (0.2.x)
 
-**Status:** 0.2.4 implemented. Desktop trial pending.
+**Status:** 0.2.4 done. Desktop trial passed on 2026-11-28 (W13).
 
 ## Goal
 
@@ -59,20 +59,27 @@ feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
   - text-input-v3 enables the focused editable field and sends surrounding
     text and caret geometry. Compose works with the compiled keyboard layouts.
   - Gallery and Signal Decoder smoke tests pass on headless tam-pane.
-    Fred's desktop trial is pending.
+    On the live desktop, the agent drove a gallery counter, Ctrl+R
+    confirmation plus Escape, and Signal Decoder search for "cho"
+    (ÉCHO). Fred confirmed the result (W13).
 - **0.2.3** Popups and splits (implemented 2026-11-28)
   - Dropdown on xdg_popup (needs xdg_positioner requests).
   - Tooltip on xdg_popup after a hover delay, with no timer while idle.
   - Panes: horizontal and vertical splits with a draggable handle.
   - Confirmation dialog in the parent window, with Cancel as default.
   - The gallery and Signal Decoder exercise the widgets. Offscreen, wire
-    and headless popup checks pass. Fred's desktop trial is pending.
+    and headless popup checks pass. On the live desktop the agent drove
+    the dropdown popup and list refilter; Fred checked divider drags,
+    hover tooltips and output moves, then confirmed all looked good
+    (W13).
 - **0.2.4** tam-keys finish (implemented 2026-11-28)
   - Badge, pill and raised monospace keycap labels, plus themed card boxes.
   - Keyboard shortcuts inhibit (privileged global under tam-pane).
   - Cursor shapes for text and resize handles.
   - Physical key filter for shortcut capture and macro recording.
   - The census maps each use to a toolkit API. P03 verifies app parity.
+  - Badge, pill and keycap styles, capture paths and resize cursors were
+    seen in the gallery and current-build Ta desktop trial (W13).
 
 ## Acceptance
 
@@ -80,7 +87,8 @@ feature. The list comes from a census of tam-keys 0.1.9 `src/ui.c`
   drawing) and appears in `sandbox/` (a widget gallery app).
 - `make sanitize` is clean; fuzz tests cover GPOS and any new parser.
 - The headless check exercises a popup (dropdown open and close).
-- Fred tries the gallery on tam-pane.
+- Fred tried the gallery and Signal Decoder on live tam-pane on
+  2026-11-28 and confirmed "Everything looked good" (W13).
 
 ## Dependencies
 

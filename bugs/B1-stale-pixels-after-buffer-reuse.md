@@ -24,7 +24,8 @@ Every presented buffer shows the current frame.
 Depends on timing: the compositor must hand back the first buffer for
 several frames in a row and then keep it for one frame. Not yet seen on a
 desktop. `tests/test_frames.c` (`test_reused_buffer`) replays the buffer
-order exactly: A, B, A (relayout), A, A, B.
+order exactly: A, B, A (relayout), A, A, B. It was not seen in the
+2026-11-28 desktop trial (W13); the replay test remains the evidence.
 
 ## Cause
 

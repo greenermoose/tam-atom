@@ -5,8 +5,9 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 - **Current version:** 0.3.4 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
-  verified). PH02 implementation complete (0.2.4), desktop trial pending.
-  PH03 has an opt-in tam-keys browsing preview (0.3.0).
+  verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
+  desktop trial passed. PH03 is complete: the tam-keys Ta port reached
+  parity and passed its desktop trial. The opt-in EFL build remains.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
   1.0 freezes the API.
@@ -16,8 +17,8 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | Phase | Versions | Goal | Plan | Status |
 |---|---|---|---|---|
 | PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | Done |
-| PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Implemented. Desktop trial pending. |
-| PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | In progress |
+| PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Done |
+| PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | Done; opt-in EFL build kept |
 | PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | Planned |
 | PH05 | 0.5.x | Controls and forms: switches, sliders, chips, meters, calendar | [P05-controls-and-forms.md](plans/P05-controls-and-forms.md) | Planned |
 | PH06 | 0.6.x | Drawing and motion: paths, curves, plots, transitions, images | [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md) | Planned |
@@ -57,17 +58,17 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 |---|---|---|
 | 0.2.0 | GPOS kerning, key repeat, keysym names, accelerators, focus by arrow keys | Done (2026-11-28) |
 | 0.2.1 | Scroller with themed scrollbars, virtualized list, table | Implemented (2026-11-28) |
-| 0.2.2 | Single-line and multi-line entry, selection, clipboard, text-input-v3 | Implemented (2026-11-28). Desktop trial pending. |
-| 0.2.3 | Panes, dropdown (xdg_popup), tooltip, confirmation dialog | Implemented (2026-11-28). Desktop trial pending. |
-| 0.2.4 | Badge, pill and keycap styles, capture APIs, resize cursors, and tam-keys census | Implemented (2026-11-28). Desktop trial pending. |
+| 0.2.2 | Single-line and multi-line entry, selection, clipboard, text-input-v3 | Done (2026-11-28). Desktop trial passed. |
+| 0.2.3 | Panes, dropdown (xdg_popup), tooltip, confirmation dialog | Done (2026-11-28). Desktop trial passed. |
+| 0.2.4 | Badge, pill and keycap styles, capture APIs, resize cursors, and tam-keys census | Done (2026-11-28). Desktop trial passed. |
 
 ### Phase PH03: tam-keys on tam-atom (0.3.x) — [P03-port-tam-keys.md](plans/P03-port-tam-keys.md)
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.3.0 | tam-keys browsing preview builds with `make UI=Ta`; parity checklist written | Implemented. Desktop trial pending. |
-| 0.3.1 | Parity reached; EFL, wayland-client and xkbcommon removed from tam-keys | Planned |
-| 0.3.2 | Fred's review fixes; tam-keys' EFL workaround bugs closed | Planned |
+| 0.3.0 | tam-keys browsing preview builds with `make UI=Ta`; parity checklist written | Done (2026-11-28). Desktop trial passed. |
+| 0.3.1 | Parity reached; EFL, wayland-client and xkbcommon removed from tam-keys | Done (2026-11-28). Ta binary links libc and libm. |
+| 0.3.2 | Fred's review fixes; tam-keys' EFL workaround bugs closed | Done (2026-11-28). EFL fallback kept by choice. |
 
 ### Phase PH04: Desktop surfaces (0.4.x) — [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md)
 

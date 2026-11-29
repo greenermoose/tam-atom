@@ -3,29 +3,26 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with W12
+Updated: 2026-11-28, with W13
 
 STATE
 
-  Version 0.3.4 on dev. PH01 is complete: the desktop idle check passed
-  on live tam-pane (0 CPU ticks, 0 wakeups in 4s). Scroll-only updates
-  move the existing layout (B3), improving thumb dragging in the
-  tam-keys Availability table. The toolkit and preview suites pass. The
-  default tam-keys build uses EFL. Its parity checklist is in
-  plans/P05-ta-parity.md. Fred ran the foundation demo and reviewed it
-  on MSI, Dell, and HP.
+  Version 0.3.4 on dev. PH01, PH02 and PH03 are done. The gallery,
+  Signal Decoder and Ta tam-keys passed live desktop trials; Fred
+  checked pointer drags, tooltips, Availability thumb drag and output
+  moves, then confirmed "Everything looked good" (W13). Toolkit and
+  preview suites pass. The Ta binary links only libc and libm. The
+  opt-in EFL tam-keys build still builds.
 
 NEXT
 
-  1. Address Fred’s desktop findings from the tam-keys parity checklist.
-  2. Switch the default after parity checks and Fred’s trial pass.
+  1. Start PH04 desktop surfaces: layer shell, anchored popups and
+     tooltips. See plans/P04-desktop-surfaces.md.
+  2. Keep the opt-in EFL build until Fred decides whether to drop it.
 
 WAITING FOR FRED
 
-  - tam-keys desktop preview at 1x and fractional scale, with popup
-    filters, keyboard navigation, clipboard transfer, and output moves.
-  - Desktop trial of the gallery and Signal Decoder on tam-pane,
-    including real-seat popup grabs, text and IME, and shortcut capture.
+  Decide whether `make UI=efl` stays as a tam-keys fallback.
 
 WATCH OUT
 
