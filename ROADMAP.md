@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.4.8 (`dev`)
+- **Current version:** 0.4.9 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -29,6 +29,10 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 ## Decided
 
+- 2026-11-30, Fred: adopt libtam's recorded consumer migrations with the
+  libtam 0.20.7 upgrade (libtam work/W36). 0.4.9 replaces `src/loop/`
+  with libtam's `tam_loop`, from the `tam-loop-proof` branch; the
+  `atom_loop_*` calls stay as thin wrappers.
 - 2026-11-28, Fred: build our own toolkit, `tam-atom`, in C17 with no
   dependency but the C library and libtam, following tam-idol. Start
   with the bare minimum to build tam-keys, and plan through to rewriting

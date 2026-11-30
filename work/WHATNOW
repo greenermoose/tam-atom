@@ -7,6 +7,14 @@ Updated: 2026-11-30, with the libtam 0.20.7 upgrade (libtam work/W36)
 
 STATE
 
+  0.4.9 on dev: the main loop is libtam's tam_loop (libtam P05; the
+  tam-loop-proof branch landed on current dev). src/loop/ is gone;
+  atom_loop_* are inline wrappers in include/atom/loop.h that keep atom's
+  contract (atom_loop_timer returns 0 on failure), and atom_main_loop()
+  creates the loop on first use, as the static loop worked before
+  atom_init. make test and make sanitize pass; tam-dock and tam-keys
+  pass make test against it.
+
   0.4.8 on dev: built and tested against libtam 0.20.7, which is
   now the floor (libtam work/W36).
 

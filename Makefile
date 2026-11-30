@@ -50,7 +50,7 @@ COMPOSE_SRC = layouts/compose
 
 # The layers, bottom up (arch/layers.md). One archive: static linking
 # takes only the objects a program uses.
-SRCS = src/loop/loop.c \
+SRCS = \
 	src/draw/draw.c \
 	src/font/ttf.c src/font/kern.c src/font/raster.c src/font/font.c src/font/text.c \
 	src/theme/theme.c src/theme/tamarack.c \
