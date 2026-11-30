@@ -3,9 +3,13 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-30, with W23
+Updated: 2026-11-30, with W24
 
 STATE
+
+  0.4.12 on dev: windows are not laid out before their first configure,
+  so a new popup's scroller no longer opens scrolled to the focus, and
+  the keypad types digits with Num Lock (W24, for tam-dock 0.2.8).
 
   0.4.11 on dev: antialiased polygon, polyline and disc drawing and a
   canvas widget with draw and input callbacks, pulled forward from P06
@@ -46,6 +50,8 @@ NEXT
   1. Add exact opaque regions and a bar sample. Fred tries the bar on
      one monitor. See plans/P04-desktop-surfaces.md.
   2. Keep the opt-in EFL build until Fred decides whether to drop it.
+  3. tam-last shares the keymap's origin. Check whether its keypad
+     digits have the gap W24 fixed here, and fix it there if so.
 
 WAITING FOR FRED
 

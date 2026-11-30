@@ -194,9 +194,21 @@ uint32_t atom_keymap_us(uint32_t code, bool shift, bool caps)
 		shift ? ATOM_MOD_SHIFT : 0u, caps);
 }
 
+/* The keypad's digits and point type with Num Lock on (Shift inverts it, as
+ * keypad_name below says); the layout tables hold only its operators. */
+static uint32_t keypad_char(const struct atom_kbd *k, uint32_t code)
+{
+	static const char digits[] = "789\0" "456\0" "1230.";
+	if (code < ATOM_KEY_KP7 || code > ATOM_KEY_KPDOT)
+		return 0;
+	bool numeric = k->num != ((atom_kbd_mods(k) & ATOM_MOD_SHIFT) != 0);
+	return numeric ? (unsigned char)digits[code - ATOM_KEY_KP7] : 0;
+}
+
 uint32_t atom_kbd_char(const struct atom_kbd *k, uint32_t code)
 {
-	return atom_layout_lookup(k->layout, code, atom_kbd_mods(k), k->caps);
+	uint32_t cp = keypad_char(k, code);
+	return cp ? cp : atom_layout_lookup(k->layout, code, atom_kbd_mods(k), k->caps);
 }
 
 /* XKB names for punctuation and non-ASCII characters in our layouts.

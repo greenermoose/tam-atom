@@ -332,6 +332,38 @@ static void test_keyboard_scroller(unsigned scale)
 	settle();
 }
 
+
+/* A popup is created before the compositor configures it. A layout at
+ * that zero size made the scroller reveal the focused widget in an empty
+ * view, and the scroll stuck once the real size arrived (tam-dock 0.2.8
+ * calendar). Unconfigured windows are not laid out. */
+static void test_unconfigured_reveal(unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(220, 160, scale);
+	atom_widget *scroller = atom_scroller_add(win);
+	atom_expand(scroller, 1, 1);
+	atom_widget *content = atom_box_add(scroller, ATOM_VERTICAL);
+	atom_min_size(atom_box_add(content, ATOM_VERTICAL), 10, 30);
+	atom_widget *button = atom_button_add(content, "Today");
+	atom_min_size(atom_box_add(content, ATOM_VERTICAL), 10, 400);
+	struct atom_win *w = atom__win(win);
+	int width = w->w, height = w->h;
+	w->configured = false;
+	w->w = w->h = 0;
+	atom_focus(button);
+	atom__win_update(win);
+	CHECK(w->need_layout);
+	w->configured = true;
+	w->w = width;
+	w->h = height;
+	atom_win_render(win);
+	struct atom_scroll *scroll = scroller->priv;
+	CHECK(scroll->offset[1] == 0);
+	CHECK(atom_focused(button));
+	atom_del(win);
+	settle();
+}
+
 static void test_nested_scroll(void)
 {
 	atom_widget *win = atom_win_offscreen(220, 160, 120);
@@ -1335,6 +1367,8 @@ int main(int argc, char **argv)
 
 	test_keyboard_scroller(120);
 	test_keyboard_scroller(150);
+	test_unconfigured_reveal(120);
+	test_unconfigured_reveal(150);
 	test_scroll_drag_without_layout(120);
 	test_scroll_drag_without_layout(150);
 	test_navigation();

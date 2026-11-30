@@ -174,7 +174,9 @@ void atom__win_update(void *data)
 			set_device_size(root);
 		}
 	}
-	if (win->need_layout)
+	/* Not before the first configure: a layout at zero size would make
+	 * scrollers reveal the focus in an empty view and keep that offset. */
+	if (win->need_layout && win->configured)
 		layout(root);
 	if (win->wl_open)
 		atom__entry_ime_sync(win->focus);

@@ -31,6 +31,23 @@ int main(void)
 	CHECK(atom_kbd_char(&k, ATOM_KEY_A) == 'A');
 	CHECK(atom_kbd_char(&k, ATOM_KEY_1) == '1');
 	atom_kbd_modifiers(&k, 0, 0);
+	/* The keypad types digits with Num Lock, and Shift inverts that. */
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KP7) == 0);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KPDOT) == 0);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KPMINUS) == '-');
+	atom_kbd_modifiers(&k, 0, ATOM_XKB_MOD2);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KP7) == '7');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KP5) == '5');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KP1) == '1');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KP0) == '0');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KPDOT) == '.');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KPMINUS) == '-');
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KPPLUS) == '+');
+	atom_kbd_modifiers(&k, ATOM_XKB_SHIFT, ATOM_XKB_MOD2);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KP7) == 0);
+	atom_kbd_modifiers(&k, ATOM_XKB_SHIFT, 0);
+	CHECK(atom_kbd_char(&k, ATOM_KEY_KP3) == '3');
+	atom_kbd_modifiers(&k, 0, 0);
 	CHECK(atom_key_is_modifier(ATOM_KEY_LEFTCTRL));
 	CHECK(!atom_key_is_modifier(ATOM_KEY_TAB));
 

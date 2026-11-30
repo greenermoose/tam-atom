@@ -1,0 +1,41 @@
+W24 UNCONFIGURED LAYOUT AND KEYPAD DIGITS
+
+Date: 2026-11-30
+AI harness: Claude Code 2.1.332
+AI model: claude-opus-5-5
+
+GUIDANCE
+
+  Found during the tam-dock 0.2.8 calendar trial (tam-dock W22).
+  Fred: "It opens scrolled down a bit. Why?"
+  Asked how to handle the cause, Fred chose "Fix tam-atom".
+  Fred: "Typing numbers in the keypad doesn't work for the Life bar
+  modal. I have to use the row of numbers on the keyboard."
+
+DONE
+
+  - 0.4.12: atom__win_update no longer lays out a window before its
+    first configure, as the input paths already did. A new popup was
+    laid out at zero size; a scroller then revealed the focused widget
+    in an empty view (offset = its position) and kept that offset at
+    the real size. tam-dock's calendar opened one row down. Logging in
+    the tam-dock headless seat proof showed the zero-width first pass.
+    test_ui's test_unconfigured_reveal reproduces it at scales 1 and
+    1.25; it failed before the fix.
+  - 0.4.12: atom_kbd_char types the keypad digits and point when Num
+    Lock is on, with Shift inverting, the rule keypad_name already used.
+    No layout table holds them, so they typed nothing. test_keys covers
+    Num Lock off, on, and Shift either way. Fred confirmed it in the
+    tam-dock preview.
+  - make test and make sanitize passed. tam-dock 0.2.8 and tam-keys
+    make test passed against 0.4.12.
+
+FAILED
+
+  - A tam-dock workaround (scroll to the top when the panel renders)
+    did not help, because the reveal ran after it in the same layout.
+
+HANDOFF
+
+  tam-last shares the keymap's origin (UPSTREAM.md); check whether its
+  keypad has the same gap. Exact opaque regions are still next.
