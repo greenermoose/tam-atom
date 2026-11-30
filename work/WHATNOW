@@ -3,9 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-29, with W22
+Updated: 2026-11-30, with the libtam 0.20.7 upgrade (libtam work/W36)
 
 STATE
+
+  0.4.8 on dev: built and tested against libtam 0.20.7, which is
+  now the floor (libtam work/W36).
 
   Version 0.4.7 on dev. W22 adds button-aware press callbacks.
   W21 adds passive multiline layer tooltips.
