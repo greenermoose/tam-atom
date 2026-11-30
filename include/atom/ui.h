@@ -140,6 +140,12 @@ void atom_win_prepare_layout_set(atom_widget *win, atom_prepare_layout_cb cb,
 typedef bool (*atom_surface_press_cb)(atom_widget *hit, int x, int y, void *data);
 void atom_win_press_set(atom_widget *win, atom_surface_press_cb cb, void *data);
 
+/* Observe pointer entry and departure for the whole surface. Motion between
+ * child widgets does not report a transition. The callback may change layout
+ * but must keep win alive. A NULL callback removes the observer. */
+typedef void (*atom_surface_hover_cb)(atom_widget *win, bool inside, void *data);
+void atom_win_hover_set(atom_widget *win, atom_surface_hover_cb cb, void *data);
+
 /* Observe a completed, unmodified left or right click on the window.
  * Coordinates are in logical pixels. The hit widget is borrowed for the
  * duration of the callback; schedule tree changes for after it returns. */

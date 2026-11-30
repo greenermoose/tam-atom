@@ -34,6 +34,8 @@ what the fred.* bar apps stand on.
   The tam-dock Go preview proves inward placement and dismissal.
 - **0.4.4** Opt-in ARGB8888 layer buffers with premultiplied drawing.
   tam-dock uses them for shortcut menus with a transparent backdrop.
+- **0.4.5** Surface pointer entry and departure callbacks. The dock uses
+  them to reveal inactive indicators on the hovered output.
 - **Next** Tooltips and opaque regions.
   - Tooltips on layer surfaces.
   - Compute opaque regions from the widget tree so tam-pane can skip

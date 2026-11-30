@@ -3,13 +3,14 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-29, with W19
+Updated: 2026-11-29, with W20
 
 STATE
 
-  Version 0.4.4 on dev. W19 adds opt-in premultiplied ARGB layer
-  buffers for tam-dock shortcut menus. W18 adds a window preparation callback and
-  horizontal box fit query for dock overflow. Go proves grabbing
+  Version 0.4.5 on dev. W20 adds a whole-surface pointer observer for
+  tam-dock indicator reveal. The toolkit suite passed. W19 adds opt-in premultiplied ARGB layer
+  buffers for tam-dock shortcut menus. W18 adds a window preparation
+  callback and horizontal box fit query for dock overflow. Go proves grabbing
   layer popups on both edges.
   See W17. PH01, PH02 and PH03 are done, with live
   desktop trials (W13). PH04 has started: 0.4.0 maps layer-shell

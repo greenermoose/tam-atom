@@ -1029,6 +1029,37 @@ static void test_centered_row(int width, unsigned scale)
 	settle();
 }
 
+void atom__test_pointer_leave(atom_widget *root);
+
+static void record_hover(atom_widget *win, bool inside, void *data)
+{
+	(void)win;
+	unsigned *counts = data;
+	counts[inside]++;
+}
+
+static void test_surface_hover(void)
+{
+	atom_widget *win = atom_win_offscreen(200, 80, 150);
+	atom_button_add(win, "First");
+	atom_button_add(win, "Second");
+	atom_win_render(win);
+	unsigned counts[2] = {0};
+	atom_win_hover_set(win, record_hover, counts);
+	atom__test_pointer(win, 5, 5);
+	atom__test_pointer(win, 100, 35);
+	CHECK(counts[1] == 1 && counts[0] == 0);
+	atom__test_pointer_leave(win);
+	atom__test_pointer_leave(win);
+	CHECK(counts[1] == 1 && counts[0] == 1);
+	atom__test_pointer(win, 100, 35);
+	CHECK(counts[1] == 2);
+	atom_win_hover_set(win, NULL, NULL);
+	atom__test_pointer_leave(win);
+	CHECK(counts[0] == 1);
+	atom_del(win);
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -1201,6 +1232,7 @@ int main(int argc, char **argv)
 	test_scroll_drag_without_layout(120);
 	test_scroll_drag_without_layout(150);
 	test_navigation();
+	test_surface_hover();
 	test_repeat();
 	test_entry(120);
 	test_entry(150);

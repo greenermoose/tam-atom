@@ -43,6 +43,8 @@ struct atom_win {
 	atom_widget *local_layout;
 	int pointer_x, pointer_y;
 	bool pointer_inside, reveal_focus;
+	atom_surface_hover_cb surface_hover;
+	void *surface_hover_data;
 	atom_surface_press_cb press;
 	void *press_data;
 	atom_surface_click_cb click;

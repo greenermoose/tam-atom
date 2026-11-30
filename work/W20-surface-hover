@@ -1,0 +1,28 @@
+W20 SURFACE HOVER
+
+Date: 2026-11-29
+AI harness: codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W19
+
+GUIDANCE
+
+  Fred: "Do the next work slice for tam-dock"
+  Fred: "Preserve hover reveal"
+  Fred: "Plan approved. Proceed."
+
+DONE
+
+  - Added an opt-in window observer for pointer entry and departure.
+    Moving between children never toggles the observer. Dock 0.2.1 uses
+    it to reveal inactive indicators.
+  - make test passed, including 403 UI checks and the headless suite.
+
+FAILED
+
+  - The sandbox prevented the first socket bind. The isolated headless
+    suite passed outside it.
+
+HANDOFF
+
+  Next on the toolkit roadmap is layer-surface tooltip support.

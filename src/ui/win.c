@@ -365,6 +365,16 @@ static int to_device(const struct atom_win *win, double v)
 	return (int)(v * (double)win->scale120 / 120.0);
 }
 
+static void set_pointer_inside(atom_widget *root, bool inside)
+{
+	struct atom_win *win = root->priv;
+	if (win->pointer_inside == inside)
+		return;
+	win->pointer_inside = inside;
+	if (win->surface_hover)
+		win->surface_hover(root, inside, win->surface_hover_data);
+}
+
 static void on_pointer(void *ud, double x, double y)
 {
 	atom_widget *root = ud;
@@ -376,7 +386,7 @@ static void on_pointer(void *ud, double x, double y)
 	win->pointer_y = dy;
 	win->pointer_logical_x = (int)x;
 	win->pointer_logical_y = (int)y;
-	win->pointer_inside = true;
+	set_pointer_inside(root, true);
 	atom_widget *hit = atom__hit(root, dx, dy);
 	if (win->grab != NULL) {
 		/* While a button is held, only the widget that took the press
@@ -395,8 +405,7 @@ static void on_pointer(void *ud, double x, double y)
 static void on_pointer_leave(void *ud)
 {
 	atom_widget *root = ud;
-	struct atom_win *win = root->priv;
-	win->pointer_inside = false;
+	set_pointer_inside(root, false);
 	set_hover(root, NULL);
 }
 
@@ -993,6 +1002,15 @@ void atom_layer_margin_set(atom_widget *root, int top, int right, int bottom,
 	schedule(root);
 }
 
+void atom_win_hover_set(atom_widget *root, atom_surface_hover_cb cb, void *data)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	win->surface_hover = cb;
+	win->surface_hover_data = data;
+}
+
 void atom_win_click_set(atom_widget *root, atom_surface_click_cb cb, void *data)
 {
 	if (!valid_window(root))
@@ -1148,6 +1166,11 @@ void atom__test_pointer(atom_widget *root, double x, double y)
 void atom__test_button(atom_widget *root, bool pressed)
 {
 	on_button(root, ATOM_BTN_LEFT, pressed, 0);
+}
+void atom__test_pointer_leave(atom_widget *root);
+void atom__test_pointer_leave(atom_widget *root)
+{
+	on_pointer_leave(root);
 }
 void atom__test_middle(atom_widget *root)
 {
