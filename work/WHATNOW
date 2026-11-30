@@ -3,11 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-29, with W21
+Updated: 2026-11-29, with W22
 
 STATE
 
-  Version 0.4.6 on dev. W21 adds passive multiline layer tooltips.
+  Version 0.4.7 on dev. W22 adds button-aware press callbacks.
+  W21 adds passive multiline layer tooltips.
   W20 adds a whole-surface pointer observer for
   tam-dock indicator reveal. The toolkit suite passed. W19 adds opt-in premultiplied ARGB layer
   buffers for tam-dock shortcut menus. W18 adds a window preparation

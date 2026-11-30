@@ -433,6 +433,10 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 			atom_del(layer_popup);
 		return;
 	}
+	if (pressed && hit != NULL && mods == 0 && win->button_press &&
+	    win->button_press(hit, win->pointer_logical_x, win->pointer_logical_y,
+		(enum atom_pointer_button)button, win->button_press_data))
+		return;
 	if (pressed && hit != NULL && mods == 0 && win->press != NULL &&
 	    button != ATOM_BTN_MIDDLE &&
 	    win->press(hit, win->pointer_logical_x, win->pointer_logical_y,
@@ -970,6 +974,15 @@ void atom_win_prepare_layout_set(atom_widget *root, atom_prepare_layout_cb cb,
 	win->prepare_layout = cb;
 	win->prepare_layout_data = data;
 	atom__relayout(root);
+}
+
+void atom_win_button_press_set(atom_widget *root, atom_surface_button_cb cb, void *data)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	win->button_press = cb;
+	win->button_press_data = data;
 }
 
 void atom_win_press_set(atom_widget *root, atom_surface_press_cb cb, void *data)

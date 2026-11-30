@@ -1,0 +1,23 @@
+W22 BUTTON-AWARE SURFACE PRESS
+
+Date: 2026-11-29
+AI harness: codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W21
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-dock"
+  Fred selected "Clock and agenda (Recommended)".
+  Fred: "Implement the plan."
+
+DONE
+
+  - 0.4.7 provides an opt-in button-aware surface press callback.
+    Existing left and right observers still see unconsumed presses.
+  - The Atom suite passed, including dependency and Wayland checks.
+    The dock seat fixture exercised left, right, and middle presses.
+
+HANDOFF
+
+  The dock uses this callback for clock gestures.

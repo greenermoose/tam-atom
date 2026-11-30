@@ -140,6 +140,17 @@ void atom_win_prepare_layout_set(atom_widget *win, atom_prepare_layout_cb cb,
 typedef bool (*atom_surface_press_cb)(atom_widget *hit, int x, int y, void *data);
 void atom_win_press_set(atom_widget *win, atom_surface_press_cb cb, void *data);
 
+enum atom_pointer_button {
+	ATOM_POINTER_LEFT = 0x110, ATOM_POINTER_RIGHT = 0x111,
+	ATOM_POINTER_MIDDLE = 0x112
+};
+
+/* Observe unmodified presses, including middle. Return true to consume
+ * the press. The legacy observer runs for unconsumed left/right presses. */
+typedef bool (*atom_surface_button_cb)(atom_widget *hit, int x, int y,
+	enum atom_pointer_button button, void *data);
+void atom_win_button_press_set(atom_widget *win, atom_surface_button_cb cb, void *data);
+
 /* Observe pointer entry and departure for the whole surface. Motion between
  * child widgets does not report a transition. The callback may change layout
  * but must keep win alive. A NULL callback removes the observer. */
