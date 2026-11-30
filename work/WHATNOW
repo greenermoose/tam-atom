@@ -7,6 +7,8 @@ Updated: 2026-11-30, with W25
 
 STATE
 
+  0.4.14 on dev: atom_entry_insert and atom_entry_selection_get (W25).
+
   0.4.13 on dev: canvases get wheel scrolls, right and middle buttons
   with drags, typed characters and app-chosen pointer shapes, for
   tam-math's 2D and 3D graphs (W25).

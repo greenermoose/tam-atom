@@ -29,6 +29,12 @@ DONE
   - test_ui's test_canvas covers all of it at both scales. make test
     and make sanitize pass; tam-dock and tam-keys rebuild.
 
+  - 0.4.14: atom_entry_insert inserts at the caret, replacing the
+    selection, as an undoable edit (text_set resets undo, which made
+    calculator keypad buttons lose Ctrl+Z). atom_entry_selection_get
+    reports the selection, so tam-math's Ctrl+C can copy the result
+    when nothing is selected. test_entry_insert covers both.
+
 FAILED
 
   - My first test focused the canvas before removing its input; a

@@ -578,6 +578,36 @@ static int receive_request(struct atom_wire *server, struct atom_wl_display *dpy
 	return atom_ev_fd(&event);
 }
 
+static void test_entry_insert(void)
+{
+	atom_widget *win = atom_win_offscreen(200, 60, 120);
+	atom_widget *e = atom_entry_add(win);
+	size_t lo = 9, hi = 9;
+	CHECK(!atom_entry_selection_get(e, &lo, &hi) && lo == 0 && hi == 0);
+	CHECK(atom_entry_text_set(e, "1+2") == 0);
+	CHECK(atom_entry_insert(e, "×3") == 0);
+	CHECK(strcmp(atom_entry_text_get(e), "1+2×3") == 0);
+	CHECK(!atom_entry_selection_get(e, &lo, &hi) && lo == strlen("1+2×3"));
+	/* Insertion is an edit: undo takes it back. */
+	atom_focus(e);
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, true);
+	tap(win, ATOM_KEY_Z);
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, false);
+	CHECK(strcmp(atom_entry_text_get(e), "1+2") == 0);
+	/* It replaces a selection. */
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, true);
+	tap(win, ATOM_KEY_A);
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, false);
+	CHECK(atom_entry_selection_get(e, &lo, &hi) && lo == 0 && hi == 3);
+	CHECK(atom_entry_insert(e, "7") == 0);
+	CHECK(strcmp(atom_entry_text_get(e), "7") == 0);
+	atom_entry_editable_set(e, false);
+	CHECK(atom_entry_insert(e, "8") == -1);
+	CHECK(atom_entry_insert(win, "8") == -1);
+	atom_del(win);
+	settle();
+}
+
 static void test_entry_paste(void)
 {
 	int sockets[2];
@@ -1440,6 +1470,7 @@ int main(int argc, char **argv)
 	test_entry(120);
 	test_entry(150);
 	test_entry_paste();
+	test_entry_insert();
 	test_transients(120);
 	test_transients(150);
 	test_centered_row(801, 120);

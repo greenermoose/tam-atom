@@ -239,6 +239,13 @@ atom_widget *atom_entry_add(atom_widget *parent);
 atom_widget *atom_text_view_add(atom_widget *parent);
 int atom_entry_text_set(atom_widget *entry, const char *text);
 const char *atom_entry_text_get(const atom_widget *entry);
+/* Insert text at the caret, replacing any selection, as typing does:
+ * the change can be undone. -1 if the entry is not editable. */
+int atom_entry_insert(atom_widget *entry, const char *text);
+/* The selection as byte offsets into the text; true when it is not
+ * empty. With no selection, start and end are both the caret. */
+bool atom_entry_selection_get(const atom_widget *entry, size_t *start,
+	size_t *end);
 void atom_entry_placeholder_set(atom_widget *entry, const char *text);
 void atom_entry_editable_set(atom_widget *entry, bool editable);
 /* Publish UTF-8 text using the window's most recent input serial.

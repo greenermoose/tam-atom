@@ -216,6 +216,31 @@ int atom_entry_text_set(atom_widget *w, const char *text)
 		text != NULL ? text : "", text != NULL ? strnlen(text, TEXT_LIMIT + 1) : 0, false);
 }
 
+int atom_entry_insert(atom_widget *w, const char *text)
+{
+	if (!atom__entry_is(w) || text == NULL)
+		return -1;
+	struct entry *e = w->priv;
+	if (!e->editable)
+		return -1;
+	return insert(w, text, strnlen(text, TEXT_LIMIT + 1));
+}
+
+bool atom_entry_selection_get(const atom_widget *w, size_t *start, size_t *end)
+{
+	size_t lo = 0, hi = 0;
+	if (atom__entry_is(w)) {
+		const struct entry *e = w->priv;
+		lo = lower(&e->edit);
+		hi = upper(&e->edit);
+	}
+	if (start != NULL)
+		*start = lo;
+	if (end != NULL)
+		*end = hi;
+	return lo != hi;
+}
+
 const char *atom_entry_text_get(const atom_widget *w)
 {
 	return atom__entry_is(w) ? value(w->priv) : "";
