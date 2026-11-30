@@ -289,16 +289,19 @@ double atom_panes_ratio_get(const atom_widget *panes);
  * place in device pixels with the clip already limited to it; use the
  * atom_draw_* calls. Give it a size with atom_min_size and atom_expand.
  * With an input callback the canvas takes keyboard focus and receives
- * pointer motion, departure, presses (holding the pointer while a button
- * is down), releases and keys, at positions relative to its top left in
- * device pixels. Return true when the input was used. Call
+ * pointer motion, departure, presses of the left, middle and right
+ * buttons (holding the pointer while a button is down, so a drag keeps
+ * reporting), releases, wheel scrolls and keys, at positions relative
+ * to its top left in device pixels. Return true when the input was
+ * used; an unused scroll goes on to the canvas's ancestors. Call
  * atom_canvas_redraw after the app's data changes. */
 enum atom_canvas_input_type {
 	ATOM_CANVAS_MOTION,
 	ATOM_CANVAS_LEAVE,
 	ATOM_CANVAS_PRESS,
 	ATOM_CANVAS_RELEASE,
-	ATOM_CANVAS_KEY
+	ATOM_CANVAS_KEY,
+	ATOM_CANVAS_SCROLL
 };
 
 struct atom_canvas_input {
@@ -308,6 +311,22 @@ struct atom_canvas_input {
 	uint32_t key;    /* ATOM_KEY_* */
 	unsigned mods;   /* ATOM_MOD_* */
 	bool inside;     /* motion and release: the pointer is over it */
+	uint32_t cp;     /* key: the character it types, or 0 */
+	enum atom_orient axis; /* scroll: ATOM_VERTICAL for the wheel */
+	double delta;    /* scroll: device pixels, positive down or right;
+	                  * one wheel notch is 48 logical pixels */
+};
+
+/* The pointer shape over a canvas. A canvas with an input callback
+ * shows COL_RESIZE until the app chooses another. */
+enum atom_canvas_cursor {
+	ATOM_CANVAS_CURSOR_DEFAULT,
+	ATOM_CANVAS_CURSOR_POINTER,
+	ATOM_CANVAS_CURSOR_CROSSHAIR,
+	ATOM_CANVAS_CURSOR_MOVE,
+	ATOM_CANVAS_CURSOR_GRAB,
+	ATOM_CANVAS_CURSOR_GRABBING,
+	ATOM_CANVAS_CURSOR_COL_RESIZE
 };
 
 typedef void (*atom_canvas_draw_cb)(atom_widget *canvas,
@@ -319,6 +338,7 @@ atom_widget *atom_canvas_add(atom_widget *parent, atom_canvas_draw_cb draw,
 void atom_canvas_input_set(atom_widget *canvas, atom_canvas_input_cb input,
 	void *data);
 void atom_canvas_redraw(atom_widget *canvas);
+void atom_canvas_cursor_set(atom_widget *canvas, enum atom_canvas_cursor c);
 
 /* For drawing callbacks: logical to device pixels in w's window, w's
  * theme colour for prop (or the palette colour of that name), and a

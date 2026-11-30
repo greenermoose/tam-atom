@@ -332,6 +332,17 @@ static uint32_t widget_cursor(const atom_widget *w)
 	return ATOM_CURSOR_SHAPE_DEFAULT;
 }
 
+void atom__cursor_refresh(atom_widget *w)
+{
+	struct atom_win *win = atom__win(w);
+	if (win == NULL)
+		return;
+	atom_widget *shown = win->grab != NULL && win->grab->cls->cursor != NULL ?
+		win->grab : win->hover;
+	if (shown == w)
+		atom_wl_window_set_cursor(&win->wl, widget_cursor(w));
+}
+
 static void set_hover(atom_widget *root, atom_widget *w)
 {
 	struct atom_win *win = root->priv;
@@ -458,10 +469,20 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 					win->click_data);
 		}
 	}
-	if (button == ATOM_BTN_RIGHT)
+	/* A canvas that takes input gets every button; a second button
+	 * during a drag goes to the widget holding the pointer. */
+	bool held_canvas = win->grab != NULL &&
+		atom__canvas_takes_input(win->grab);
+	if (held_canvas && button != win->grab_button) {
+		send(win->grab, &(struct atom_event){
+			.type = pressed ? ATOM_EV_PRESS : ATOM_EV_RELEASE,
+			.x = win->pointer_x, .y = win->pointer_y, .button = button,
+			.mods = mods, .inside = hit == win->grab });
 		return;
-	if (button == ATOM_BTN_MIDDLE) {
-		if (pressed && atom__entry_is(hit))
+	}
+	if (button != ATOM_BTN_LEFT && !(pressed ?
+	    win->grab == NULL && atom__canvas_takes_input(hit) : held_canvas)) {
+		if (button == ATOM_BTN_MIDDLE && pressed && atom__entry_is(hit))
 			send(hit, &(struct atom_event){ .type = ATOM_EV_PRESS,
 				.x = win->pointer_x, .y = win->pointer_y, .button = button,
 				.mods = mods, .inside = true });
@@ -473,6 +494,7 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 		if (t == NULL || atom_disabled_get(t))
 			return;
 		win->grab = t;
+		win->grab_button = button;
 		t->pressed = true;
 		send(t, &(struct atom_event){ .type = ATOM_EV_PRESS,
 			.x = win->pointer_x, .y = win->pointer_y,
@@ -507,8 +529,10 @@ static void on_axis(void *ud, uint32_t axis, double value, int32_t v120)
 		return;
 	struct atom_event ev = {
 		.type = ATOM_EV_SCROLL,
+		.x = win->pointer_x, .y = win->pointer_y,
 		.axis = axis == 0 ? ATOM_VERTICAL : ATOM_HORIZONTAL,
 		.delta = logical * win->scale120 / 120.0,
+		.mods = atom_kbd_mods(&win->kbd),
 	};
 	for (atom_widget *w = atom__hit(root, win->pointer_x, win->pointer_y);
 	     w != NULL; w = w->parent) {
@@ -1181,6 +1205,11 @@ void atom__test_pointer(atom_widget *root, double x, double y)
 void atom__test_button(atom_widget *root, bool pressed)
 {
 	on_button(root, ATOM_BTN_LEFT, pressed, 0);
+}
+void atom__test_button_n(atom_widget *root, uint32_t button, bool pressed);
+void atom__test_button_n(atom_widget *root, uint32_t button, bool pressed)
+{
+	on_button(root, button, pressed, 0);
 }
 void atom__test_pointer_leave(atom_widget *root);
 void atom__test_pointer_leave(atom_widget *root)

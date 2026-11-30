@@ -6,7 +6,9 @@ tide curve in tam-dock 0.2.6, so 0.4.11 pulled a subset forward:
 coverage from the glyph rasterizer), and the canvas widget with draw and
 input callbacks. Béziers, joins and caps beyond a mitred ribbon, gradients,
 the plot widget, transitions and images remain here. See
-[W23](../work/W23-canvas).
+[W23](../work/W23-canvas). 0.4.13 added wheel scrolls, every pointer
+button, typed characters and pointer shapes to it for tam-math's graphs
+([W25](../work/W25-canvas-input)).
 
 ## Goal
 

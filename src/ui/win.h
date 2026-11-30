@@ -40,6 +40,7 @@ struct atom_win {
 	struct atom_frames frames;    /* keeps both buffers current */
 	char *title;
 	atom_widget *focus, *hover, *grab, *modal;
+	uint32_t grab_button;      /* the button whose press took grab */
 	struct atom_popup_state popup;
 	atom_widget *local_layout;
 	int pointer_x, pointer_y;

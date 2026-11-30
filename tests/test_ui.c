@@ -22,6 +22,7 @@ void atom__test_repeat_info(atom_widget *root, int32_t rate, int32_t delay);
 void atom__test_focus_out(atom_widget *root);
 
 void atom__test_axis(atom_widget *root, uint32_t axis, double value, int32_t v120);
+void atom__test_button_n(atom_widget *root, uint32_t button, bool pressed);
 
 static int clicks, closes, destroys, escapes;
 
@@ -1093,10 +1094,14 @@ static void test_surface_hover(void)
 }
 
 struct canvas_probe {
-	unsigned draws, motions, leaves, presses, releases, keys;
+	unsigned draws, motions, leaves, presses, releases, keys, scrolls;
 	struct atom_rect area;
 	int x, y;
-	uint32_t key;
+	uint32_t key, cp, button;
+	unsigned mods;
+	double delta;
+	enum atom_orient axis;
+	bool use_scroll;
 };
 
 static void probe_draw(atom_widget *canvas, struct atom_surface *s,
@@ -1122,12 +1127,24 @@ static bool probe_input(atom_widget *canvas, const struct atom_canvas_input *in,
 	switch (in->type) {
 	case ATOM_CANVAS_MOTION: p->motions++; p->x = in->x; p->y = in->y; return true;
 	case ATOM_CANVAS_LEAVE: p->leaves++; return true;
-	case ATOM_CANVAS_PRESS: p->presses++; return true;
-	case ATOM_CANVAS_RELEASE: p->releases++; return true;
+	case ATOM_CANVAS_PRESS:
+		p->presses++;
+		p->button = in->button;
+		p->mods = in->mods;
+		return true;
+	case ATOM_CANVAS_RELEASE: p->releases++; p->button = in->button; return true;
 	case ATOM_CANVAS_KEY:
 		p->keys++;
 		p->key = in->key;
-		return in->key == ATOM_KEY_RIGHT;
+		p->cp = in->cp;
+		return in->key == ATOM_KEY_RIGHT || in->cp == '7';
+	case ATOM_CANVAS_SCROLL:
+		p->scrolls++;
+		p->x = in->x;
+		p->y = in->y;
+		p->delta = in->delta;
+		p->axis = in->axis;
+		return p->use_scroll;
 	}
 	return false;
 }
@@ -1189,9 +1206,55 @@ static void test_canvas(unsigned scale)
 	CHECK(probe.draws == draws);
 	tap(win, ATOM_KEY_UP);
 	CHECK(probe.keys == 2 && !atom_focused(canvas));
+
+	/* A key reports the character it types. */
+	atom_focus(canvas);
+	tap(win, ATOM_KEY_7);
+	CHECK(probe.key == ATOM_KEY_7 && probe.cp == '7');
+
+	/* Right and middle buttons reach the canvas and hold the pointer;
+	 * a second button during a drag goes to it too. */
+	hover_widget(canvas, scale);
+	unsigned presses = probe.presses, releases = probe.releases;
+	atom__test_button_n(win, 0x111, true);
+	CHECK(probe.presses == presses + 1 && probe.button == 0x111);
+	atom__test_pointer(win, 1, 1);
+	atom__test_button_n(win, 0x112, true);
+	CHECK(probe.presses == presses + 2 && probe.button == 0x112);
+	atom__test_button_n(win, 0x112, false);
+	CHECK(probe.releases == releases + 1);
+	CHECK(atom__win(win)->grab == canvas);
+	atom__test_button_n(win, 0x111, false);
+	CHECK(probe.releases == releases + 2 && atom__win(win)->grab == NULL);
+
+	/* The wheel reaches the canvas at the pointer, in device pixels. */
+	hover_widget(canvas, scale);
+	probe.use_scroll = true;
+	atom__test_axis(win, 0, 10, 120);
+	CHECK(probe.scrolls == 1 && probe.axis == ATOM_VERTICAL &&
+		probe.delta > 0 && probe.x == g.w / 2 && probe.y == g.h / 2);
+	atom__test_axis(win, 1, -10, -120);
+	CHECK(probe.scrolls == 2 && probe.axis == ATOM_HORIZONTAL &&
+		probe.delta < 0);
+
+	/* The app chooses the pointer shape. */
+	atom_canvas_cursor_set(canvas, ATOM_CANVAS_CURSOR_GRAB);
+	CHECK(atom__win(win)->wl.cursor_shape == ATOM_CURSOR_SHAPE_GRAB);
+	atom_canvas_cursor_set(canvas, ATOM_CANVAS_CURSOR_CROSSHAIR);
+	hover_widget(before, scale);
+	hover_widget(canvas, scale);
+	CHECK(atom__win(win)->wl.cursor_shape == ATOM_CURSOR_SHAPE_CROSSHAIR);
+
+	atom_focus(before);
 	atom_canvas_input_set(canvas, NULL, NULL);
 	atom_focus(canvas);
 	CHECK(!atom_focused(canvas));
+	/* Without input, the right button does not reach it. */
+	presses = probe.presses;
+	hover_widget(canvas, scale);
+	atom__test_button_n(win, 0x111, true);
+	atom__test_button_n(win, 0x111, false);
+	CHECK(probe.presses == presses);
 	atom_del(win);
 	settle();
 }

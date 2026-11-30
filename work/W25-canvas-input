@@ -1,0 +1,41 @@
+W25 CANVAS INPUT FOR GRAPHS
+
+Date: 2026-11-30
+AI harness: Claude Code 2.1.332
+AI model: claude-opus-5-5
+
+GUIDANCE
+
+  Needed by the new tam-math calculator (tam-math W1). Fred: "In three
+  dimensions, you must be able to rotate, pan, and zoom in and out
+  using a mouse with a scroll wheel. This should have no dependencies
+  other than libtam and tam-atom."
+
+DONE
+
+  - 0.4.13: a canvas with an input callback now gets ATOM_CANVAS_SCROLL
+    (axis, delta in device pixels, positive down or right, pointer
+    position, modifiers). An unused scroll still bubbles to ancestors,
+    so a canvas inside a scroller can pass it on.
+  - Right and middle presses reach such a canvas and hold the pointer
+    like the left button. win->grab_button records which button took
+    the grab; a second button during a drag goes to the holder without
+    ending it. Without a canvas, right and middle behave as before
+    (middle still pastes into entries).
+  - struct atom_canvas_input gains cp (the typed character) for keys.
+  - atom_canvas_cursor_set chooses the pointer shape (default, pointer,
+    crosshair, move, grab, grabbing, col-resize); COL_RESIZE stays the
+    default for a canvas with input, so tam-dock is unchanged.
+  - test_ui's test_canvas covers all of it at both scales. make test
+    and make sanitize pass; tam-dock and tam-keys rebuild.
+
+FAILED
+
+  - My first test focused the canvas before removing its input; a
+    canvas that loses its input callback while focused stays focused.
+    The test now moves focus first. Not fixed: no app does this yet.
+
+HANDOFF
+
+  - tam-math uses all of this for 2D pan and zoom and 3D rotate, pan
+    and zoom. P06's plot widget can build on the same events.

@@ -10,6 +10,7 @@ struct canvas {
 	void *draw_data;
 	atom_canvas_input_cb input;
 	void *input_data;
+	uint32_t cursor; /* a cursor shape, or 0 for the default */
 };
 
 static void canvas_measure(atom_widget *w, enum atom_orient o, int for_size,
@@ -46,7 +47,7 @@ static bool canvas_event(atom_widget *w, const struct atom_event *ev)
 	struct atom_canvas_input in = {
 		.x = ev->x - w->geom.x, .y = ev->y - w->geom.y,
 		.button = ev->button, .key = ev->key, .mods = ev->mods,
-		.inside = ev->inside,
+		.inside = ev->inside, .cp = ev->cp,
 	};
 	switch (ev->type) {
 	case ATOM_EV_MOTION:
@@ -67,6 +68,12 @@ static bool canvas_event(atom_widget *w, const struct atom_event *ev)
 		in.type = ATOM_CANVAS_KEY;
 		in.x = in.y = 0;
 		break;
+	case ATOM_EV_SCROLL:
+		in.type = ATOM_CANVAS_SCROLL;
+		in.axis = ev->axis;
+		in.delta = ev->delta;
+		in.inside = true;
+		break;
 	case ATOM_EV_FOCUS_IN:
 	case ATOM_EV_FOCUS_OUT:
 		atom__damage(w);
@@ -80,8 +87,17 @@ static bool canvas_event(atom_widget *w, const struct atom_event *ev)
 static uint32_t canvas_cursor(const atom_widget *w)
 {
 	const struct canvas *c = w->priv;
+	if (c->cursor != 0)
+		return c->cursor;
 	return c->input != NULL ? ATOM_CURSOR_SHAPE_COL_RESIZE :
 		ATOM_CURSOR_SHAPE_DEFAULT;
+}
+
+bool atom__canvas_takes_input(const atom_widget *w)
+{
+	return w != NULL && w->cls == &atom__canvas_class &&
+		((const struct canvas *)w->priv)->input != NULL &&
+		!atom_disabled_get(w);
 }
 
 const struct atom_class atom__canvas_class = {
@@ -115,6 +131,27 @@ void atom_canvas_input_set(atom_widget *w, atom_canvas_input_cb input,
 	c->input_data = data;
 	w->focusable = input != NULL;
 	atom__damage(w);
+}
+
+void atom_canvas_cursor_set(atom_widget *w, enum atom_canvas_cursor cursor)
+{
+	static const uint32_t shapes[] = {
+		[ATOM_CANVAS_CURSOR_DEFAULT] = ATOM_CURSOR_SHAPE_DEFAULT,
+		[ATOM_CANVAS_CURSOR_POINTER] = ATOM_CURSOR_SHAPE_POINTER,
+		[ATOM_CANVAS_CURSOR_CROSSHAIR] = ATOM_CURSOR_SHAPE_CROSSHAIR,
+		[ATOM_CANVAS_CURSOR_MOVE] = ATOM_CURSOR_SHAPE_MOVE,
+		[ATOM_CANVAS_CURSOR_GRAB] = ATOM_CURSOR_SHAPE_GRAB,
+		[ATOM_CANVAS_CURSOR_GRABBING] = ATOM_CURSOR_SHAPE_GRABBING,
+		[ATOM_CANVAS_CURSOR_COL_RESIZE] = ATOM_CURSOR_SHAPE_COL_RESIZE,
+	};
+	if (w == NULL || w->cls != &atom__canvas_class ||
+	    (unsigned)cursor >= sizeof shapes / sizeof shapes[0])
+		return;
+	struct canvas *c = w->priv;
+	if (c->cursor == shapes[cursor])
+		return;
+	c->cursor = shapes[cursor];
+	atom__cursor_refresh(w);
 }
 
 void atom_canvas_redraw(atom_widget *w)

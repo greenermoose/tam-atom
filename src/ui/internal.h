@@ -147,6 +147,10 @@ extern const struct atom_class atom__separator_class;
 extern const struct atom_class atom__scroller_class;
 extern const struct atom_class atom__list_class;
 extern const struct atom_class atom__canvas_class;
+/* A canvas with an input callback takes every pointer button. */
+bool atom__canvas_takes_input(const atom_widget *w);
+/* Show w's cursor now if the pointer is over it or w holds it. */
+void atom__cursor_refresh(atom_widget *w);
 void atom__scroll_reveal_focus(atom_widget *w);
 
 /* The application, shared by every window. */
