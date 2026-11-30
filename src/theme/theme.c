@@ -119,9 +119,8 @@ static bool color_value(const struct atom_theme *t, const char *v,
 static bool metric_value(const struct atom_theme *t, const char *v, int *out,
 	int depth)
 {
-	char *end;
-	long n = strtol(v, &end, 10);
-	if (end != v && *end == '\0') {
+	int64_t n = 0;
+	if (tam_parse_i64(v, strlen(v), 10, 0, &n) == 0) {
 		if (n < -10000 || n > 10000)
 			return false;
 		*out = (int)n;

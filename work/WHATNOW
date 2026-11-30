@@ -7,6 +7,9 @@ Updated: 2026-11-30, with the libtam 0.20.7 upgrade (libtam work/W36)
 
 STATE
 
+  0.4.10 on dev: theme metric numbers are parsed with libtam's strict tam_parse_i64
+  (libtam P04).
+
   0.4.9 on dev: the main loop is libtam's tam_loop (libtam P05; the
   tam-loop-proof branch landed on current dev). src/loop/ is gone;
   atom_loop_* are inline wrappers in include/atom/loop.h that keep atom's
