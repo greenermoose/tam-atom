@@ -16,10 +16,11 @@ struct atom_popup_state {
 	struct atom_wl_window wl;
 	atom_widget *anchor, *tip_target;
 	struct atom_rect anchor_device, rect;
+	char *tip_text;
 	int timer, width, height;
 	size_t row, first;
 	double pointer_x, pointer_y;
-	bool menu, dirty, mapped, local, inside, pressed;
+	bool menu, dirty, mapped, local, inside, pressed, explicit_tip;
 };
 
 struct atom_win {

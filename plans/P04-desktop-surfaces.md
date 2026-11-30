@@ -1,6 +1,6 @@
 # P04: Desktop surfaces (0.4.x)
 
-**Status:** tam-dock exercises grabbing layer popups and opt-in ARGB layers.
+**Status:** 0.4.6 adds passive layer tooltips, exercised by the dock version widget.
 
 ## Goal
 
@@ -36,8 +36,10 @@ what the fred.* bar apps stand on.
   tam-dock uses them for shortcut menus with a transparent backdrop.
 - **0.4.5** Surface pointer entry and departure callbacks. The dock uses
   them to reveal inactive indicators on the hovered output.
-- **Next** Tooltips and opaque regions.
-  - Tooltips on layer surfaces.
+- **0.4.6** Multiline layer tooltips. Hover uses `atom_tooltip_set`.
+  `atom_tooltip_show` displays immediate passive text at the hovered
+  anchor without replacing its hint.
+- **Next** Opaque regions and a bar sample.
   - Compute opaque regions from the widget tree so tam-pane can skip
     drawing under opaque parts.
   - A sample bar in `sandbox/` with a clock label and a popup.

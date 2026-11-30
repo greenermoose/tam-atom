@@ -36,3 +36,4 @@ describes:
 | Centered box child and opt-in event loop lifetime | [W16](work/W16-dock-layout) |
 | 0.4.3 box fit and window layout preparation | [W18](work/W18-box-fit) |
 | 0.4.5 Surface hover observer | [W20](work/W20-surface-hover) |
+| 0.4.6 Passive multiline layer tooltips | [W21](work/W21-layer-tooltips) |

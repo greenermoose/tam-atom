@@ -54,6 +54,25 @@ static void text_draw(atom_widget *w, struct atom_surface *surface,
 			text, strlen(text), rect.w - 2 * pad, fg);
 }
 
+static int tip_lines(struct atom_font *font, const char *text, int width,
+	struct atom_surface *surface, struct atom_rect rect, int pad)
+{
+	size_t len = strlen(text), pos = 0;
+	int lines = 0;
+	for (; pos < len; lines++) {
+		int y = rect.y + pad + lines * font->line_h;
+		if (surface && y + font->line_h > rect.y + rect.h)
+			break;
+		size_t next;
+		size_t n = atom_text_break(font, text + pos, len - pos, width, &next);
+		if (surface)
+			atom_text_draw_fit(surface, font, rect.x + pad, y + font->ascent,
+				text + pos, n, width, color(NULL, "fg"));
+		pos += next;
+	}
+	return lines;
+}
+
 static struct atom_rect anchor_geometry(atom_widget *w)
 {
 	struct atom_rect rect = atom_rect_intersect(w->geom, w->root->geom);
@@ -100,7 +119,14 @@ static void paint_popup(struct atom_popup_state *p, struct atom_surface *s,
 			text_draw(w, s, row, d->labels[index], color(state, "fg"));
 		}
 	} else {
-		text_draw(w, s, rect, w->tooltip, color(NULL, "fg"));
+		struct atom_font *font = menu_font(w);
+		int pad = atom__px(w, 9);
+		if (font && p->tip_text && rect.w > 2 * pad) {
+			if (!strchr(p->tip_text, '\n') && rect.h <= atom__px(w, TIP_HEIGHT))
+				text_draw(w, s, rect, p->tip_text, color(NULL, "fg"));
+			else
+				tip_lines(font, p->tip_text, rect.w - 2 * pad, s, rect, pad);
+		}
 	}
 	atom_draw_rrect_border(s, rect, 0, atom__px(w, 1), color(NULL, "border"));
 }
@@ -161,6 +187,7 @@ void atom__popup_close(atom_widget *root)
 	bool local = p->local;
 	if (p->wl.dpy != NULL)
 		atom_wl_window_close(&p->wl);
+	free(p->tip_text);
 	*p = (struct atom_popup_state){0};
 	if (local)
 		atom__damage(root);
@@ -330,8 +357,9 @@ static const struct atom_wl_window_events tooltip_events = {
 	.scale = popup_scale,
 };
 
-static bool open_popup(atom_widget *w, bool menu, bool test)
+static bool open_popup(atom_widget *w, const char *tip, bool test, bool explicit_tip)
 {
+	bool menu = tip == NULL;
 	atom_widget *root = w->root;
 	struct atom_win *win = atom__win(w);
 	struct atom_popup_state *p = &win->popup;
@@ -342,6 +370,13 @@ static bool open_popup(atom_widget *w, bool menu, bool test)
 	if (menu && !test && !win->offscreen && serial == 0)
 		return false;
 	struct atom_wl_rect logical = to_logical(anchor, win->scale120);
+	if (!menu && win->wl.layer_surface) {
+		unsigned edge = win->wl.layer_anchor & 3;
+		if (edge == ATOM_ANCHOR_TOP || edge == ATOM_ANCHOR_BOTTOM) {
+			logical.y = 0;
+			logical.h = win->lh;
+		}
+	}
 	int width = logical.w;
 	int height = TIP_HEIGHT;
 	struct atom_font *font = menu_font(w);
@@ -352,9 +387,15 @@ static bool open_popup(atom_widget *w, bool menu, bool test)
 	int text_width = 0;
 	if (font != NULL) {
 		const struct dropdown *d = w->priv;
-		for (size_t i = 0; i < (menu ? d->count : 1); i++) {
-			const char *text = menu ? d->labels[i] : w->tooltip;
-			int pixels = atom_text_width(font, text, strlen(text));
+		for (const char *line = tip; line && *line;) {
+			const char *end = strchr(line, '\n');
+			int pixels = atom_text_width(font, line, end ? (size_t)(end - line) : strlen(line));
+			if (pixels > text_width)
+				text_width = pixels;
+			line = end ? end + 1 : NULL;
+		}
+		for (size_t i = 0; menu && i < d->count; i++) {
+			int pixels = atom_text_width(font, d->labels[i], strlen(d->labels[i]));
 			if (pixels > text_width)
 				text_width = pixels;
 		}
@@ -364,10 +405,37 @@ static bool open_popup(atom_widget *w, bool menu, bool test)
 		width = natural;
 	if (width > win->lw)
 		width = win->lw;
-	if (height > win->lh)
-		height = win->lh;
+	if (!menu && font) {
+		int pad = atom__px(w, 9);
+		int lines = tip_lines(font, tip, device(width, win->scale120) - 2 * pad,
+			NULL, (struct atom_rect){0}, 0);
+		if (lines > 1)
+			height = (int)(((long)(lines * font->line_h + 2 * pad) * 120 +
+				win->scale120 - 1) / win->scale120);
+	}
+	int max_height = win->lh;
+	if (win->wl.layer_surface && !menu) {
+		const struct atom_wl_display *dpy = win->wl.dpy;
+		for (size_t i = 0; i < dpy->noutputs; i++) {
+			const struct atom_wl_output *out = &dpy->outputs[i];
+			if (out->id != win->wl.output)
+				continue;
+			int pixels = out->transform & 1 ? out->width : out->height;
+			int available = (int)((long)pixels * 120 / win->scale120) - win->lh;
+			if (available > 0)
+				max_height = available;
+			break;
+		}
+	}
+	if (height > max_height)
+		height = max_height;
+	char *copy = tip ? strdup(tip) : NULL;
+	if (tip && !copy)
+		return false;
 	atom__popup_close(root);
 	p->anchor = w;
+	p->tip_text = copy;
+	p->explicit_tip = explicit_tip;
 	p->anchor_device = anchor;
 	p->menu = menu;
 	p->width = width;
@@ -411,7 +479,7 @@ static bool show_tip(void *data)
 	win->popup.timer = 0;
 	if (!root->dead && win->grab == NULL && target != NULL && target->tooltip != NULL &&
 	    within(win->hover, target))
-		open_popup(target, false, false);
+		open_popup(target, target->tooltip, false, false);
 	return false;
 }
 
@@ -420,6 +488,8 @@ void atom__popup_hover(atom_widget *root, atom_widget *hover)
 	struct atom_win *win = atom__win(root);
 	struct atom_popup_state *p = &win->popup;
 	if (p->menu || win->grab != NULL)
+		return;
+	if (p->explicit_tip && within(hover, p->anchor))
 		return;
 	atom_widget *target = hover;
 	while (target != NULL && target->tooltip == NULL)
@@ -448,11 +518,22 @@ int atom_tooltip_set(atom_widget *w, const char *text)
 			return -1;
 	}
 	struct atom_popup_state *p = &atom__win(w)->popup;
-	if (p->tip_target == w || (p->anchor == w && !p->menu))
+	bool refresh = p->tip_target == w || (p->anchor == w && !p->menu && !p->explicit_tip);
+	if (refresh)
 		atom__tooltip_cancel(w->root);
 	free(w->tooltip);
 	w->tooltip = copy;
+	if (refresh)
+		atom__popup_hover(w->root, atom__win(w)->hover);
 	return 0;
+}
+
+int atom_tooltip_show(atom_widget *w, const char *text)
+{
+	if (!w || w->dead || !text || !*text ||
+	    !within(atom__win(w)->hover, w) || atom__win(w)->popup.menu)
+		return -1;
+	return open_popup(w, text, false, true) ? 0 : -1;
 }
 
 void atom__popup_unref(atom_widget *root, atom_widget *gone)
@@ -543,7 +624,7 @@ static bool dropdown_event(atom_widget *w, const struct atom_event *ev)
 	    (ev->key == ATOM_KEY_ENTER || ev->key == ATOM_KEY_KPENTER ||
 	     ev->key == ATOM_KEY_SPACE || ev->key == ATOM_KEY_DOWN))) {
 		atom_focus(w);
-		if (open_popup(w, true, false)) {
+		if (open_popup(w, NULL, false, false)) {
 			atom__win(w)->grab = NULL;
 			w->pressed = false;
 		}
@@ -609,5 +690,5 @@ void atom_dropdown_selected_set(atom_widget *w, size_t index)
 
 bool atom__test_dropdown_open(atom_widget *w)
 {
-	return w != NULL && w->cls == &dropdown_class && open_popup(w, true, true);
+	return w != NULL && w->cls == &dropdown_class && open_popup(w, NULL, true, false);
 }

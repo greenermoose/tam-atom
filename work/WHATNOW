@@ -3,11 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-29, with W20
+Updated: 2026-11-29, with W21
 
 STATE
 
-  Version 0.4.5 on dev. W20 adds a whole-surface pointer observer for
+  Version 0.4.6 on dev. W21 adds passive multiline layer tooltips.
+  W20 adds a whole-surface pointer observer for
   tam-dock indicator reveal. The toolkit suite passed. W19 adds opt-in premultiplied ARGB layer
   buffers for tam-dock shortcut menus. W18 adds a window preparation
   callback and horizontal box fit query for dock overflow. Go proves grabbing
@@ -23,11 +24,9 @@ STATE
 
 NEXT
 
-  1. Add tooltips on layer surfaces.
-     See plans/P04-desktop-surfaces.md.
-  2. Later: exact opaque regions and a bar
-     sample; Fred tries the bar on one monitor.
-  3. Keep the opt-in EFL build until Fred decides whether to drop it.
+  1. Add exact opaque regions and a bar sample. Fred tries the bar on
+     one monitor. See plans/P04-desktop-surfaces.md.
+  2. Keep the opt-in EFL build until Fred decides whether to drop it.
 
 WAITING FOR FRED
 

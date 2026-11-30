@@ -281,9 +281,14 @@ atom_widget *atom_dropdown_add(atom_widget *parent, const char *const *labels,
 void atom_dropdown_selected_set(atom_widget *dropdown, size_t index);
 size_t atom_dropdown_selected_get(const atom_widget *dropdown);
 
-/* Copies a plain-text hint. NULL or an empty string clears it.
+/* Copies a plain-text hover hint. Newlines start new lines.
+ * NULL or an empty string clears it.
  * Returns -1 for an invalid widget or allocation failure. */
 int atom_tooltip_set(atom_widget *anchor, const char *text);
+/* Immediately show a passive plain-text tooltip without changing the
+ * hover hint. The pointer must be over the visible anchor. Returns 0
+ * on success or -1 if the tooltip cannot be opened. */
+int atom_tooltip_show(atom_widget *anchor, const char *text);
 
 /* A confirmation takes over the owner's window until answered. Returns
  * -1 if it cannot be opened, including when a dialog is already active.

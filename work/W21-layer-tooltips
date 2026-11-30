@@ -1,0 +1,28 @@
+W21 PASSIVE MULTILINE LAYER TOOLTIPS
+
+Date: 2026-11-29
+AI harness: codex 0.172.0
+AI model: gpt-6.2-sol
+Continues: W20
+
+GUIDANCE
+
+  Fred: "Do the next work slice of tam-dock"
+  Fred: "Implement the plan."
+
+DONE
+
+  - Multiline tooltips open inward from top and bottom layer bars.
+  - Explicit passive tips open without replacing the hover hint or
+    taking keyboard focus.
+  - make test and make sanitize passed. The dock seat fixture passed
+    on both bar edges, including 1.25x.
+
+FAILED
+
+  - The first dock trial found edge placement drift at fractional
+    scale. Layer tooltips now start at the full bar's inner edge.
+
+HANDOFF
+
+  Continue PH04 with opaque regions and the sample bar.
