@@ -1060,6 +1060,110 @@ static void test_surface_hover(void)
 	atom_del(win);
 }
 
+struct canvas_probe {
+	unsigned draws, motions, leaves, presses, releases, keys;
+	struct atom_rect area;
+	int x, y;
+	uint32_t key;
+};
+
+static void probe_draw(atom_widget *canvas, struct atom_surface *s,
+	struct atom_rect area, void *data)
+{
+	struct canvas_probe *p = data;
+	p->draws++;
+	p->area = area;
+	CHECK(s->clip.x >= area.x && s->clip.x + s->clip.w <= area.x + area.w);
+	atom_draw_fill(s, area, atom_widget_color(canvas, "accent"));
+	float line[] = { (float)area.x, (float)area.y,
+		(float)(area.x + area.w), (float)(area.y + area.h) };
+	CHECK(atom_draw_polyline(s, line, 2, (float)atom_widget_px(canvas, 2),
+		atom_widget_color(canvas, "fg")) == 0);
+	CHECK(atom_widget_font(canvas, ATOM_FONT_SANS, 12) != NULL);
+}
+
+static bool probe_input(atom_widget *canvas, const struct atom_canvas_input *in,
+	void *data)
+{
+	(void)canvas;
+	struct canvas_probe *p = data;
+	switch (in->type) {
+	case ATOM_CANVAS_MOTION: p->motions++; p->x = in->x; p->y = in->y; return true;
+	case ATOM_CANVAS_LEAVE: p->leaves++; return true;
+	case ATOM_CANVAS_PRESS: p->presses++; return true;
+	case ATOM_CANVAS_RELEASE: p->releases++; return true;
+	case ATOM_CANVAS_KEY:
+		p->keys++;
+		p->key = in->key;
+		return in->key == ATOM_KEY_RIGHT;
+	}
+	return false;
+}
+
+static void test_canvas(unsigned scale)
+{
+	struct canvas_probe probe = { 0 };
+	atom_widget *win = atom_win_offscreen(200, 120, scale);
+	atom_widget *col = atom_box_add(win, ATOM_VERTICAL);
+	atom_widget *before = atom_button_add(col, "Before");
+	atom_widget *canvas = atom_canvas_add(col, probe_draw, &probe);
+	atom_min_size(canvas, 100, 40);
+	const struct atom_surface *s = atom_win_render(win);
+	struct atom_rect g = atom_geometry(canvas);
+	CHECK(s != NULL && probe.draws == 1 && g.w >= atom_widget_px(canvas, 100) &&
+		g.h == atom_widget_px(canvas, 40));
+	CHECK(probe.area.x == g.x && probe.area.y == g.y && probe.area.w == g.w);
+	/* The accent fill stays inside the canvas. */
+	CHECK((s->px[(g.y + g.h - 2) * s->stride + g.x + 2] & 0xffffffu) == 0xe2b44a);
+	CHECK((s->px[(g.y - 1) * s->stride + g.x + 2] & 0xffffffu) != 0xe2b44a);
+	/* No redraw without a reason; atom_canvas_redraw gives one. */
+	atom_win_render(win);
+	CHECK(probe.draws == 1);
+	atom_canvas_redraw(canvas);
+	atom_win_render(win);
+	CHECK(probe.draws == 2);
+
+	/* Without an input callback the canvas ignores the pointer and
+	 * cannot take focus. */
+	hover_widget(canvas, scale);
+	CHECK(probe.motions == 0);
+	atom_focus(canvas);
+	CHECK(!atom_focused(canvas));
+
+	atom_canvas_input_set(canvas, probe_input, &probe);
+	atom_win_render(win);
+	hover_widget(canvas, scale);
+	CHECK(probe.motions == 1 && probe.x == g.w / 2 && probe.y == g.h / 2);
+	CHECK(atom__win(win)->wl.cursor_shape == ATOM_CURSOR_SHAPE_COL_RESIZE);
+	atom__test_button(win, true);
+	/* A drag outside keeps reporting to the canvas. */
+	atom__test_pointer(win, 1, 1);
+	CHECK(probe.presses == 1 && probe.motions == 2);
+	atom__test_button(win, false);
+	CHECK(probe.releases == 1);
+	hover_widget(before, scale);
+	CHECK(probe.leaves >= 1);
+
+	/* Keyboard: focus comes by Tab, Right is used, Left is passed on. */
+	atom_focus(before);
+	tap(win, ATOM_KEY_TAB);
+	CHECK(atom_focused(canvas));
+	atom_win_render(win);
+	unsigned draws = probe.draws;
+	tap(win, ATOM_KEY_RIGHT);
+	CHECK(probe.keys == 1 && probe.key == ATOM_KEY_RIGHT && atom_focused(canvas));
+	/* A used key redraws only when the app asks. */
+	atom_win_render(win);
+	CHECK(probe.draws == draws);
+	tap(win, ATOM_KEY_UP);
+	CHECK(probe.keys == 2 && !atom_focused(canvas));
+	atom_canvas_input_set(canvas, NULL, NULL);
+	atom_focus(canvas);
+	CHECK(!atom_focused(canvas));
+	atom_del(win);
+	settle();
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -1082,6 +1186,8 @@ int main(int argc, char **argv)
 	test_capture_ui();
 	test_divider_cursor(ATOM_HORIZONTAL, ATOM_CURSOR_SHAPE_COL_RESIZE);
 	test_divider_cursor(ATOM_VERTICAL, ATOM_CURSOR_SHAPE_ROW_RESIZE);
+	test_canvas(120);
+	test_canvas(150);
 
 	atom_widget *win = atom_win_offscreen(400, 200, 120);
 	CHECK(win != NULL);

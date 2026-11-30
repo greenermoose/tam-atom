@@ -111,6 +111,20 @@ static void quad(struct acc *c, float x0, float y0, float cx, float cy,
 	}
 }
 
+/* Sum each row into winding-weighted coverage, then free the buffer.
+ * Overlapping contours of either orientation stay covered. */
+static void resolve(struct acc *c, uint8_t *mask)
+{
+	float sum = 0;
+	size_t total = (size_t)c->w * (size_t)c->h;
+	for (size_t i = 0; i < total; i++) {
+		sum += c->a[i];
+		float v = fabsf(sum);
+		mask[i] = (uint8_t)(v >= 1.0f ? 255 : (int)(v * 255.0f + 0.5f));
+	}
+	free(c->a);
+}
+
 int atom_raster(const struct atom_outline *o, float sx, float sy, float ox,
 	float oy, uint8_t *mask, int w, int h)
 {
@@ -185,13 +199,26 @@ int atom_raster(const struct atom_outline *o, float sx, float sy, float ox,
 		start = end + 1;
 	}
 
-	float sum = 0;
-	size_t total = (size_t)w * (size_t)h;
-	for (size_t i = 0; i < total; i++) {
-		sum += c.a[i];
-		float v = fabsf(sum);
-		mask[i] = (uint8_t)(v >= 1.0f ? 255 : (int)(v * 255.0f + 0.5f));
+	resolve(&c, mask);
+	return 0;
+}
+
+int atom_raster_polygon(const float *xy, size_t n, float ox, float oy,
+	uint8_t *mask, int w, int h)
+{
+	if (w <= 0 || h <= 0)
+		return 0;
+	memset(mask, 0, (size_t)w * (size_t)h);
+	if (xy == NULL || n < 3)
+		return 0;
+	struct acc c = { calloc((size_t)w * (size_t)h + 4, sizeof(float)), w, h };
+	if (c.a == NULL)
+		return -1;
+	for (size_t i = 0; i < n; i++) {
+		size_t j = i + 1 < n ? i + 1 : 0;
+		line(&c, xy[2 * i] + ox, xy[2 * i + 1] + oy,
+			xy[2 * j] + ox, xy[2 * j + 1] + oy);
 	}
-	free(c.a);
+	resolve(&c, mask);
 	return 0;
 }

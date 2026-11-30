@@ -1,6 +1,12 @@
 # P06: Drawing and motion (0.6.x)
 
-**Status:** not started (draft for Fred's review)
+**Status:** not started as a phase. On 2026-11-30 Fred asked for the
+tide curve in tam-dock 0.2.6, so 0.4.11 pulled a subset forward:
+`atom_draw_polygon`, `atom_draw_polyline` and `atom_draw_disc` (exact-area
+coverage from the glyph rasterizer), and the canvas widget with draw and
+input callbacks. Béziers, joins and caps beyond a mitred ribbon, gradients,
+the plot widget, transitions and images remain here. See
+[W23](../work/W23-canvas).
 
 ## Goal
 

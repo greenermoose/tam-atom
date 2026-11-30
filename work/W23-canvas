@@ -1,0 +1,48 @@
+W23 POLYGON DRAWING AND CANVAS WIDGET
+
+Date: 2026-11-30
+AI harness: Claude Code 2.1.332
+AI model: claude-opus-5-5
+Continues: W22
+
+GUIDANCE
+
+  Fred: "Do the next work slice for tam-dock"
+  The slice was tam-dock 0.2.6, native tides. Asked how to show the
+  24-hour tide curve, Fred chose "Add curve drawing now" over an hourly
+  text list. He then approved the plan.
+
+DONE
+
+  - 0.4.11 pulls a narrow subset of P06 forward:
+    - atom_raster_polygon reuses the glyph rasterizer's exact-area
+      accumulation for one closed polygon.
+    - atom_draw_polygon, atom_draw_polyline (a mitred ribbon, for smooth
+      curves) and atom_draw_disc refuse non-finite points and more than
+      ATOM_DRAW_POINTS_MAX points, and clip in float space before
+      converting to int.
+    - The canvas widget hands the app its rectangle with the clip set to
+      it. With an input callback it takes focus and receives motion,
+      departure, press with grab, release and keys relative to its top
+      left. atom_widget_px, atom_widget_color and atom_widget_font let
+      a draw callback follow the window's scale and theme.
+    - The Tamarack theme gains canvas colours (fg, muted, accent, grid,
+      bg), a font size, a radius and a focus ring.
+  - test_draw checks square, half-pixel and triangle coverage, both
+    windings, clipping of huge shapes, refusals, a zigzag polyline and a
+    disc. test_ui checks a canvas at scales 1 and 1.25: geometry, draw on
+    damage only, no input or focus without a callback, pointer and drag
+    with the grab, Tab focus, a used Right key and a passed-on Up key.
+  - make test and make sanitize passed. tam-keys make test passed
+    against 0.4.11. tam-dock 0.2.6 draws its tide curve with it.
+
+FAILED
+
+  The first canvas test checked for no redraw after a key while Tab's
+  focus damage was still pending. The test now renders before counting.
+
+HANDOFF
+
+  Béziers, gradients and the plot widget stay in P06 0.6.0 and 0.6.1.
+  tam-dock fades the area under its curve with clipped bands until
+  gradients exist.

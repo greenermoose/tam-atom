@@ -3,9 +3,13 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-30, with the libtam 0.20.7 upgrade (libtam work/W36)
+Updated: 2026-11-30, with W23
 
 STATE
+
+  0.4.11 on dev: antialiased polygon, polyline and disc drawing and a
+  canvas widget with draw and input callbacks, pulled forward from P06
+  for the tam-dock 0.2.6 tide curve (W23).
 
   0.4.10 on dev: theme metric numbers are parsed with libtam's strict tam_parse_i64
   (libtam P04).
@@ -58,4 +62,6 @@ WATCH OUT
   - tam-last and tam-atom share origins for Wayland, font and keymap
     code (UPSTREAM.md). Check fixes in either copy against the other.
   - Apps use the public headers in include/atom.
+  - atom_draw_polyline builds one mitred ribbon. It suits smooth curves
+    sampled every few pixels, not sharp zigzags or wide strokes.
   - Headless checks require a built tam-pane and a Wayland socket.

@@ -21,6 +21,7 @@
 #include <stdint.h>
 
 #include "atom/draw.h"
+#include "atom/font.h"
 #include "atom/loop.h"
 #include "atom/theme.h"
 
@@ -283,6 +284,49 @@ atom_widget *atom_panes_first(const atom_widget *panes);
 atom_widget *atom_panes_second(const atom_widget *panes);
 void atom_panes_ratio_set(atom_widget *panes, double ratio);
 double atom_panes_ratio_get(const atom_widget *panes);
+
+/* A canvas draws its own rectangle. The draw callback gets the canvas's
+ * place in device pixels with the clip already limited to it; use the
+ * atom_draw_* calls. Give it a size with atom_min_size and atom_expand.
+ * With an input callback the canvas takes keyboard focus and receives
+ * pointer motion, departure, presses (holding the pointer while a button
+ * is down), releases and keys, at positions relative to its top left in
+ * device pixels. Return true when the input was used. Call
+ * atom_canvas_redraw after the app's data changes. */
+enum atom_canvas_input_type {
+	ATOM_CANVAS_MOTION,
+	ATOM_CANVAS_LEAVE,
+	ATOM_CANVAS_PRESS,
+	ATOM_CANVAS_RELEASE,
+	ATOM_CANVAS_KEY
+};
+
+struct atom_canvas_input {
+	enum atom_canvas_input_type type;
+	int x, y;        /* device pixels from the canvas's top left */
+	uint32_t button; /* enum atom_pointer_button values */
+	uint32_t key;    /* ATOM_KEY_* */
+	unsigned mods;   /* ATOM_MOD_* */
+	bool inside;     /* motion and release: the pointer is over it */
+};
+
+typedef void (*atom_canvas_draw_cb)(atom_widget *canvas,
+	struct atom_surface *s, struct atom_rect area, void *data);
+typedef bool (*atom_canvas_input_cb)(atom_widget *canvas,
+	const struct atom_canvas_input *input, void *data);
+atom_widget *atom_canvas_add(atom_widget *parent, atom_canvas_draw_cb draw,
+	void *data);
+void atom_canvas_input_set(atom_widget *canvas, atom_canvas_input_cb input,
+	void *data);
+void atom_canvas_redraw(atom_widget *canvas);
+
+/* For drawing callbacks: logical to device pixels in w's window, w's
+ * theme colour for prop (or the palette colour of that name), and a
+ * font for w's scale. */
+int atom_widget_px(const atom_widget *w, int logical);
+atom_color atom_widget_color(const atom_widget *w, const char *prop);
+struct atom_font *atom_widget_font(const atom_widget *w,
+	enum atom_font_role role, int logical_px);
 
 /* Copies the labels. A user change emits ATOM_SELECTED. Setting the
  * index from code is silent. The getter returns SIZE_MAX for an invalid

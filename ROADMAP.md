@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.4.10 (`dev`)
+- **Current version:** 0.4.11 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -84,6 +84,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | 0.4.2 | Layer-anchored widget popups, exercised by tam-dock Go | Implemented |
 | 0.4.5 | Surface pointer enter and leave callbacks for dock indicators | Implemented |
 | 0.4.6 | Multiline passive layer tooltips and explicit display on click | Implemented |
+| 0.4.11 | Antialiased polygons, polylines and discs; a canvas widget with draw and input callbacks, pulled forward from PH06 for the tam-dock tide curve ([W23](work/W23-canvas)) | Implemented |
 | Next | Exact opaque regions and a bar sample | Planned |
 
 ### Phase PH05: Controls and forms (0.5.x) — [P05-controls-and-forms.md](plans/P05-controls-and-forms.md)
@@ -99,8 +100,8 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.6.0 | Antialiased paths: fill, stroke, Catmull-Rom curves, gradients | Planned |
-| 0.6.1 | Canvas and plot widgets (curves, timelines, scrubbing) | Planned |
+| 0.6.0 | Antialiased paths: fill, stroke, Catmull-Rom curves, gradients | Planned; polygon fill and polyline stroke landed early in 0.4.11 |
+| 0.6.1 | Canvas and plot widgets (curves, timelines, scrubbing) | Planned; the canvas landed early in 0.4.11 |
 | 0.6.2 | Restrained transitions driven by frame callbacks | Planned |
 | 0.6.3 | Own inflate and PNG decoder, fuzzed; image widget | Planned |
 

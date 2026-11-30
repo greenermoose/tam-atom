@@ -38,3 +38,4 @@ describes:
 | 0.4.5 Surface hover observer | [W20](work/W20-surface-hover) |
 | 0.4.6 Passive multiline layer tooltips | [W21](work/W21-layer-tooltips) |
 | 0.4.7 Button-aware surface press | [W22](work/W22-button-press) |
+| 0.4.11 Polygon drawing and canvas widget | [W23](work/W23-canvas) |

@@ -146,6 +146,7 @@ extern const struct atom_class atom__button_class;
 extern const struct atom_class atom__separator_class;
 extern const struct atom_class atom__scroller_class;
 extern const struct atom_class atom__list_class;
+extern const struct atom_class atom__canvas_class;
 void atom__scroll_reveal_focus(atom_widget *w);
 
 /* The application, shared by every window. */

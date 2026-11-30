@@ -61,6 +61,22 @@ void atom_draw_rrect_border(struct atom_surface *s, struct atom_rect r,
 void atom_draw_mask(struct atom_surface *s, int x, int y, const uint8_t *mask,
 	int w, int h, int mstride, atom_color c);
 
+/* Antialiased paths in device pixels, with points as x, y pairs. Each
+ * returns 0, or -1 for fewer points than the shape needs, more than
+ * ATOM_DRAW_POINTS_MAX, a point that is not finite, or no memory. */
+#define ATOM_DRAW_POINTS_MAX 4096
+/* Fill one closed polygon. Overlapping parts stay covered. */
+int atom_draw_polygon(struct atom_surface *s, const float *xy, size_t n,
+	atom_color c);
+/* Stroke an open polyline width pixels wide, with mitred joins limited
+ * to four times the half width and butt ends. Meant for smooth curves
+ * sampled every few pixels; at most ATOM_DRAW_POINTS_MAX / 2 points. */
+int atom_draw_polyline(struct atom_surface *s, const float *xy, size_t n,
+	float width, atom_color c);
+/* Fill a circle of radius r centred on (cx, cy). */
+int atom_draw_disc(struct atom_surface *s, float cx, float cy, float r,
+	atom_color c);
+
 /* Parse "#rgb", "#rrggbb" or "#rrggbbaa". Returns true and sets *c. */
 bool atom_color_parse(const char *text, atom_color *c);
 /* a and b mixed: t = 0 gives a, t = 255 gives b. */

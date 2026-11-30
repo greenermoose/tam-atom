@@ -45,7 +45,10 @@ WHAT IT DOES
   moved tam-keys onto tam-atom. PH04's 0.4.0 adds layer-shell surfaces
   bound to an output, with exclusive zones and margins: the base for
   panels and bars. Version 0.4.1 adds opt-in keyboard focus for
-  transient overlays and a surface click callback.
+  transient overlays and a surface click callback. Version 0.4.11 adds
+  antialiased polygon, polyline and disc drawing and a canvas widget
+  whose draw callback paints in device pixels and whose input callback
+  receives pointer and key input, for curves such as the tam-dock tides.
 
   Next: anchored popups, tooltips and translucent layer surfaces
   (0.4.2). ROADMAP.md has the whole

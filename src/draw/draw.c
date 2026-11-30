@@ -1,9 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Rectangles, rounded rectangles, borders and mask blits. */
+/* Rectangles, rounded rectangles, borders, mask blits and polygons. */
 #include "atom/draw.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
+
+#include "atom/raster.h"
+
+#define ATOM_PI 3.14159265358979f
 
 void atom_surface_init(struct atom_surface *s, uint32_t *px, int w, int h,
 	int stride)
@@ -221,6 +226,116 @@ void atom_draw_mask(struct atom_surface *s, int x, int y, const uint8_t *mask,
 				row[px] = blend(row[px], c, a, s->argb);
 		}
 	}
+}
+
+static bool points_valid(const float *xy, size_t n, size_t least, size_t most)
+{
+	if (xy == NULL || n < least || n > most)
+		return false;
+	for (size_t i = 0; i < 2 * n; i++)
+		if (!isfinite(xy[i]))
+			return false;
+	return true;
+}
+
+int atom_draw_polygon(struct atom_surface *s, const float *xy, size_t n,
+	atom_color c)
+{
+	if (!points_valid(xy, n, 3, ATOM_DRAW_POINTS_MAX))
+		return -1;
+	float x0 = xy[0], x1 = xy[0], y0 = xy[1], y1 = xy[1];
+	for (size_t i = 1; i < n; i++) {
+		x0 = fminf(x0, xy[2 * i]);
+		x1 = fmaxf(x1, xy[2 * i]);
+		y0 = fminf(y0, xy[2 * i + 1]);
+		y1 = fmaxf(y1, xy[2 * i + 1]);
+	}
+	/* Clip in float space first so huge coordinates never reach int. */
+	struct atom_rect k = s->clip;
+	x0 = fmaxf(floorf(x0), (float)k.x);
+	y0 = fmaxf(floorf(y0), (float)k.y);
+	x1 = fminf(ceilf(x1) + 1, (float)(k.x + k.w));
+	y1 = fminf(ceilf(y1), (float)(k.y + k.h));
+	if (x1 <= x0 || y1 <= y0)
+		return 0;
+	struct atom_rect r = { (int)x0, (int)y0, (int)x1 - (int)x0, (int)y1 - (int)y0 };
+	uint8_t *mask = malloc((size_t)r.w * (size_t)r.h);
+	if (mask == NULL)
+		return -1;
+	int status = atom_raster_polygon(xy, n, (float)-r.x, (float)-r.y, mask, r.w, r.h);
+	if (status == 0)
+		atom_draw_mask(s, r.x, r.y, mask, r.w, r.h, r.w, c);
+	free(mask);
+	return status;
+}
+
+int atom_draw_polyline(struct atom_surface *s, const float *xy, size_t n,
+	float width, atom_color c)
+{
+	if (!points_valid(xy, n, 2, ATOM_DRAW_POINTS_MAX / 2) || !isfinite(width) ||
+	    width <= 0)
+		return -1;
+	float *ring = malloc(4 * n * sizeof(float));
+	float *dir = malloc(2 * n * sizeof(float));
+	if (ring == NULL || dir == NULL) {
+		free(ring);
+		free(dir);
+		return -1;
+	}
+	/* Unit direction of each segment; a zero-length one borrows the last. */
+	float lx = 1, ly = 0;
+	for (size_t i = 0; i + 1 < n; i++) {
+		float dx = xy[2 * i + 2] - xy[2 * i], dy = xy[2 * i + 3] - xy[2 * i + 1];
+		float len = hypotf(dx, dy);
+		if (len > 1e-6f) {
+			lx = dx / len;
+			ly = dy / len;
+		}
+		dir[2 * i] = lx;
+		dir[2 * i + 1] = ly;
+	}
+	float half = width / 2;
+	for (size_t i = 0; i < n; i++) {
+		size_t a = i > 0 ? i - 1 : 0, b = i + 1 < n ? i : n - 2;
+		float tx = dir[2 * a] + dir[2 * b], ty = dir[2 * a + 1] + dir[2 * b + 1];
+		float len = hypotf(tx, ty);
+		if (len < 1e-6f) {
+			tx = dir[2 * b];
+			ty = dir[2 * b + 1];
+			len = 1;
+		}
+		tx /= len;
+		ty /= len;
+		/* The miter grows as the turn sharpens; cap it at four. */
+		float cosine = tx * dir[2 * b] + ty * dir[2 * b + 1];
+		float reach = half / fmaxf(fabsf(cosine), 0.25f);
+		float nx = -ty * reach, ny = tx * reach;
+		ring[2 * i] = xy[2 * i] + nx;
+		ring[2 * i + 1] = xy[2 * i + 1] + ny;
+		size_t back = 2 * n - 1 - i;
+		ring[2 * back] = xy[2 * i] - nx;
+		ring[2 * back + 1] = xy[2 * i + 1] - ny;
+	}
+	int status = atom_draw_polygon(s, ring, 2 * n, c);
+	free(ring);
+	free(dir);
+	return status;
+}
+
+int atom_draw_disc(struct atom_surface *s, float cx, float cy, float r,
+	atom_color c)
+{
+	if (!isfinite(cx) || !isfinite(cy) || !isfinite(r) || r <= 0 || r > 4096)
+		return -1;
+	float xy[2 * 64];
+	int n = (int)ceilf(2 * ATOM_PI * r / 2);
+	n = n < 12 ? 12 : n > 64 ? 64 : n;
+	for (int i = 0; i < n; i++) {
+		float t = 2 * ATOM_PI * (float)i / (float)n;
+		xy[2 * i] = cx + r * cosf(t);
+		xy[2 * i + 1] = cy + r * sinf(t);
+	}
+	return atom_draw_polygon(s, xy, (size_t)n, c);
 }
 
 static int hexval(char ch)
