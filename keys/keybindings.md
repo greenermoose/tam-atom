@@ -38,7 +38,7 @@ tam-pane, or `Meta+Alt`, which is for text macros.
 - Alt+, and Alt+. move by word. Add Shift to jump to the start or end.
   Alt+Backspace and Alt+D delete by word. Alt+M toggles the selection mark.
 
-## The demo (`sandbox/atom-demo.c`)
+## The demo (`playpen/atom-demo.c`)
 
 - `Escape` closes the demo window (dismiss).
 - `Ctrl+R` resets the count when a demo button has focus.

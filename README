@@ -7,7 +7,7 @@ library and libtam. It looks and moves like EFL, the toolkit behind
 Enlightenment, and borrows the best of Qt's and GTK's ideas, but it is
 our own code from the Wayland socket to the last pixel.
 
-Follows the tam-idol 1.5.0 standard.
+Follows the tam-idol 1.5.1 standard.
 
 
 WHY
@@ -78,7 +78,7 @@ USING IT
 
   A widget is created inside its parent and shows at once; the parent
   owns it, so deleting a window deletes everything in it. Sizes are in
-  logical pixels. sandbox/atom-demo.c is a complete small app and the
+  logical pixels. playpen/atom-demo.c is a complete small app and the
   template for new ones; arch/api.md explains the API.
 
   Build an app against an installed tam-atom with
@@ -95,15 +95,15 @@ BUILDING
   (default $HOME/.local, else ../libtam). Nothing else.
 
     make              build build/libatom.a, build/tam-atom.pc and
-                      build/atom-demo and the sandbox executables
-    make sandbox      build the runnable demos in sandbox/
+                      build/atom-demo and the playpen executables
+    make playpen      build the runnable demos in playpen/
     make test         unit tests, the dependency check, the headless
                       check
     make sanitize     the tests again, built with ASan and UBSan
     make install      headers, library and tam-atom.pc to PREFIX
                       (default $HOME/.local)
     make uninstall    remove what install put there
-    make clean        remove build/ and generated sandbox executables
+    make clean        remove build/ and generated playpen executables
 
   The headless check runs atom-demo, Signal Decoder and layer-smoke under
   tam-pane (from ../tam-pane/build, or TAM_PANE) on wlroots' headless
@@ -151,7 +151,7 @@ WHERE THINGS ARE
   protocols/       the Wayland protocol files our requests follow
   tests/           unit tests, the dependency and headless checks
   tools/           gen-layouts and pull-references
-  sandbox/         atom-demo (the app template) and layer-smoke
+  playpen/         atom-demo (the app template) and layer-smoke
   keys/            keybindings, linked to tam-idol's standard
   arch/            architecture: principles, layers, API, rendering,
                    the look, dependencies, the libtam boundary

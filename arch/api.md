@@ -1,7 +1,7 @@
 # How an app uses tam-atom
 
 `include/atom/ui.h` is the widget API; `atom/atom.h` includes everything.
-`sandbox/atom-demo.c` is a complete app and the template for new ones.
+`playpen/atom-demo.c` is a complete app and the template for new ones.
 
 ## The shape of an app
 
@@ -73,7 +73,7 @@ request exclusive keyboard focus with `atom_layer_keyboard_set()`.
 `atom_win_click_set()` observes unmodified left and right clicks and
 reports the hit widget with logical coordinates. A caller that needs to
 change the widget tree defers that work until the callback returns.
-`sandbox/layer-smoke.c` shows a non-focusing layer surface.
+`playpen/layer-smoke.c` shows a non-focusing layer surface.
 
 ## Layout
 

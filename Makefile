@@ -1,7 +1,7 @@
 # tam-atom: the Tamlinux widget toolkit. Plain Make; no other build system.
 #
-#   make            build the library, demo and sandbox programs
-#   make sandbox    build the runnable programs under sandbox/
+#   make            build the library, demo and playpen programs
+#   make playpen    build the runnable programs under playpen/
 #   make test       unit tests, the dependency check, then the headless check
 #   make sanitize   build in build/sanitize with ASan and UBSan, run the tests
 #   make install    install headers, library and .pc to PREFIX ($HOME/.local)
@@ -69,24 +69,24 @@ TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
 	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames
 
 PLAY = orbit-courier palette-lab signal-decoder
-SANDBOX_BINS = sandbox/atom-demo sandbox/layer-smoke \
-	$(addprefix sandbox/,$(PLAY))
+PLAYPEN_BINS = playpen/atom-demo playpen/layer-smoke \
+	$(addprefix playpen/,$(PLAY))
 
-all: $(B)/libatom.a $(B)/tam-atom.pc sandbox
+all: $(B)/libatom.a $(B)/tam-atom.pc playpen
 
-sandbox: $(SANDBOX_BINS)
+playpen: $(PLAYPEN_BINS)
 
-sandbox/atom-demo: $(B)/atom-demo
+playpen/atom-demo: $(B)/atom-demo
 	cp $< $@
 
-sandbox/layer-smoke: $(B)/layer-smoke
+playpen/layer-smoke: $(B)/layer-smoke
 	cp $< $@
 
-$(addprefix $(B)/sandbox/,$(PLAY)): $(B)/sandbox/%: sandbox/%.c sandbox/play.h $(B)/libatom.a $(LIBTAM)
-	@mkdir -p $(B)/sandbox
+$(addprefix $(B)/playpen/,$(PLAY)): $(B)/playpen/%: playpen/%.c playpen/play.h $(B)/libatom.a $(LIBTAM)
+	@mkdir -p $(B)/playpen
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< $(B)/libatom.a $(LDLIBS)
 
-$(addprefix sandbox/,$(PLAY)): sandbox/%: $(B)/sandbox/%
+$(addprefix playpen/,$(PLAY)): playpen/%: $(B)/playpen/%
 	cp $< $@
 
 $(VERSION_H): VERSION
@@ -122,12 +122,12 @@ $(B)/tam-atom.pc: Makefile VERSION
 		'Version: $(VERSION)' 'Requires.private: libtam' \
 		'Cflags: -I$${includedir}' 'Libs: -L$${libdir} -latom -lm' > $@
 
-$(B)/atom-demo: sandbox/atom-demo.c $(B)/libatom.a $(LIBTAM)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ sandbox/atom-demo.c $(B)/libatom.a \
+$(B)/atom-demo: playpen/atom-demo.c $(B)/libatom.a $(LIBTAM)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ playpen/atom-demo.c $(B)/libatom.a \
 		$(LDLIBS)
 
-$(B)/layer-smoke: sandbox/layer-smoke.c $(B)/libatom.a $(LIBTAM)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ sandbox/layer-smoke.c $(B)/libatom.a \
+$(B)/layer-smoke: playpen/layer-smoke.c $(B)/libatom.a $(LIBTAM)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ playpen/layer-smoke.c $(B)/libatom.a \
 		$(LDLIBS)
 
 $(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM) tests/check.h
@@ -135,7 +135,7 @@ $(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM) tests/check.h
 	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
 		$(LDLIBS)
 
-test: $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/sandbox/signal-decoder
+test: $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/playpen/signal-decoder
 	@for t in $(TESTS); do $$t || exit 1; done
 	@test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || \
 		{ echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }
@@ -143,7 +143,7 @@ test: $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/sandbox/signal-decoder
 	@sh tests/deps.sh $(B)/atom-demo
 	@sh tests/deps.sh $(B)/layer-smoke
 	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) \
-		$(B)/sandbox/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
+		$(B)/playpen/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
 
 sanitize:
 	$(MAKE) B=build/sanitize \
@@ -162,8 +162,8 @@ uninstall:
 
 clean:
 	rm -rf build
-	rm -f $(SANDBOX_BINS)
+	rm -f $(PLAYPEN_BINS)
 
-.PHONY: all sandbox test sanitize install uninstall clean
+.PHONY: all playpen test sanitize install uninstall clean
 
 -include $(shell find $(B) -name '*.d' 2>/dev/null)

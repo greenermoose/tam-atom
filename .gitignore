@@ -1,6 +1,6 @@
 build/
-/sandbox/atom-demo
-/sandbox/layer-smoke
-/sandbox/orbit-courier
-/sandbox/palette-lab
-/sandbox/signal-decoder
+/playpen/atom-demo
+/playpen/layer-smoke
+/playpen/orbit-courier
+/playpen/palette-lab
+/playpen/signal-decoder
