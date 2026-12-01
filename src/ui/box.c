@@ -14,6 +14,17 @@ struct box {
 
 #define BOX_CHILDREN_MAX 256
 
+/* atom__place clamps a non-filling child to its natural width, so a column
+ * must ask its height for that width rather than the full column width. */
+static int child_width(atom_widget *c, int width)
+{
+	if (width < 0 || c->align_x == ATOM_FILL)
+		return width;
+	int min, nat;
+	atom__measure(c, ATOM_HORIZONTAL, -1, &min, &nat);
+	return nat < width ? nat : width;
+}
+
 void atom__box_measure(atom_widget *w, enum atom_orient o, int for_size,
 	int *min, int *nat, enum atom_orient dir, int spacing, int padding)
 {
@@ -28,7 +39,8 @@ void atom__box_measure(atom_widget *w, enum atom_orient o, int for_size,
 		/* A column asked its height for a known width passes the
 		 * width on, so wrapped labels can say how tall they get. A
 		 * row cannot know its children's widths yet. */
-		int cf = o == ATOM_VERTICAL && dir == ATOM_VERTICAL ? inner : -1;
+		int cf = o == ATOM_VERTICAL && dir == ATOM_VERTICAL ?
+			child_width(c, inner) : -1;
 		int cmin, cnat;
 		atom__measure(c, o, cf, &cmin, &cnat);
 		if (o == dir) {
@@ -106,8 +118,8 @@ void atom__box_allocate(atom_widget *w, enum atom_orient dir, int spacing,
 		sh[n].w = c;
 		/* A column's children know their width, so ask their height
 		 * for it (wrapped text). */
-		atom__measure(c, dir, dir == ATOM_VERTICAL ? across : -1,
-			&sh[n].min, &sh[n].nat);
+		atom__measure(c, dir, dir == ATOM_VERTICAL ?
+			child_width(c, across) : -1, &sh[n].min, &sh[n].nat);
 		sh[n].size = sh[n].min;
 		order[n] = &sh[n];
 		n++;

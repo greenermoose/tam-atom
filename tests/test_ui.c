@@ -1416,6 +1416,22 @@ int main(int argc, char **argv)
 	CHECK(strcmp(atom_label_text_get(para),
 		"A long line of words that has to wrap in a narrow window.") == 0);
 
+	/* A wrapped label in a wide column wraps at its capped natural width,
+	 * so the column must reserve the full wrapped height, not one line. */
+	atom_widget *win_wide = atom_win_offscreen(960, 400, 120);
+	atom_widget *col_wide = atom_box_add(win_wide, ATOM_VERTICAL);
+	atom_widget *wide_para = atom_label_add(col_wide,
+		"Ctrl+E lists every action and function by name. Meta keys belong "
+		"to the desktop and are never used here.");
+	atom_label_wrap_set(wide_para, true);
+	atom_win_render(win_wide);
+	struct atom_rect rw = atom_geometry(wide_para);
+	int wmin = 0, wnat = 0;
+	atom__measure(wide_para, ATOM_VERTICAL, rw.w, &wmin, &wnat);
+	CHECK(rw.w <= 500 && rw.h == wnat && rw.h >= 2 * 14);
+	atom_del(win_wide);
+	settle();
+
 	/* Scale: everything doubles at 2x. */
 	atom_widget *win3 = atom_win_offscreen(200, 100, 240);
 	atom_widget *b3 = atom_button_add(win3, "One");
