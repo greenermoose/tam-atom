@@ -128,6 +128,12 @@ int atom_layer_alpha_enable(atom_widget *win);
  * NULL anchors to the widget. The popup accepts normal child widgets. */
 atom_widget *atom_layer_popup_add(atom_widget *anchor,
 	const struct atom_rect *rect, int width, int height);
+/* Enable automatic content-fitting on an open layer popup: measures the
+ * widget tree's true natural width and height (including scrollable content)
+ * and repositions the popup to fit within the available output space minus
+ * a small margin, re-fitting automatically on subsequent layout updates.
+ * min_width > 0 sets a lower bound on width (still clamped to output). */
+void atom_layer_popup_fit(atom_widget *popup, int min_width);
 
 /* Prepare a window's children immediately before allocation. Width is
  * the space inside the window padding, in device pixels. The callback

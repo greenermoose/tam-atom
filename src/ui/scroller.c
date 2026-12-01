@@ -254,9 +254,11 @@ static void measure(atom_widget *w, enum atom_orient axis, int for_size,
 	if (w->first != NULL)
 		atom__measure(w->first, axis, for_size < 0 ? -1 :
 			max_int(0, for_size - gutter), &lo, &hi);
+	struct atom_win *win = atom__win(w);
 	if (p->scroll.policy[axis] != ATOM_SCROLL_OFF) {
 		lo = min_int(lo, atom__px(w, 32));
-		hi = min_int(hi, atom__px(w, 320));
+		if (win == NULL || !win->measuring_fit)
+			hi = min_int(hi, atom__px(w, 320));
 	}
 	*min = lo + gutter;
 	*nat = hi + gutter;

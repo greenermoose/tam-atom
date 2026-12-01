@@ -626,6 +626,16 @@ void atom_popup_grab(struct atom_wire *w, uint32_t id, uint32_t seat, uint32_t s
 	(void)atom_wire_send(w, id, 1, &m);
 }
 
+void atom_popup_reposition(struct atom_wire *w, uint32_t id,
+	uint32_t positioner, uint32_t token)
+{
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, positioner);
+	atom_msg_u32(&m, token);
+	(void)atom_wire_send(w, id, 2, &m);
+}
+
 void atom_popup_destroy(struct atom_wire *w, uint32_t id)
 {
 	send0(w, id, 0);

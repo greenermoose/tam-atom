@@ -144,6 +144,8 @@ void atom_positioner_destroy(struct atom_wire *w, uint32_t id);
 uint32_t atom_xdg_surface_get_popup(struct atom_wire *w, uint32_t surface,
 	uint32_t parent, uint32_t positioner, void *data);
 void atom_popup_grab(struct atom_wire *w, uint32_t id, uint32_t seat, uint32_t serial);
+void atom_popup_reposition(struct atom_wire *w, uint32_t id,
+	uint32_t positioner, uint32_t token);
 void atom_popup_destroy(struct atom_wire *w, uint32_t id);
 bool atom_surface_input_empty(struct atom_wire *w, uint32_t compositor, uint32_t surface);
 uint32_t atom_wm_base_get_xdg_surface(struct atom_wire *w, uint32_t wm_base,

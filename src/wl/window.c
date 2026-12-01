@@ -67,8 +67,9 @@ static void on_global(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		dpy->seat = atom_registry_bind(w, dpy->registry, name, iface,
 			dpy->seat_version, ATOM_IF_SEAT, dpy);
 	} else if (strcmp(iface, "xdg_wm_base") == 0 && dpy->wm_base == 0) {
+		dpy->wm_base_version = min_u32(version, 3);
 		dpy->wm_base = atom_registry_bind(w, dpy->registry, name, iface,
-			1, ATOM_IF_WM_BASE, dpy);
+			dpy->wm_base_version, ATOM_IF_WM_BASE, dpy);
 	} else if (strcmp(iface, "zwlr_layer_shell_v1") == 0 &&
 		   dpy->layer_shell == 0) {
 		dpy->layer_shell = atom_registry_bind(w, dpy->registry, name,
@@ -1311,6 +1312,32 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 		return -1;
 	}
 	atom_surface_commit(w, win->surface);
+	return 0;
+}
+
+int atom_wl_popup_reposition(struct atom_wl_window *win,
+	struct atom_wl_window *parent, struct atom_wl_rect anchor,
+	int width, int height)
+{
+	if (win == NULL || parent == NULL || win->dpy == NULL ||
+	    win->popup == 0 || win->dpy->wm_base == 0 ||
+	    win->dpy->wm_base_version < 3 || width <= 0 || height <= 0 ||
+	    anchor.w <= 0 || anchor.h <= 0)
+		return -1;
+	struct atom_wire *w = &win->dpy->wire;
+	uint32_t pos = atom_wm_base_create_positioner(w, win->dpy->wm_base);
+	if (pos == 0)
+		return -1;
+	if (parent->layer_surface != 0)
+		atom_positioner_place_layer(w, pos, width, height, anchor.x,
+			anchor.y, anchor.w, anchor.h,
+			(parent->layer_anchor & 2) != 0);
+	else
+		atom_positioner_place(w, pos, width, height, anchor.x, anchor.y,
+			anchor.w, anchor.h);
+	static uint32_t token;
+	atom_popup_reposition(w, win->popup, pos, ++token);
+	atom_positioner_destroy(w, pos);
 	return 0;
 }
 

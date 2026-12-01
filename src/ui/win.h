@@ -34,6 +34,9 @@ struct atom_win {
 	unsigned scale120;
 	bool need_layout;
 	bool scheduled;
+	bool measuring_fit;
+	bool auto_fit;
+	int fit_min_w;
 	atom_prepare_layout_cb prepare_layout;
 	void *prepare_layout_data;
 	struct atom_damage damage;    /* to draw in the next frame */

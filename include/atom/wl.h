@@ -73,6 +73,7 @@ struct atom_wl_display {
 	uint32_t text_input_mgr, text_input;
 	uint32_t compositor_version;
 	uint32_t seat_version;
+	uint32_t wm_base_version;
 	uint32_t keyboard, pointer;
 	uint32_t sync_cb;
 	bool synced;
@@ -160,6 +161,9 @@ int atom_wl_window_open_on(struct atom_wl_window *win, struct atom_wl_display *d
 int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *parent,
 	struct atom_wl_rect anchor, int width, int height, uint32_t serial,
 	bool interactive, const struct atom_wl_window_events *ev, void *ud);
+int atom_wl_popup_reposition(struct atom_wl_window *win,
+	struct atom_wl_window *parent, struct atom_wl_rect anchor,
+	int width, int height);
 /* Map a layer surface. output is an atom_wl_output.id, or 0 to let the
  * compositor choose. layer is 0..3 (background..overlay) and anchor is a
  * bitmask of 1 (top), 2 (bottom), 4 (left), 8 (right). Keyboard focus is
