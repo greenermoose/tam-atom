@@ -1003,6 +1003,7 @@ void atom_layer_popup_fit(atom_widget *root, int min_width)
 	struct atom_win *parent = atom__win(layer_anchor);
 	if (win == NULL || parent == NULL || win->wl.popup == 0)
 		return;
+	bool was_fit = win->auto_fit;
 	win->auto_fit = true;
 	win->fit_min_w = min_width > 0 ? min_width : 0;
 	int max_w = 0, max_h = 0;
@@ -1026,6 +1027,8 @@ void atom_layer_popup_fit(atom_widget *root, int min_width)
 	int target_w = (int)(((long)hi * 120 + scale - 1) / scale) + 2;
 	if (min_width > 0 && target_w < min_width)
 		target_w = min_width;
+	if (was_fit && target_w < win->req_w)
+		target_w = win->req_w;
 	if (max_w > 0 && target_w > max_w)
 		target_w = max_w;
 	if (target_w < 1)
@@ -1035,6 +1038,8 @@ void atom_layer_popup_fit(atom_widget *root, int min_width)
 	atom__measure(root, ATOM_VERTICAL, for_w, &lo, &hi);
 	win->measuring_fit = false;
 	int target_h = (int)(((long)hi * 120 + scale - 1) / scale) + 2;
+	if (was_fit && target_h < win->req_h)
+		target_h = win->req_h;
 	if (max_h > 0 && target_h > max_h)
 		target_h = max_h;
 	if (target_h < 1)
