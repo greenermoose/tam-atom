@@ -50,6 +50,8 @@ struct atom_win {
 	bool pointer_inside, reveal_focus;
 	atom_surface_hover_cb surface_hover;
 	void *surface_hover_data;
+	atom_widget_hover_cb widget_hover;
+	void *widget_hover_data;
 	atom_surface_button_cb button_press;
 	void *button_press_data;
 	atom_surface_press_cb press;

@@ -40,3 +40,4 @@ describes:
 | 0.4.7 Button-aware surface press | [W22](work/W22-button-press) |
 | 0.4.11 Polygon drawing and canvas widget | [W23](work/W23-canvas) |
 | 0.4.12 Popup layout before configure and keypad digits | [W24](work/W24-popup-layout-and-keypad) |
+| 0.4.17 Per-widget hover observer, hover grab serial, overflowing label text top-aligns | [W26](work/W26-widget-hover-observer) |

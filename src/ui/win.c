@@ -366,6 +366,8 @@ static void set_hover(atom_widget *root, atom_widget *w)
 		send(w, &(struct atom_event){ .type = ATOM_EV_ENTER });
 		atom__damage(w);
 	}
+	if (win->widget_hover != NULL)
+		win->widget_hover(root, w, win->widget_hover_data);
 }
 
 static void refresh_hover(atom_widget *root)
@@ -933,9 +935,12 @@ atom_widget *atom_layer_popup_add(atom_widget *anchor,
 		return NULL;
 	struct atom_win *parent = atom__win(anchor);
 	unsigned edge = parent->wl.layer_anchor & 3;
+	uint32_t serial = parent->wl.dpy->input_serial;
+	if (serial == 0)
+		serial = parent->wl.dpy->pointer_enter_serial;
 	if (!parent->configured || parent->wl.layer_surface == 0 ||
 	    (edge != ATOM_ANCHOR_TOP && edge != ATOM_ANCHOR_BOTTOM) ||
-	    parent->wl.dpy->input_serial == 0)
+	    serial == 0)
 		return NULL;
 	struct atom_rect box = rect != NULL ? *rect : anchor->geom;
 	if (rect == NULL) {
@@ -978,7 +983,7 @@ atom_widget *atom_layer_popup_add(atom_widget *anchor,
 	struct atom_win *win = atom__win(root);
 	struct atom_wl_rect position = {box.x, box.y, box.w, box.h};
 	if (atom_wl_popup_open_on(&win->wl, &parent->wl, position, width, height,
-	    dpy->input_serial, true, &win_events, root) != 0) {
+	    serial, true, &win_events, root) != 0) {
 		atom__free_tree(root);
 		return NULL;
 	}
@@ -1114,6 +1119,16 @@ void atom_win_hover_set(atom_widget *root, atom_surface_hover_cb cb, void *data)
 	struct atom_win *win = atom__win(root);
 	win->surface_hover = cb;
 	win->surface_hover_data = data;
+}
+
+void atom_win_widget_hover_set(atom_widget *root, atom_widget_hover_cb cb,
+	void *data)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	win->widget_hover = cb;
+	win->widget_hover_data = data;
 }
 
 void atom_win_click_set(atom_widget *root, atom_surface_click_cb cb, void *data)

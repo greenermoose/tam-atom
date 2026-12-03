@@ -1268,10 +1268,14 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 {
 	struct atom_wl_display *dpy = parent->dpy;
 	bool layer = parent->layer_surface != 0;
+	/* A press serial is valid during its callback; a pointer-enter serial
+	 * stays valid while the pointer is over one of our surfaces, so hover
+	 * can open a grabbing popup without a press. */
 	if (dpy == NULL || !dpy->wm_base || !parent->configured ||
 	    (!layer && parent->toplevel == 0) ||
 	    width <= 0 || height <= 0 || anchor.w <= 0 || anchor.h <= 0 ||
-	    (serial != 0 && (dpy->seat == 0 || serial != dpy->input_serial)))
+	    (serial != 0 && (dpy->seat == 0 || (serial != dpy->input_serial &&
+	    serial != dpy->pointer_enter_serial))))
 		return -1;
 	struct atom_wire *w = &dpy->wire;
 	uint32_t pos = atom_wm_base_create_positioner(w, dpy->wm_base);

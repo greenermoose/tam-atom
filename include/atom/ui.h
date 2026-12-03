@@ -123,9 +123,11 @@ void atom_layer_keyboard_set(atom_widget *win, bool exclusive);
  * Returns 0 on success and -1 if the layer is invalid or already configured. */
 int atom_layer_alpha_enable(atom_widget *win);
 
-/* Open a grabbing popup during a press callback on a configured top or
- * bottom layer. A non-NULL rectangle is in layer-local logical pixels;
- * NULL anchors to the widget. The popup accepts normal child widgets. */
+/* Open a grabbing popup from a configured top or bottom layer: during a
+ * press callback (which supplies the serial), or while the pointer is over
+ * one of its surfaces (the pointer-enter serial is used, so hover can open
+ * one without a press). A non-NULL rectangle is in layer-local logical
+ * pixels; NULL anchors to the widget. The popup accepts normal children. */
 atom_widget *atom_layer_popup_add(atom_widget *anchor,
 	const struct atom_rect *rect, int width, int height);
 /* Enable automatic content-fitting on an open layer popup: measures the
@@ -163,6 +165,15 @@ void atom_win_button_press_set(atom_widget *win, atom_surface_button_cb cb, void
  * but must keep win alive. A NULL callback removes the observer. */
 typedef void (*atom_surface_hover_cb)(atom_widget *win, bool inside, void *data);
 void atom_win_hover_set(atom_widget *win, atom_surface_hover_cb cb, void *data);
+
+/* Observe which child widget the pointer is over. Fires on every hover
+ * change, including departure (hover is NULL). Opening a grabbing popup
+ * here uses the pointer-enter serial, so hover can open one without a press.
+ * A NULL callback removes the observer. */
+typedef void (*atom_widget_hover_cb)(atom_widget *win, atom_widget *hover,
+	void *data);
+void atom_win_widget_hover_set(atom_widget *win, atom_widget_hover_cb cb,
+	void *data);
 
 /* Observe a completed, unmodified left or right click on the window.
  * Coordinates are in logical pixels. The hit widget is borrowed for the

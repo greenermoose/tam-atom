@@ -3,9 +3,14 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-30, with W25
+Updated: 2026-12-03, with W26
 
 STATE
+
+  0.4.17 on dev: per-widget hover observer
+  (atom_win_widget_hover_set), pointer-enter serial accepted for
+  layer-popup grabs, and top-aligned overflowing label text, for
+  tam-dock hover-open panels (W26).
 
   0.4.14 on dev: atom_entry_insert and atom_entry_selection_get (W25).
 

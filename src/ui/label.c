@@ -133,7 +133,11 @@ static void label_draw(atom_widget *w, struct atom_surface *s)
 	struct atom_rect clip = atom_draw_clip(s, atom_rect_intersect(s->clip, inner));
 	atom_color c = atom__color(w, "fg");
 	int lines = l->wrap ? count_lines(f, l->text, l->len, inner.w) : 1;
-	int y = inner.y + (inner.h - lines * f->line_h) / 2 + f->ascent;
+	/* Top-align overflowing text: centering would push the first rows
+	 * above the clip where no scroll offset can reach them. */
+	int y = inner.y + f->ascent;
+	if (lines * f->line_h < inner.h)
+		y += (inner.h - lines * f->line_h) / 2;
 	size_t pos = 0;
 	for (int i = 0; i < lines && pos < l->len; i++) {
 		size_t next = 0;

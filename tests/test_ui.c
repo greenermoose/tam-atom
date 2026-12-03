@@ -1101,6 +1101,23 @@ static void record_hover(atom_widget *win, bool inside, void *data)
 	counts[inside]++;
 }
 
+struct widget_hover_probe {
+	unsigned enters, leaves;
+	atom_widget *last;
+};
+
+static void record_widget_hover(atom_widget *win, atom_widget *hover, void *data)
+{
+	(void)win;
+	struct widget_hover_probe *probe = data;
+	if (hover != NULL) {
+		probe->enters++;
+		probe->last = hover;
+	} else {
+		probe->leaves++;
+	}
+}
+
 static void test_surface_hover(void)
 {
 	atom_widget *win = atom_win_offscreen(200, 80, 150);
@@ -1120,6 +1137,26 @@ static void test_surface_hover(void)
 	atom_win_hover_set(win, NULL, NULL);
 	atom__test_pointer_leave(win);
 	CHECK(counts[0] == 1);
+	atom_del(win);
+}
+
+static void test_widget_hover(void)
+{
+	atom_widget *win = atom_win_offscreen(200, 80, 150);
+	atom_widget *first = atom_button_add(win, "First");
+	atom_button_add(win, "Second");
+	atom_win_render(win);
+	struct widget_hover_probe probe = {0, 0, NULL};
+	atom_win_widget_hover_set(win, record_widget_hover, &probe);
+	atom__test_pointer(win, 20, 20);
+	CHECK(probe.enters == 1 && probe.last == first);
+	atom__test_pointer(win, 20, 55);
+	CHECK(probe.enters == 2 && probe.last != first && probe.last != NULL);
+	atom__test_pointer_leave(win);
+	CHECK(probe.leaves == 1);
+	atom_win_widget_hover_set(win, NULL, NULL);
+	atom__test_pointer(win, 20, 20);
+	CHECK(probe.enters == 2);
 	atom_del(win);
 }
 
@@ -1482,6 +1519,7 @@ int main(int argc, char **argv)
 	test_scroll_drag_without_layout(150);
 	test_navigation();
 	test_surface_hover();
+	test_widget_hover();
 	test_repeat();
 	test_entry(120);
 	test_entry(150);

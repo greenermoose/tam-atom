@@ -1,0 +1,46 @@
+W26 WIDGET HOVER OBSERVER AND HOVER GRAB SERIAL
+
+Date: 2026-12-03
+AI harness: Muse Code
+AI model: Muse Spark
+Transcript: Retained privately by the author.
+Commits: This record's commit.
+Continues: W25
+
+GUIDANCE
+
+  Needed by tam-dock W44: hovering a visible widget must open its
+  panel without a click. Fred approved the plan, then: "go".
+
+DONE
+
+  - 0.4.16: atom_win_widget_hover_set() in include/atom/ui.h
+    reports the hovered child widget (NULL on departure), fired from
+    set_hover() in src/ui/win.c after the tooltip path.
+  - atom_layer_popup_add() falls back to the pointer-enter serial when
+    no press serial is active, so hover can open a grabbing popup.
+  - atom_wl_popup_open_on() in src/wl/window.c accepts the enter
+    serial as well; it previously rejected every non-press serial,
+    which made hover-opened popups vanish server-side.
+  - tests/test_ui.c gains test_widget_hover (enter, change, leave,
+    removal), wired into the suite next to test_surface_hover.
+  - Verified: full make test unit binaries green (test_ui 507
+    checks). The headless compositor step needs the approved
+    escalated permission in sandboxed sessions.
+
+FAILED
+
+  - First widget-hover test used surface-test coordinates that miss
+    the buttons; printed the real button geometry and aimed at it.
+  - Sandboxed runs cannot open a Wayland socket; unit tests ran
+    inside the sandbox, the headless proof escalated.
+  - 0.4.17 fix (same session): label_draw vertically centered text
+    even when it overflowed its box, pushing the first rows above
+    the clip where no scroll offset can reach them (cut top of the
+    dock version notes). Overflowing wrapped text now top-aligns;
+    fitting text still centers exactly as before.
+
+HANDOFF
+
+  No open items. The observer only fires on hover change; callers
+  that need the pointer position combine it with geometry.
