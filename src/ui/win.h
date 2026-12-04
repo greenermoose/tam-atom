@@ -35,6 +35,7 @@ struct atom_win {
 	bool need_layout;
 	bool scheduled;
 	bool measuring_fit;
+	bool fit_height_only;
 	bool auto_fit;
 	int fit_min_w;
 	atom_prepare_layout_cb prepare_layout;

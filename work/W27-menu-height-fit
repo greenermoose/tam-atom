@@ -1,0 +1,26 @@
+W27 MENU HEIGHT FIT
+
+Date: 2026-12-03
+AI harness: Codex CLI 0.173.0
+AI model: gpt-6.2-sol
+
+GUIDANCE
+
+  Fred: "Allow this menu to grow when there is room on the screen so
+  it doesn't need to be scrolled."
+  Fred: "Implement the plan."
+
+DONE
+
+  - Keep an anchored popup at its requested width and existing height
+    until the content calls for more height within the same output.
+  - Built and ran the dock's headless seat checks with sibling sources.
+
+FAILED
+
+  - The sandbox blocks temporary Wayland sockets. The isolated
+    compositor test ran with sandbox approval.
+
+HANDOFF
+
+  - Build this library with the dock for the next development trial.

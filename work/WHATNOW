@@ -3,9 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-03, with W26
+Updated: 2026-12-03, with W27
 
 STATE
+
+  W27 adds height-only fitting for dock popups and measurement that
+  includes scrollable content. Existing panel fit uses both axes.
 
   0.4.17 on dev: per-widget hover observer
   (atom_win_widget_hover_set), pointer-enter serial accepted for

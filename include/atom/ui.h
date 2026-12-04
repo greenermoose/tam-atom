@@ -136,6 +136,13 @@ atom_widget *atom_layer_popup_add(atom_widget *anchor,
  * a small margin, re-fitting automatically on subsequent layout updates.
  * min_width > 0 sets a lower bound on width (still clamped to output). */
 void atom_layer_popup_fit(atom_widget *popup, int min_width);
+/* Keep the popup width and grow its height to fit content within the output.
+ * The initial height is retained when the content is shorter. */
+void atom_layer_popup_grow_height(atom_widget *popup);
+
+/* Natural height at the given width, including scrollable content.
+ * Width and returned height are in device pixels. */
+int atom_widget_content_height(atom_widget *widget, int width);
 
 /* Prepare a window's children immediately before allocation. Width is
  * the space inside the window padding, in device pixels. The callback

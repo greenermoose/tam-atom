@@ -135,8 +135,12 @@ static void layout(atom_widget *root)
 			win->prepare_layout_data);
 	win_allocate(root);
 	win->need_layout = false;
-	if (win->auto_fit && root == layer_popup)
-		atom_layer_popup_fit(root, win->fit_min_w);
+	if (win->auto_fit && root == layer_popup) {
+		if (win->fit_height_only)
+			atom_layer_popup_grow_height(root);
+		else
+			atom_layer_popup_fit(root, win->fit_min_w);
+	}
 	if (win->reveal_focus && win->focus != NULL)
 		atom__scroll_reveal_focus(win->focus);
 	win->reveal_focus = false;
@@ -999,7 +1003,22 @@ atom_widget *atom_layer_popup_add(atom_widget *anchor,
 	return root;
 }
 
-void atom_layer_popup_fit(atom_widget *root, int min_width)
+int atom_widget_content_height(atom_widget *widget, int width)
+{
+	if (widget == NULL || widget->dead || width <= 0)
+		return 0;
+	struct atom_win *win = atom__win(widget);
+	if (win == NULL)
+		return 0;
+	bool previous = win->measuring_fit;
+	win->measuring_fit = true;
+	int minimum, height;
+	atom__measure(widget, ATOM_VERTICAL, width, &minimum, &height);
+	win->measuring_fit = previous;
+	return height;
+}
+
+static void layer_popup_fit(atom_widget *root, int min_width, bool height_only)
 {
 	if (root == NULL || root != layer_popup || layer_anchor == NULL ||
 	    layer_anchor->dead)
@@ -1010,7 +1029,10 @@ void atom_layer_popup_fit(atom_widget *root, int min_width)
 		return;
 	bool was_fit = win->auto_fit;
 	win->auto_fit = true;
+	win->fit_height_only = height_only;
 	win->fit_min_w = min_width > 0 ? min_width : 0;
+	if (height_only && !win->configured)
+		return;
 	int max_w = 0, max_h = 0;
 	struct atom_wl_display *dpy = parent->wl.dpy;
 	for (size_t i = 0; dpy != NULL && i < dpy->noutputs; i++) {
@@ -1025,30 +1047,36 @@ void atom_layer_popup_fit(atom_widget *root, int min_width)
 		max_h = full_h > 80 ? full_h - 16 : full_h;
 		break;
 	}
+	if (height_only && max_h <= win->req_h)
+		return;
 	unsigned scale = win->scale120 ? win->scale120 : 120;
-	win->measuring_fit = true;
-	int lo = 0, hi = 0;
-	atom__measure(root, ATOM_HORIZONTAL, -1, &lo, &hi);
-	int target_w = (int)(((long)hi * 120 + scale - 1) / scale) + 2;
-	if (min_width > 0 && target_w < min_width)
-		target_w = min_width;
-	if (was_fit && target_w < win->req_w)
-		target_w = win->req_w;
-	if (max_w > 0 && target_w > max_w)
-		target_w = max_w;
-	if (target_w < 1)
-		target_w = 1;
+	int target_w = win->req_w;
+	if (!height_only) {
+		int minimum, natural;
+		win->measuring_fit = true;
+		atom__measure(root, ATOM_HORIZONTAL, -1, &minimum, &natural);
+		win->measuring_fit = false;
+		target_w = (int)(((long)natural * 120 + scale - 1) / scale) + 2;
+		if (min_width > 0 && target_w < min_width)
+			target_w = min_width;
+		if (was_fit && target_w < win->req_w)
+			target_w = win->req_w;
+		if (max_w > 0 && target_w > max_w)
+			target_w = max_w;
+		if (target_w < 1)
+			target_w = 1;
+	}
 	int for_w = (int)(((long)target_w * scale + 60) / 120);
-	lo = hi = 0;
-	atom__measure(root, ATOM_VERTICAL, for_w, &lo, &hi);
-	win->measuring_fit = false;
-	int target_h = (int)(((long)hi * 120 + scale - 1) / scale) + 2;
-	if (was_fit && target_h < win->req_h)
+	int height = atom_widget_content_height(root, for_w);
+	int target_h = (int)(((long)height * 120 + scale - 1) / scale) + 2;
+	if ((was_fit || height_only) && target_h < win->req_h)
 		target_h = win->req_h;
 	if (max_h > 0 && target_h > max_h)
 		target_h = max_h;
 	if (target_h < 1)
 		target_h = 1;
+	if (height_only && target_h <= win->req_h)
+		return;
 	if (target_w == win->req_w && target_h == win->req_h)
 		return;
 	struct atom_wl_rect pos = {
@@ -1060,6 +1088,16 @@ void atom_layer_popup_fit(atom_widget *root, int min_width)
 		win->req_w = target_w;
 		win->req_h = target_h;
 	}
+}
+
+void atom_layer_popup_fit(atom_widget *root, int min_width)
+{
+	layer_popup_fit(root, min_width, false);
+}
+
+void atom_layer_popup_grow_height(atom_widget *root)
+{
+	layer_popup_fit(root, 0, true);
 }
 
 void atom_win_prepare_layout_set(atom_widget *root, atom_prepare_layout_cb cb,
