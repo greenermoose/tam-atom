@@ -272,6 +272,9 @@ bool atom_entry_selection_get(const atom_widget *entry, size_t *start,
 	size_t *end);
 void atom_entry_placeholder_set(atom_widget *entry, const char *text);
 void atom_entry_editable_set(atom_widget *entry, bool editable);
+/* Mask typed characters as bullets, disable copy/cut/primary/undo/IME,
+ * and wipe the text buffer before freeing. Single-line entries only. */
+void atom_entry_secret_set(atom_widget *entry, bool secret);
 /* Publish UTF-8 text using the window's most recent input serial.
  * Returns 0 when queued, or -1 when unavailable or invalid. */
 int atom_clipboard_set(atom_widget *w, const char *text);

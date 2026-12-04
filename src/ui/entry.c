@@ -38,7 +38,7 @@ struct entry {
 	struct line *lines;
 	size_t count, capacity;
 	int line_height, preferred_x;
-	bool multiline, editable, selecting, mark, reveal, dirty, from_ime;
+	bool multiline, editable, secret, selecting, mark, reveal, dirty, from_ime;
 	bool preedit_cursor_hidden;
 	int paste_fd, paste_timer;
 	char *paste;
@@ -79,6 +79,46 @@ static bool boundary(const char *s, size_t pos, size_t len)
 	return pos <= len && (pos == len || ((unsigned char)s[pos] & 0xc0) != 0x80);
 }
 
+static void wipe_bytes(void *p, size_t n)
+{
+	if (p == NULL || n == 0)
+		return;
+	volatile unsigned char *v = p;
+	while (n--)
+		*v++ = 0;
+}
+
+static void wipe_free_str(char *s)
+{
+	if (s != NULL) {
+		wipe_bytes(s, strlen(s));
+		free(s);
+	}
+}
+
+static size_t secret_byte_to_proj(const char *s, size_t byte_pos)
+{
+	size_t len = strlen(s);
+	if (byte_pos > len)
+		byte_pos = len;
+	size_t cps = 0;
+	for (size_t i = 0; i < byte_pos; ) {
+		i = next_cp(s, i, byte_pos);
+		cps++;
+	}
+	return cps * 3; /* UTF-8 U+2022 BULLET is 3 bytes */
+}
+
+static size_t secret_proj_to_byte(const char *s, size_t proj_pos)
+{
+	size_t len = strlen(s);
+	size_t target_cps = proj_pos / 3;
+	size_t pos = 0;
+	for (size_t i = 0; i < target_cps && pos < len; i++)
+		pos = next_cp(s, pos, len);
+	return pos;
+}
+
 static void stop_paste(struct entry *e)
 {
 	if (e->paste_fd >= 0) {
@@ -88,6 +128,8 @@ static void stop_paste(struct entry *e)
 	}
 	atom_loop_timer_cancel(atom_main_loop(), e->paste_timer);
 	e->paste_timer = 0;
+	if (e->secret && e->paste != NULL)
+		wipe_bytes(e->paste, e->paste_len);
 	free(e->paste);
 	e->paste = NULL;
 	e->paste_len = 0;
@@ -111,10 +153,15 @@ static void drop_preedit(atom_widget *w)
 	}
 }
 
-static void history_clear(struct history *h)
+static void history_clear(struct history *h, bool wipe)
 {
-	while (h->count != 0)
-		free(h->states[--h->count].text);
+	while (h->count != 0) {
+		char *t = h->states[--h->count].text;
+		if (wipe)
+			wipe_free_str(t);
+		else
+			free(t);
+	}
 }
 
 static void history_push(struct history *h, struct snapshot s)
@@ -164,6 +211,8 @@ static int replace(atom_widget *w, size_t lo, size_t hi,
 	size_t offset = lo + (keep_hi - keep_lo);
 	size_t caret = offset + normalize(result + offset, s, len, e->multiline);
 	if (caret + old_len - hi > TEXT_LIMIT) {
+		if (e->secret)
+			wipe_bytes(result, caret);
 		free(result);
 		return -1;
 	}
@@ -173,20 +222,27 @@ static int replace(atom_widget *w, size_t lo, size_t hi,
 	drop_preedit(w);
 	e->mark = false;
 	e->preferred_x = -1;
+	if (e->secret)
+		record = false;
 	if (!record) {
-		history_clear(&e->undo);
-		history_clear(&e->redo);
+		history_clear(&e->undo, e->secret);
+		history_clear(&e->redo, e->secret);
 	}
 	if (changed) {
 		if (record) {
 			history_push(&e->undo, e->edit);
-			history_clear(&e->redo);
+			history_clear(&e->redo, false);
+		} else if (e->secret) {
+			wipe_free_str(e->edit.text);
 		} else {
 			free(e->edit.text);
 		}
 		e->edit.text = result;
 	} else {
-		free(result);
+		if (e->secret)
+			wipe_free_str(result);
+		else
+			free(result);
 	}
 	size_t anchor = keep_hi != keep_lo ? lo : caret;
 	e->edit.caret = backwards ? anchor : caret;
@@ -275,6 +331,24 @@ void atom_entry_editable_set(atom_widget *w, bool editable)
 	atom__damage(w);
 }
 
+void atom_entry_secret_set(atom_widget *w, bool secret)
+{
+	if (!atom__entry_is(w))
+		return;
+	struct entry *e = w->priv;
+	if (e->multiline || e->secret == secret)
+		return;
+	e->secret = secret;
+	if (secret) {
+		history_clear(&e->undo, true);
+		history_clear(&e->redo, true);
+		drop_preedit(w);
+	}
+	e->dirty = true;
+	atom__entry_ime_sync(w);
+	invalidate(w, true);
+}
+
 int atom_clipboard_set(atom_widget *w, const char *text)
 {
 	if (w == NULL || w->dead || text == NULL)
@@ -321,6 +395,8 @@ static const char *display_text(const struct entry *e)
 
 static size_t display_caret(const struct entry *e)
 {
+	if (e->secret)
+		return secret_byte_to_proj(value(e), e->edit.caret);
 	return e->projection != NULL ? lower(&e->edit) + e->preedit_cursor :
 		e->edit.caret;
 }
@@ -329,6 +405,25 @@ static void project(struct entry *e)
 {
 	free(e->projection);
 	e->projection = NULL;
+	if (e->secret) {
+		const char *s = value(e);
+		size_t len = strlen(s);
+		size_t cps = 0;
+		for (size_t i = 0; i < len; ) {
+			i = next_cp(s, i, len);
+			cps++;
+		}
+		e->projection = malloc(cps * 3 + 1);
+		if (e->projection != NULL) {
+			for (size_t i = 0; i < cps; i++) {
+				e->projection[i * 3 + 0] = '\xe2';
+				e->projection[i * 3 + 1] = '\x80';
+				e->projection[i * 3 + 2] = '\xa2';
+			}
+			e->projection[cps * 3] = '\0';
+		}
+		return;
+	}
 	if (e->preedit == NULL)
 		return;
 	const char *s = value(e);
@@ -474,8 +569,12 @@ static void draw(atom_widget *w, struct atom_surface *surface)
 			break;
 		struct line row = e->lines[i];
 		size_t lo = lower(&e->edit), hi = upper(&e->edit);
+		if (e->secret) {
+			lo = secret_byte_to_proj(value(e), lo);
+			hi = secret_byte_to_proj(value(e), hi);
+		}
 		size_t next = i + 1 < e->count ? e->lines[i + 1].start : row.end;
-		if (e->projection == NULL && lo != hi && hi > row.start && lo < next) {
+		if ((e->projection == NULL || e->secret) && lo != hi && hi > row.start && lo < next) {
 			int left = lo > row.start ? pen_x(f, s, row, lo) : 0;
 			int right = pen_x(f, s, row, hi);
 			if (hi > row.end)
@@ -527,6 +626,8 @@ static void paste_ready(int fd, unsigned events, void *data)
 			stop_paste(e);
 			if (len != 0)
 				insert(w, text, len);
+			if (e->secret)
+				wipe_bytes(text, len);
 			free(text);
 			return;
 		}
@@ -565,6 +666,8 @@ static void paste_start(atom_widget *w, bool primary)
 static void publish_primary(atom_widget *w)
 {
 	struct entry *e = w->priv;
+	if (e->secret)
+		return;
 	size_t lo = lower(&e->edit), hi = upper(&e->edit);
 	if (lo != hi)
 		atom_wl_window_set_primary(&atom__win(w)->wl, value(e) + lo, hi - lo);
@@ -590,12 +693,13 @@ static size_t hit_text(atom_widget *w, size_t row, int x)
 		return 0;
 	struct line line = e->lines[row];
 	if (x <= 0 || f == NULL)
-		return line.start;
-	const char *s = value(e);
+		return e->secret ? secret_proj_to_byte(value(e), line.start) : line.start;
+	const char *s = e->secret ? display_text(e) : value(e);
 	size_t at = line.start + atom_text_fit(f, s + line.start, line.end - line.start, x);
 	size_t next = next_cp(s, at, line.end);
 	int a = pen_x(f, s, line, at), b = pen_x(f, s, line, next);
-	return x - a > b - x ? next : at;
+	size_t hit = x - a > b - x ? next : at;
+	return e->secret ? secret_proj_to_byte(value(e), hit) : hit;
 }
 
 static struct line paragraph(const struct entry *e)
@@ -655,6 +759,8 @@ static void restore(atom_widget *w, bool redo)
 static void copy_cut(atom_widget *w, bool cut)
 {
 	struct entry *e = w->priv;
+	if (e->secret)
+		return;
 	if (cut && !e->editable)
 		return;
 	size_t lo = lower(&e->edit), hi = upper(&e->edit);
@@ -909,7 +1015,7 @@ void atom__entry_ime_sync(atom_widget *w)
 		return;
 	struct atom_win *win = atom__win(w);
 	struct entry *e = w->priv;
-	if (!w->focused || !win->keyboard_inside || !e->editable) {
+	if (!w->focused || !win->keyboard_inside || !e->editable || e->secret) {
 		if (w->focused)
 			atom_wl_window_text_input_disable(&win->wl);
 		return;
@@ -965,7 +1071,7 @@ void atom__entry_ime_batch(atom_widget *w, unsigned before, unsigned after,
 	if (!atom__entry_is(w) || !w->focused)
 		return;
 	struct entry *e = w->priv;
-	if (!e->editable)
+	if (!e->editable || e->secret)
 		return;
 	drop_preedit(w);
 	const char *s = value(e);
@@ -1000,13 +1106,19 @@ static void destroy(atom_widget *w)
 {
 	struct entry *e = w->priv;
 	stop_paste(e);
-	free(e->edit.text);
+	if (e->secret)
+		wipe_free_str(e->edit.text);
+	else
+		free(e->edit.text);
 	free(e->placeholder);
-	free(e->preedit);
+	if (e->secret)
+		wipe_free_str(e->preedit);
+	else
+		free(e->preedit);
 	free(e->projection);
 	free(e->lines);
-	history_clear(&e->undo);
-	history_clear(&e->redo);
+	history_clear(&e->undo, e->secret);
+	history_clear(&e->redo, e->secret);
 }
 
 static const struct atom_class entry_class = {

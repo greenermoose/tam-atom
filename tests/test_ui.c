@@ -1350,6 +1350,55 @@ static void test_canvas(unsigned scale)
 	settle();
 }
 
+static void test_entry_secret(void)
+{
+	atom_widget *win = atom_win_offscreen(320, 120, 120);
+	atom_widget *box = atom_box_add(win, ATOM_VERTICAL);
+	atom_widget *plain = atom_entry_add(box);
+	atom_widget *secret = atom_entry_add(box);
+	atom_entry_secret_set(secret, true);
+
+	CHECK(atom_entry_text_set(plain, "hunter2") == 0);
+	CHECK(atom_entry_text_set(secret, "hunter2") == 0);
+	CHECK(strcmp(atom_entry_text_get(secret), "hunter2") == 0);
+
+	/* Rendering differs from plaintext (bullets instead of letters). */
+	const struct atom_surface *s = atom_win_render(win);
+	struct atom_rect rp = atom_geometry(plain), rs = atom_geometry(secret);
+	CHECK(rp.w == rs.w && rp.h == rs.h);
+	bool differs = false;
+	for (int y = 0; y < rp.h && !differs; y++) {
+		for (int x = 0; x < rp.w; x++) {
+			if (s->px[(rp.y + y) * s->stride + (rp.x + x)] !=
+			    s->px[(rs.y + y) * s->stride + (rs.x + x)]) {
+				differs = true;
+				break;
+			}
+		}
+	}
+	CHECK(differs);
+
+	/* Secret mode disables undo (Ctrl+Z) and cut (Ctrl+X). */
+	atom_focus(secret);
+	CHECK(atom_entry_insert(secret, "!") == 0);
+	CHECK(strcmp(atom_entry_text_get(secret), "hunter2!") == 0);
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, true);
+	atom__test_key(win, ATOM_KEY_Z, true);
+	atom__test_key(win, ATOM_KEY_Z, false);
+	atom__test_key(win, ATOM_KEY_A, true);
+	atom__test_key(win, ATOM_KEY_A, false);
+	atom__test_key(win, ATOM_KEY_X, true);
+	atom__test_key(win, ATOM_KEY_X, false);
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, false);
+	CHECK(strcmp(atom_entry_text_get(secret), "hunter2!") == 0);
+
+	/* Clearing and destroying must leave no residual text. */
+	CHECK(atom_entry_text_set(secret, "") == 0);
+	CHECK(strcmp(atom_entry_text_get(secret), "") == 0);
+	atom_del(win);
+	settle();
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -1549,6 +1598,7 @@ int main(int argc, char **argv)
 	test_entry(150);
 	test_entry_paste();
 	test_entry_insert();
+	test_entry_secret();
 	test_transients(120);
 	test_transients(150);
 	test_centered_row(801, 120);
