@@ -364,7 +364,7 @@ static bool open_popup(atom_widget *w, const char *tip, bool test, bool explicit
 	struct atom_win *win = atom__win(w);
 	struct atom_popup_state *p = &win->popup;
 	struct atom_rect anchor = anchor_geometry(w);
-	if (atom_rect_empty(anchor) || atom_disabled_get(w) || w->dead || root->dead)
+	if (atom_rect_empty(anchor) || (menu && atom_disabled_get(w)) || w->dead || root->dead)
 		return false;
 	uint32_t serial = win->wl_open ? win->wl.dpy->input_serial : 0;
 	if (menu && !test && !win->offscreen && serial == 0)
@@ -499,7 +499,7 @@ void atom__popup_hover(atom_widget *root, atom_widget *hover)
 			return;
 	}
 	atom__tooltip_cancel(root);
-	if (target != NULL && !atom_disabled_get(hover)) {
+	if (target != NULL) {
 		p->tip_target = target;
 		p->timer = atom_loop_timer(atom_main_loop(), TIP_DELAY, show_tip, root);
 		if (p->timer == 0)
@@ -511,9 +511,13 @@ int atom_tooltip_set(atom_widget *w, const char *text)
 {
 	if (w == NULL || w->dead)
 		return -1;
+	const char *next = (text != NULL && *text != '\0') ? text : NULL;
+	if ((w->tooltip == NULL && next == NULL) ||
+	    (w->tooltip != NULL && next != NULL && strcmp(w->tooltip, next) == 0))
+		return 0;
 	char *copy = NULL;
-	if (text != NULL && *text != '\0') {
-		copy = strdup(text);
+	if (next != NULL) {
+		copy = strdup(next);
 		if (copy == NULL)
 			return -1;
 	}

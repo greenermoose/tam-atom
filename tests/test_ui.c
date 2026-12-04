@@ -766,9 +766,24 @@ static void test_transients(unsigned scale)
 	CHECK(state->popup.timer > 0);
 	atom_disabled_set(owner, true);
 	CHECK(state->popup.timer == 0);
-	atom_disabled_set(owner, false);
+	/* Hovering an already-disabled widget still shows its passive tooltip,
+	 * while a disabled dropdown refuses to open its menu. */
 	hover_widget(owner, scale);
 	CHECK(state->popup.timer > 0);
+	for (unsigned attempt = 0; state->popup.timer > 0 && attempt < 10; attempt++)
+		atom_loop_iterate(atom_main_loop(), 650);
+	CHECK(state->popup.timer == 0 && state->popup.anchor == owner &&
+		state->popup.local && !state->popup.menu);
+	atom_disabled_set(menu, true);
+	CHECK(!atom__test_dropdown_open(menu));
+	atom_disabled_set(menu, false);
+	atom_disabled_set(owner, false);
+	atom__test_pointer(win, 1, 1);
+	hover_widget(owner, scale);
+	CHECK(state->popup.timer > 0);
+	int pending_timer = state->popup.timer;
+	CHECK(atom_tooltip_set(owner, "A hover hint") == 0);
+	CHECK(state->popup.timer == pending_timer);
 	atom__test_pointer(win, 1, 1);
 	CHECK(state->popup.timer == 0 && state->popup.anchor == NULL);
 	hover_widget(owner, scale);
@@ -776,6 +791,15 @@ static void test_transients(unsigned scale)
 		atom_loop_iterate(atom_main_loop(), 650);
 	CHECK(state->popup.timer == 0 && state->popup.anchor == owner && state->popup.local);
 	CHECK(atom_win_render(win) != NULL);
+	/* Re-setting identical tooltip text must not cancel or blink an open tooltip. */
+	CHECK(atom_tooltip_set(owner, "A hover hint") == 0);
+	CHECK(state->popup.timer == 0 && state->popup.anchor == owner);
+	/* Changing the tooltip text refreshes the tooltip. */
+	CHECK(atom_tooltip_set(owner, "Updated hover hint") == 0);
+	CHECK(state->popup.anchor == NULL && state->popup.timer > 0);
+	for (unsigned attempt = 0; state->popup.timer > 0 && attempt < 10; attempt++)
+		atom_loop_iterate(atom_main_loop(), 650);
+	CHECK(state->popup.timer == 0 && state->popup.anchor == owner && state->popup.local);
 	tap(win, ATOM_KEY_LEFTSHIFT);
 	CHECK(state->popup.anchor == NULL);
 
