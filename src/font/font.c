@@ -34,21 +34,28 @@ static const char *const candidates[ATOM_FONT_ROLES][6] = {
 		"/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
 		NULL },
 	[ATOM_FONT_MONO] = {
-		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMono-Regular.ttf",
+		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		"/usr/share/fonts/TTF/DejaVuSansMono.ttf",
 		"/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
 		"/usr/share/fonts/noto/NotoSansMono-Regular.ttf",
 		NULL },
 	[ATOM_FONT_ICONS] = {
 		"/usr/share/fonts/tamlinux/TamlinuxIcons.ttf",
+		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
+		NULL },
+	/* The Nerd Font icons on their own. The full Nerd Font carries the
+	 * same icons on hosts that still have it. */
+	[ATOM_FONT_SYMBOLS] = {
+		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
 };
 
 static const char *const role_env[ATOM_FONT_ROLES] = {
 	"ATOM_FONT_SANS", "ATOM_FONT_SANS_BOLD", "ATOM_FONT_MONO",
-	"ATOM_FONT_ICONS"
+	"ATOM_FONT_ICONS", "ATOM_FONT_SYMBOLS"
 };
 
 const char *atom_font_find(enum atom_font_role role)
@@ -209,6 +216,31 @@ int atom_font_add_fallback_mem(struct atom_font *f, const uint8_t *data,
 	size_t len)
 {
 	return add_fallback(f, NULL, 0, data, len);
+}
+
+int atom_font_add_role_fallbacks(struct atom_font *f,
+	enum atom_font_role role, const char *path)
+{
+	static const enum atom_font_role order[] = {
+		ATOM_FONT_ICONS, ATOM_FONT_SYMBOLS, ATOM_FONT_MONO
+	};
+	const char *added[1 + ATOM_FONT_FALLBACKS];
+	int nadded = 0, n = 0;
+	if (path != NULL)
+		added[nadded++] = path;
+	for (size_t k = 0; k < sizeof(order) / sizeof(order[0]); k++) {
+		if (order[k] == role)
+			continue;
+		const char *fb = atom_font_find(order[k]);
+		bool seen = fb == NULL;
+		for (int j = 0; !seen && j < nadded; j++)
+			seen = strcmp(added[j], fb) == 0;
+		if (seen || atom_font_add_fallback(f, fb) != 0)
+			continue;
+		added[nadded++] = fb;
+		n++;
+	}
+	return n;
 }
 
 void atom_font_close(struct atom_font *f)

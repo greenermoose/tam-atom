@@ -335,16 +335,7 @@ struct atom_font *atom__font(const atom_widget *w, enum atom_font_role role,
 		    err, sizeof(err)) == 0) {
 		win->fonts[i].ok = true;
 		/* Icons and symbols the text face lacks. */
-		if (role != ATOM_FONT_ICONS) {
-			const char *icons = atom_font_find(ATOM_FONT_ICONS);
-			if (icons != NULL && strcmp(icons, path) != 0)
-				atom_font_add_fallback(&win->fonts[i].font, icons);
-		}
-		if (role != ATOM_FONT_MONO) {
-			const char *mono = atom_font_find(ATOM_FONT_MONO);
-			if (mono != NULL && strcmp(mono, path) != 0)
-				atom_font_add_fallback(&win->fonts[i].font, mono);
-		}
+		atom_font_add_role_fallbacks(&win->fonts[i].font, role, path);
 	}
 	return win->fonts[i].ok ? &win->fonts[i].font : NULL;
 }

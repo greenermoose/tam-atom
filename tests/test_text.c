@@ -2,11 +2,85 @@
 /* Proportional text on the in-memory fixture font (every advance is 600
  * of 1000 units, so at 10 px each character is 6 px wide), then on the
  * real UI font when it is installed. */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "check.h"
 #include "atom/font.h"
 #include "ttf_fixture.h"
+
+/* Write the fixture font to a new file in dir; the name goes in out. */
+static int write_fixture(const char *dir, const char *name, char *out,
+	size_t outlen)
+{
+	struct fx fx;
+	size_t len = fx_build(&fx);
+	snprintf(out, outlen, "%s/%s", dir, name);
+	FILE *fp = fopen(out, "wb");
+	if (fp == NULL)
+		return -1;
+	size_t put = fwrite(fx.b, 1, len, fp);
+	return fclose(fp) == 0 && put == len ? 0 : -1;
+}
+
+/* Text faces fall back to our icons, then the Nerd Font symbols, then the
+ * mono face, each file once: with the plain font set every role gets its
+ * own file; with only the full Nerd Font, the symbol and mono roles share
+ * one file, which loads once. */
+static void test_role_fallbacks(void)
+{
+	const char *tmp = getenv("TMPDIR");
+	char dir[200];
+	snprintf(dir, sizeof(dir), "%s/atom-fonts-XXXXXX",
+		tmp != NULL && tmp[0] != '\0' ? tmp : "/tmp");
+	if (mkdtemp(dir) == NULL) {
+		CHECK(0);
+		return;
+	}
+	char sans[256], icons[256], symbols[256], mono[256];
+	CHECK(write_fixture(dir, "sans.ttf", sans, sizeof(sans)) == 0);
+	CHECK(write_fixture(dir, "icons.ttf", icons, sizeof(icons)) == 0);
+	CHECK(write_fixture(dir, "symbols.ttf", symbols, sizeof(symbols)) == 0);
+	CHECK(write_fixture(dir, "mono.ttf", mono, sizeof(mono)) == 0);
+	setenv("ATOM_FONT_ICONS", icons, 1);
+	setenv("ATOM_FONT_SYMBOLS", symbols, 1);
+	setenv("ATOM_FONT_MONO", mono, 1);
+	CHECK(strcmp(atom_font_find(ATOM_FONT_SYMBOLS), symbols) == 0);
+
+	struct atom_font f;
+	char err[160];
+	/* Plain JetBrains Mono plus the symbols font. */
+	CHECK(atom_font_open(&f, sans, 10.0f, err, sizeof(err)) == 0);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_SANS, sans) == 3);
+	CHECK(f.nfallback == 3);
+	atom_font_close(&f);
+	CHECK(atom_font_open(&f, mono, 10.0f, err, sizeof(err)) == 0);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_MONO, mono) == 2);
+	atom_font_close(&f);
+	CHECK(atom_font_open(&f, icons, 10.0f, err, sizeof(err)) == 0);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_ICONS, icons) == 2);
+	atom_font_close(&f);
+
+	/* The full Nerd Font alone serves both symbols and mono. */
+	setenv("ATOM_FONT_SYMBOLS", mono, 1);
+	CHECK(atom_font_open(&f, sans, 10.0f, err, sizeof(err)) == 0);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_SANS, sans) == 2);
+	atom_font_close(&f);
+	CHECK(atom_font_open(&f, mono, 10.0f, err, sizeof(err)) == 0);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_MONO, mono) == 1);
+	atom_font_close(&f);
+
+	unsetenv("ATOM_FONT_ICONS");
+	unsetenv("ATOM_FONT_SYMBOLS");
+	unsetenv("ATOM_FONT_MONO");
+	unlink(sans);
+	unlink(icons);
+	unlink(symbols);
+	unlink(mono);
+	rmdir(dir);
+}
 
 static long ink(const uint32_t *px, int n)
 {
@@ -48,6 +122,7 @@ static void test_kerned_text(void)
 int main(void)
 {
 	test_kerned_text();
+	test_role_fallbacks();
 	struct fx fx;
 	size_t len = fx_build(&fx);
 	struct atom_font f;

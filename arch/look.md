@@ -75,11 +75,17 @@ pointer is over it), `hover`, `focus`.
 |---|---|---|
 | sans | Noto Sans, Liberation Sans, DejaVu Sans | all text |
 | sans bold | the same families, bold | titles and headings |
-| mono | JetBrains Mono (Nerd Font), DejaVu Sans Mono | code, keycaps |
-| icons | TamlinuxIcons, then the Nerd Font | icons, as glyphs |
+| mono | JetBrains Mono, DejaVu Sans Mono | code, keycaps |
+| icons | TamlinuxIcons | our own marks, as glyphs |
+| symbols | Symbols Nerd Font Mono | Nerd Font icons, as glyphs |
 
-Text faces fall back to the icon and mono fonts for characters they
-lack, so an icon code point in a label just works. Sizes: 14 pixels for
+Hosts that still have the full JetBrains Mono Nerd Font use it for mono
+and symbols when the plain fonts are missing.
+
+Text faces fall back to the icon, symbol and mono fonts, in that order,
+for characters they lack, so an icon code point in a label just works.
+Our marks share code points with some Nerd Font icons, so TamlinuxIcons
+comes first. Sizes: 14 pixels for
 text, 12 for small, 17 for titles (logical).
 
 ## Checking the look

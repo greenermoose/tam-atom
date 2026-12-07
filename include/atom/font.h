@@ -23,6 +23,7 @@ enum atom_font_role {
 	ATOM_FONT_SANS_BOLD,
 	ATOM_FONT_MONO,
 	ATOM_FONT_ICONS,
+	ATOM_FONT_SYMBOLS, /* Nerd Font icons, for code points icons lack */
 	ATOM_FONT_ROLES
 };
 
@@ -58,9 +59,12 @@ struct atom_font {
 };
 
 /* The font file for a role: $ATOM_FONT_SANS, $ATOM_FONT_SANS_BOLD,
- * $ATOM_FONT_MONO or $ATOM_FONT_ICONS when set and readable, else the
- * first installed of a short list (Noto Sans, Liberation Sans, DejaVu
- * Sans; JetBrains Mono, DejaVu Sans Mono; TamlinuxIcons). NULL if none. */
+ * $ATOM_FONT_MONO, $ATOM_FONT_ICONS or $ATOM_FONT_SYMBOLS when set and
+ * readable, else the first installed of a short list (Noto Sans,
+ * Liberation Sans, DejaVu Sans; JetBrains Mono, DejaVu Sans Mono;
+ * TamlinuxIcons; Symbols Nerd Font Mono). The full JetBrains Mono Nerd
+ * Font stays last in the mono, icon and symbol lists for hosts that still
+ * have it. NULL if none. */
 const char *atom_font_find(enum atom_font_role role);
 
 /* Open path at px pixels per em. Returns 0, or -1 with a message in err. */
@@ -73,6 +77,12 @@ int atom_font_init(struct atom_font *f, const uint8_t *data, size_t len,
 int atom_font_add_fallback(struct atom_font *f, const char *path);
 int atom_font_add_fallback_mem(struct atom_font *f, const uint8_t *data,
 	size_t len);
+/* Add the faces a role's font falls back to, in order: the icon font, the
+ * Nerd Font symbols, the mono font. Skips role itself, a role with no
+ * font, and any file already in f (path is the file f was opened from).
+ * Returns the number of faces added. */
+int atom_font_add_role_fallbacks(struct atom_font *f,
+	enum atom_font_role role, const char *path);
 void atom_font_close(struct atom_font *f);
 
 /* The glyph for cp at sub-pixel phase (0..ATOM_FONT_PHASES-1), rendered

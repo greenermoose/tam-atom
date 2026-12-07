@@ -1,0 +1,34 @@
+W28 SYMBOLS FONT FALLBACK
+
+Date: 2026-12-07
+AI harness: Claude Code 2.1.337
+AI model: claude-opus-5-5
+
+GUIDANCE
+
+  Fred: "Yes, plan the switch to plain JetBrains Mono plus the separate
+  symbols font."
+  Fred: "plan approved proceed"
+
+DONE
+
+  - Version 0.5.0.
+  - New font role ATOM_FONT_SYMBOLS ($ATOM_FONT_SYMBOLS): Symbols Nerd
+    Font Mono, then the full JetBrains Mono Nerd Font on hosts that still
+    have it.
+  - Mono now prefers plain JetBrains Mono, then the full Nerd Font, then
+    DejaVu and Noto. Icons try TamlinuxIcons, then the symbols font.
+  - atom_font_add_role_fallbacks() gives a face the icon, symbol and mono
+    fallbacks in that order. Each file loads once, so a host with only
+    the full Nerd Font does not load it twice. Widget windows use it.
+  - test_text checks the fallbacks with fixture font files, for both the
+    plain font set and the full Nerd Font alone.
+  - make test passes, including the headless compositor checks (run
+    outside the sandbox). test_text also passes under address and
+    undefined-behaviour sanitizers.
+
+HANDOFF
+
+  - Rebuild tam-twig against this library before any host drops the full
+    Nerd Font; until then the dock's Nerd icons come from the mono face.
+  - Host package changes wait for Fred's word (private plan 69, F6).

@@ -132,8 +132,9 @@ THEMES
 
   arch/look.md explains the palette, the metrics and the style keys.
   Fonts are found without fontconfig: Noto Sans for text, JetBrains
-  Mono for code and keycaps, TamlinuxIcons for icons; $ATOM_FONT_SANS,
-  $ATOM_FONT_SANS_BOLD, $ATOM_FONT_MONO and $ATOM_FONT_ICONS override.
+  Mono for code and keycaps, TamlinuxIcons for our own marks and Symbols
+  Nerd Font Mono for other icons; $ATOM_FONT_SANS, $ATOM_FONT_SANS_BOLD,
+  $ATOM_FONT_MONO, $ATOM_FONT_ICONS and $ATOM_FONT_SYMBOLS override.
 
 
 WHERE THINGS ARE
