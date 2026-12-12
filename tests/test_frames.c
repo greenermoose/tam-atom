@@ -152,6 +152,25 @@ static void test_overflow(void)
 	CHECK(frame(1, &d));
 }
 
+/* A full repaint is about to replace even the pixels this buffer missed.
+ * Preparing it must not copy the previous frame first. */
+static void test_full_repaint(void)
+{
+	reset();
+	struct atom_damage d = fresh();
+	change_all(&d);
+	CHECK(frame(0, &d));
+	change_all(&d);
+	CHECK(frame(1, &d));
+	uint32_t before = pixels[0][0];
+	CHECK(before != pixels[1][0]);
+	change_all(&d);
+	struct atom_damage draw = atom__frames_prepare(&frames, bufs, 0, &d);
+	CHECK(draw.full);
+	CHECK(pixels[0][0] == before);
+	CHECK(frame(0, &d));
+}
+
 /* Random scenes and random buffer order. */
 static void test_random(void)
 {
@@ -182,6 +201,7 @@ int main(void)
 	test_same_buffer();
 	test_new_buffer();
 	test_overflow();
+	test_full_repaint();
 	test_random();
 	CHECK_DONE("test_frames");
 }

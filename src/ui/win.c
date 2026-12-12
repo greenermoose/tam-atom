@@ -78,9 +78,19 @@ void atom__layer_popup_unref(atom_widget *gone)
 	}
 }
 
+static void clear_release_hooks(struct atom_win *win)
+{
+	for (int i = 0; i < 2; i++) {
+		win->wl.bufs[i].released = NULL;
+		win->wl.bufs[i].release_data = NULL;
+	}
+}
+
 static void win_destroy(atom_widget *w)
 {
 	struct atom_win *win = w->priv;
+	tam_loop_defer_cancel(atom_main_loop(), atom__win_update, w);
+	clear_release_hooks(win);
 	cancel_repeat(win);
 	atom__popup_close(w);
 	for (int i = 0; i < win->nfonts; i++)
@@ -157,10 +167,14 @@ static void layout(atom_widget *root)
 
 static void refresh_hover(atom_widget *root);
 
-static bool retry_update(void *data)
+static void schedule(atom_widget *root);
+
+static void buffer_ready(void *data)
 {
-	atom__win_update(data);
-	return false;
+	atom_widget *root = data;
+	clear_release_hooks(root->priv);
+	if (!root->dead)
+		schedule(root);
 }
 
 void atom__win_update(void *data)
@@ -198,12 +212,19 @@ void atom__win_update(void *data)
 		atom_damage_reset(&win->damage, win->w, win->h);
 		return;
 	}
-	if (!win->configured || atom_wl_window_frame_pending(&win->wl))
+	if (!win->configured || (!win->configure_pending && atom_wl_window_frame_pending(&win->wl)))
 		return; /* the frame callback comes back here */
+	clear_release_hooks(win);
 	struct atom_buffer *b = atom_wl_window_buffer(&win->wl, win->w, win->h);
 	if (b == NULL) {
-		/* Both buffers are still with the compositor. */
-		atom_loop_timer(atom_main_loop(), 4, retry_update, root);
+		/* The first release wakes the window. Keep damage pending
+		 * across allocation failures as well. */
+		for (int i = 0; i < 2; i++) {
+			if (win->wl.bufs[i].busy) {
+				win->wl.bufs[i].released = buffer_ready;
+				win->wl.bufs[i].release_data = root;
+			}
+		}
 		return;
 	}
 	/* What b needs: this frame's damage, after copying across what it
@@ -224,6 +245,7 @@ void atom__win_update(void *data)
 			rects[i].h };
 	atom_wl_window_present_damage(&win->wl, b, win->lw, win->lh, wr,
 		(size_t)n);
+	win->configure_pending = false;
 	atom__frames_done(&win->frames, win->wl.bufs, idx, &win->damage);
 	atom_damage_reset(&win->damage, win->w, win->h);
 }
@@ -232,8 +254,7 @@ static void schedule(atom_widget *root)
 {
 	struct atom_win *win = root->priv;
 	if (!win->scheduled) {
-		win->scheduled = true;
-		atom_loop_defer(atom_main_loop(), atom__win_update, root);
+		win->scheduled = atom_loop_defer(atom_main_loop(), atom__win_update, root) == 0;
 	}
 }
 
@@ -762,7 +783,9 @@ static void on_configure(void *ud, int width, int height)
 	win->lh = height;
 	if (changed)
 		set_device_size(root);
-	/* Every configure needs a commit in answer. */
+	/* The compositor can withhold frame callbacks until we answer
+	 * this configure with the requested size. */
+	win->configure_pending = true;
 	atom_damage_all(&win->damage);
 	schedule(root);
 }

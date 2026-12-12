@@ -3,9 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-03, with W27
+Updated: 2026-12-12, with W29 (0.5.1)
 
 STATE
+
+  0.5.1 on dev. Window scheduling and frame repair.
+  See reviews/R1-frame-review.md for checks and open findings.
 
   W27 adds height-only fitting for dock popups and measurement that
   includes scrollable content. Existing panel fit uses both axes.

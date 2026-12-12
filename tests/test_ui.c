@@ -71,6 +71,45 @@ static void count_key(atom_widget *scope, void *data)
 	(*(int *)data)++;
 }
 
+/* Fake a window between frame_done and release. The offscreen pixels
+ * let us verify the queued redraw without a real display. */
+static void test_wait_for_buffer(void)
+{
+	atom_widget *root = atom_win_offscreen(40, 28, 120);
+	struct atom_win *win = atom__win(root);
+	win->offscreen = false;
+	struct atom_buffer *b = win->wl.bufs;
+	for (int i = 0; i < 2; ++i)
+		b[i] = (struct atom_buffer){ .id = i + 2, .width = 40, .height = 28,
+			.busy = true };
+	atom__win_update(root);
+	CHECK(!win->scheduled && !atom_damage_empty(&win->damage));
+	CHECK(b[0].released && b[1].released);
+	if (b[1].released) {
+		b[1].busy = false;
+		b[1].released(b[1].release_data);
+		CHECK(win->scheduled);
+		CHECK(!b[0].released && !b[1].released);
+	}
+	win->offscreen = true;
+	settle();
+	CHECK(!win->scheduled && atom_damage_empty(&win->damage));
+	atom_del(root);
+	settle();
+}
+
+/* Queue the trash first, so freeing a second window must cancel a
+ * redraw already queued behind it in the same loop dispatch. */
+static void test_close_pending_window(void)
+{
+	atom_widget *one = atom_win_offscreen(12, 12, 120);
+	atom_widget *two = atom_win_offscreen(12, 12, 120);
+	atom_del(one);
+	atom__relayout(two);
+	atom_del(two);
+	settle();
+}
+
 static void test_navigation(void)
 {
 	atom_widget *win = atom_win_offscreen(320, 150, 150);
@@ -1409,6 +1448,8 @@ int main(int argc, char **argv)
 	atom_theme_defaults(&t);
 	atom_theme_set(&t);
 	CHECK(atom_font_find(ATOM_FONT_SANS) != NULL);
+	test_wait_for_buffer();
+	test_close_pending_window();
 	test_surface_click();
 	test_list();
 	test_scroll();

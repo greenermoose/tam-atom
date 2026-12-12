@@ -21,20 +21,20 @@ never duplicates them.
 
 ## What stays in tam-atom
 
-The main loop, drawing, fonts and text, themes, the keyboard layer, the
+Drawing, fonts and text, themes, the keyboard layer, the
 Wayland client and the widgets. None of these is useful to a terminal
 program (the terminal key decoder is libtam's `tam_key`, a different
 job from tam-atom's evdev keyboard layer).
 
-## Possible moves later
+## Loop and wire ownership
 
-- **The main loop.** libtam has no event loop today. If command-line
-  programs start wanting one (tam-clam, tam-file), `atom_loop` can move
-  into libtam unchanged; it uses nothing graphical.
-- **The Wayland wire layer.** tam-pane's own-the-stack plan (its P6,
-  after Tamlinux 0.7.0) puts a Wayland wire implementation in libtam.
-  When that starts, `src/wl/conn.c` is the natural seed, and tam-atom
-  would then use libtam's. P09 records the decision.
+The API in `include/atom/loop.h` wraps libtam's `tam_loop`. The window
+owns its redraw job and cancels it before freeing the root. The loop owns
+dispatch and cancellation, including jobs in the running batch.
+
+The toolkit still uses its own client codec in `src/wl/conn.c`. The
+experimental libtam-wire archive now exists. Migrating clients needs
+equivalent tests for descriptor ownership, id reuse and buffer release.
 
 ## Linking
 

@@ -14,10 +14,12 @@ redraws, and frames paced by the compositor (the Evas idea,
 2. **The job runs once, after the events.** `atom__win_update` lays out
    the tree if needed (and then damages everything), and returns at once
    if nothing is damaged.
-3. **Frames are paced.** If the compositor has not yet asked for a new
-   frame (a frame callback is pending), the job waits; the frame event
-   re-queues it. At most one frame is drawn per compositor frame, and
-   none when nothing changed.
+3. **Frame pacing.** Ordinary redraws wait for the outstanding callback.
+   A configure must be answered even if the compositor is waiting for the
+   new size before showing the window. That reply reuses the pending
+   callback. If both buffers are busy, the first release clears both
+   hooks and queues one redraw. Teardown clears the hooks and cancels the
+   job, including one already copied into the loop's current batch.
 4. **Damage only.** For each damage rectangle, the clip is set to it and
    the tree is painted: a widget outside the rectangle is skipped,
    children after parents.
@@ -31,7 +33,7 @@ compositor reads one, tam-atom draws into the other. The buffers need not
 alternate: tam-pane often hands the same one back many frames in a row,
 so the other can fall many frames behind. Each buffer therefore keeps the
 damage of every frame drawn since it was last drawn
-(`struct atom_frames.missing`, `src/ui/frame.c`). Before this frame's
+(`struct atom_frames.missing`, `src/ui/frame.c`). A full repaint skips all repair. Before a partial frame's
 damage is drawn into a buffer, those rectangles are copied across from the
 other buffer, which holds the newest frame (copy-forward, the buffer-age
 idea), so the buffer is current. When that list overflows, the whole

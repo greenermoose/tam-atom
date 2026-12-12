@@ -34,6 +34,8 @@ struct atom_damage atom__frames_prepare(struct atom_frames *f,
 	struct atom_damage draw = *damage;
 	struct atom_buffer *b = &bufs[idx];
 	const struct atom_buffer *o = &bufs[1 - idx];
+	if (draw.full)
+		return draw;
 	if (f->good_gen[idx] != b->gen) {
 		atom_damage_all(&draw);
 	} else if (!atom_damage_empty(&f->missing[idx])) {

@@ -1,0 +1,34 @@
+W29 WINDOW SCHEDULING AND FRAME REPAIR (0.5.1)
+
+Date: 2026-12-12
+AI harness: Codex 0.177.3
+AI model: gpt-6.3-astra
+Commits: This commit.
+
+GUIDANCE
+
+  Fred: "Review the entire tam-pane, tam-atom, and libtam repos for
+  data structure and algorithm choices, modularity, and ease of
+  understanding and maintenance." (excerpt)
+  Fred: "Review all three, fix confirmed correctness issues and measured
+  bottlenecks affecting compositing, and record unrelated findings."
+  Fred: "Implement the plan."
+
+DONE
+
+  Answer pending configures without waiting for a frame. Wake on buffer
+  release, cancel deferred redraws at teardown and skip repair before full
+  repaint. Both make test and make sanitize passed against native tam-
+  pane.
+  See reviews/R1-frame-review.md.
+
+FAILED
+
+  An early popup check timed out waiting for the resize response. The
+  layer smoke test also relied on a diagnostic previously missing on the
+  native path.
+
+HANDOFF
+
+  Run normal desktop and popup use on the integrated session. No toolkit
+  install or package pin changed.

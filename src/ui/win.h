@@ -33,7 +33,7 @@ struct atom_win {
 	int w, h;                 /* device size */
 	unsigned scale120;
 	bool need_layout;
-	bool scheduled;
+	bool scheduled, configure_pending;
 	bool measuring_fit;
 	bool fit_height_only;
 	bool auto_fit;
