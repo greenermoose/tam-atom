@@ -8,7 +8,9 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
   parity and passed its desktop trial. The opt-in EFL build remains.
-  PH04 has started: 0.4.0 layer surfaces pass the headless check.
+  PH04 is mostly built: tam-dock runs on its layer surfaces, popups and
+  tooltips in daily use. 0.5.0 and 0.5.1 carried an icon font and a redraw
+  fix, not the PH05 widgets.
 - **Versioning:** the minor number is the phase (0.1.x is PH01, 0.2.x is
   PH02, ...); the patch number counts milestones and fixes in the phase.
   1.0 freezes the API.
@@ -20,7 +22,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | PH01 | 0.1.x | Repository, idea survey, layers, first widgets and demo | [P01-foundation.md](plans/P01-foundation.md) | Done |
 | PH02 | 0.2.x | Every widget and input path tam-keys needs | [P02-tam-keys-widget-set.md](plans/P02-tam-keys-widget-set.md) | Done |
 | PH03 | 0.3.x | tam-keys on tam-atom: EFL, libwayland and xkbcommon gone | [P03-port-tam-keys.md](plans/P03-port-tam-keys.md) | Done; opt-in EFL build kept |
-| PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | In progress: 0.4.0 done |
+| PH04 | 0.4.x | Desktop surfaces: layer shell, anchored popups, tooltips | [P04-desktop-surfaces.md](plans/P04-desktop-surfaces.md) | In progress: opaque regions and the bar sample remain |
 | PH05 | 0.5.x | Controls and forms: switches, sliders, chips, meters, calendar | [P05-controls-and-forms.md](plans/P05-controls-and-forms.md) | Planned |
 | PH06 | 0.6.x | Drawing and motion: paths, curves, plots, transitions, images | [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md) | Planned |
 | PH07 | 0.7.x | Theme integration and accessibility | [P07-theme-and-access.md](plans/P07-theme-and-access.md) | Planned |
@@ -88,16 +90,20 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | 0.4.12 | No layout before a window's first configure, so popup scrollers open at the top; keypad digits with Num Lock, found in the tam-dock 0.2.8 calendar trial ([W24](work/W24-popup-layout-and-keypad)) | Done (2026-11-30). Fred confirmed both in the tam-dock preview. |
 | 0.4.13 | Canvas input for graphs: wheel scrolls, right and middle buttons with drags, typed characters, app-chosen pointer shapes; pulled forward from PH06 for tam-math ([W25](work/W25-canvas-input)) | Implemented |
 | 0.4.14 | `atom_entry_insert` (undoable insertion at the caret) and `atom_entry_selection_get`, for tam-math's keypad buttons and copy ([W25](work/W25-canvas-input)) | Implemented |
+| 0.4.15 | Measure wrapped children in columns at the clamped width | Implemented |
+| 0.4.17 | Report hovered widgets and grab popups on hover | Implemented |
 | Next | Exact opaque regions and a bar sample | Planned |
 
 ### Phase PH05: Controls and forms (0.5.x) — [P05-controls-and-forms.md](plans/P05-controls-and-forms.md)
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.5.0 | Check, switch, radio, chips, spinner | Planned |
-| 0.5.1 | Slider, progress bar and meter | Planned |
-| 0.5.2 | Card, section header, form layout, settings rows | Planned |
-| 0.5.3 | Calendar month grid with event dots | Planned |
+| 0.5.0 | Symbols font role for Nerd Font icons | Implemented (2026-12-07) |
+| 0.5.1 | Wake redraws on release and answer pending configures | Implemented (2026-12-12) |
+| 0.5.2 | Check, switch, radio, chips, spinner | Planned |
+| 0.5.3 | Slider, progress bar and meter | Planned |
+| 0.5.4 | Card, section header, form layout, settings rows | Planned |
+| 0.5.5 | Calendar month grid with event dots | Planned |
 
 ### Phase PH06: Drawing and motion (0.6.x) — [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md)
 

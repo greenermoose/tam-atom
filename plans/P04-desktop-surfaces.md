@@ -1,6 +1,8 @@
 # P04: Desktop surfaces (0.4.x)
 
-**Status:** 0.4.6 adds passive layer tooltips, exercised by the dock version widget.
+**Status:** In progress. Layer surfaces, popups, hover and tooltips are built
+through 0.4.17, and tam-dock uses them daily. Exact opaque regions and the bar
+sample remain.
 
 ## Goal
 
