@@ -7,7 +7,7 @@ library and libtam. It looks and moves like EFL, the toolkit behind
 Enlightenment, and borrows the best of Qt's and GTK's ideas, but it is
 our own code from the Wayland socket to the last pixel.
 
-Follows the tam-idol 1.5.1 standard.
+Follows the tam-idol 1.8.1 standard.
 
 
 WHY

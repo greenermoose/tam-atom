@@ -72,9 +72,26 @@ PLAY = orbit-courier palette-lab signal-decoder
 PLAYPEN_BINS = playpen/atom-demo playpen/layer-smoke \
 	$(addprefix playpen/,$(PLAY))
 
-all: $(B)/libatom.a $(B)/tam-atom.pc playpen
+LUA ?= lua
+TIMING ?= 1
+export TIMING
 
-playpen: $(PLAYPEN_BINS)
+MAKE_TIMER  := $(if $(wildcard $(CURDIR)/tools/make-timer.lua),$(LUA) $(CURDIR)/tools/make-timer.lua,)
+RUN_SESSION  = $(if $(MAKE_TIMER),$(MAKE_TIMER) session,)
+RUN_STAGE    = $(if $(MAKE_TIMER),$(MAKE_TIMER) run,sh -c 'shift; exec "$$@"' _)
+
+all:
+	+@$(RUN_SESSION) "tam-atom: all" $(MAKE) --no-print-directory _all
+
+_all:
+	+@$(RUN_STAGE) "Build libatom" $(MAKE) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc
+	+@$(RUN_STAGE) "Build playpen" $(MAKE) --no-print-directory $(PLAYPEN_BINS)
+
+playpen:
+	+@$(RUN_SESSION) "tam-atom: playpen" $(MAKE) --no-print-directory _playpen
+
+_playpen:
+	+@$(RUN_STAGE) "Build playpen" $(MAKE) --no-print-directory $(PLAYPEN_BINS)
 
 playpen/atom-demo: $(B)/atom-demo
 	cp $< $@
@@ -135,35 +152,43 @@ $(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM) tests/check.h
 	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
 		$(LDLIBS)
 
-test: $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/playpen/signal-decoder
-	@for t in $(TESTS); do $$t || exit 1; done
-	@test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || \
-		{ echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }
-	@echo "version: atom-demo $(VERSION): ok"
-	@sh tests/deps.sh $(B)/atom-demo
-	@sh tests/deps.sh $(B)/layer-smoke
-	@sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) \
-		$(B)/playpen/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
+test:
+	+@$(RUN_SESSION) "tam-atom: test" $(MAKE) --no-print-directory _test
+
+_test:
+	+@$(RUN_STAGE) "Build tests and demos" $(MAKE) --no-print-directory $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/playpen/signal-decoder
+	@$(RUN_STAGE) "Unit tests" sh -c 'for t in "$$@"; do "$$t" || exit 1; done' _ $(TESTS)
+	@$(RUN_STAGE) "Version check" sh -c 'test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || { echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }; echo "version: atom-demo $(VERSION): ok"'
+	@$(RUN_STAGE) "Dependency check" sh -c 'sh tests/deps.sh $(B)/atom-demo && sh tests/deps.sh $(B)/layer-smoke'
+	@$(RUN_STAGE) "Headless check" sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/playpen/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
 
 sanitize:
-	$(MAKE) B=build/sanitize \
-		CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
-		LDFLAGS='-fsanitize=address,undefined' test
+	+@$(RUN_SESSION) "tam-atom: sanitize" $(MAKE) --no-print-directory _sanitize
 
-install: $(B)/libatom.a $(B)/tam-atom.pc $(VERSION_H)
-	install -d $(DESTDIR)$(INCLUDEDIR)/atom
-	install -m644 include/atom/*.h $(VERSION_H) $(DESTDIR)$(INCLUDEDIR)/atom/
-	install -Dm644 $(B)/libatom.a $(DESTDIR)$(LIBDIR)/libatom.a
-	install -Dm644 $(B)/tam-atom.pc $(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc
+_sanitize:
+	+@$(MAKE) --no-print-directory B=build/sanitize \
+		CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
+		LDFLAGS='-fsanitize=address,undefined' _test
+
+install:
+	+@$(RUN_SESSION) "tam-atom: install" $(MAKE) --no-print-directory _install
+
+_install:
+	+@$(RUN_STAGE) "Build libatom" $(MAKE) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc $(VERSION_H)
+	@$(RUN_STAGE) "Install headers and library" sh -c 'install -d "$(DESTDIR)$(INCLUDEDIR)/atom" && install -m644 include/atom/*.h "$(VERSION_H)" "$(DESTDIR)$(INCLUDEDIR)/atom/" && install -Dm644 "$(B)/libatom.a" "$(DESTDIR)$(LIBDIR)/libatom.a" && install -Dm644 "$(B)/tam-atom.pc" "$(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc"'
 
 uninstall:
-	rm -rf $(DESTDIR)$(INCLUDEDIR)/atom
-	rm -f $(DESTDIR)$(LIBDIR)/libatom.a $(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc
+	+@$(RUN_SESSION) "tam-atom: uninstall" $(MAKE) --no-print-directory _uninstall
+
+_uninstall:
+	@$(RUN_STAGE) "Uninstall headers and library" sh -c 'rm -rf "$(DESTDIR)$(INCLUDEDIR)/atom" && rm -f "$(DESTDIR)$(LIBDIR)/libatom.a" "$(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc"'
 
 clean:
-	rm -rf build
-	rm -f $(PLAYPEN_BINS)
+	+@$(RUN_SESSION) "tam-atom: clean" $(MAKE) --no-print-directory _clean
 
-.PHONY: all playpen test sanitize install uninstall clean
+_clean:
+	@$(RUN_STAGE) "Remove build output" rm -rf build $(PLAYPEN_BINS)
+
+.PHONY: all _all playpen _playpen test _test sanitize _sanitize install _install uninstall _uninstall clean _clean
 
 -include $(shell find $(B) -name '*.d' 2>/dev/null)
