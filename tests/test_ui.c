@@ -716,6 +716,31 @@ static void test_entry_paste(void)
 	atom_wire_close(&dpy.wire);
 }
 
+/* A compositor that goes away is told apart from one that breaks the
+ * protocol, also when it leaves our requests unread. */
+static void test_display_closed(void)
+{
+	for (int round = 0; round < 3; round++) {
+		int sockets[2];
+		if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) != 0) {
+			CHECK(false);
+			return;
+		}
+		struct atom_wl_display dpy = {0};
+		atom_wire_init(&dpy.wire, sockets[0]);
+		if (round == 1)
+			CHECK(write(sockets[0], "unread", 6) == 6);
+		if (round == 2) {
+			const uint32_t bad[2] = { 1, 0 }; /* size 0 */
+			CHECK(write(sockets[1], bad, sizeof(bad)) == sizeof(bad));
+		}
+		close(sockets[1]);
+		CHECK(atom_wl_display_dispatch(&dpy) == -1);
+		CHECK(dpy.closed == (round != 2));
+		atom_wire_close(&dpy.wire);
+	}
+}
+
 static void hover_widget(atom_widget *w, unsigned scale)
 {
 	struct atom_rect g = atom_geometry(w);
@@ -1450,6 +1475,7 @@ int main(int argc, char **argv)
 	CHECK(atom_font_find(ATOM_FONT_SANS) != NULL);
 	test_wait_for_buffer();
 	test_close_pending_window();
+	test_display_closed();
 	test_surface_click();
 	test_list();
 	test_scroll();

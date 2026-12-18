@@ -77,6 +77,7 @@ struct atom_wl_display {
 	uint32_t keyboard, pointer;
 	uint32_t sync_cb;
 	bool synced;
+	bool closed; /* the compositor ended the connection */
 	uint32_t last_serial, input_serial; /* input_serial is valid during a press callback */
 	uint32_t pointer_enter_serial;
 	int32_t repeat_rate, repeat_delay;

@@ -3,9 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-18, with W30 (0.5.1)
+Updated: 2026-12-18, with W31 (0.5.2)
 
 STATE
+
+  0.5.2 on dev: atom_display_closed() says whether atom_run ended because
+  the compositor closed the connection (W31, for tam-ring-polkit).
 
   Adopted tam-idol 1.8.1 standard (W30): added tools/make-timer.lua and
   wired Makefile targets to the 1.8.0 Make script timing standard.

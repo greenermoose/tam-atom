@@ -61,6 +61,10 @@ int atom_run(void);
 /* Keep the loop running after the last display window closes. */
 void atom_keep_running_set(bool keep_running);
 void atom_quit(int code);
+/* Whether atom_run returned because the compositor closed the connection,
+ * as it does at logout, and not because of a display error. Both make
+ * atom_run return 1. Valid until the next atom_init. */
+bool atom_display_closed(void);
 /* Delete every window and close the connection. */
 void atom_shutdown(void);
 struct atom_loop *atom_main_loop(void);

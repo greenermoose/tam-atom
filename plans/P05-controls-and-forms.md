@@ -17,11 +17,11 @@ forms, a month calendar) in the same flat, compact look.
   - Slider (horizontal and vertical, keyboard steps, page steps).
   - Progress bar and meter (with thresholds coloured from the theme:
     primary, accent, danger), as fred.agents shows limits and pace.
-- **0.5.2** Structure
+- **0.5.3** Structure
   - Card (raised surface with header), section header, separator
     variants, form layout (label and field columns, Qt's QFormLayout),
     settings rows that a plugin schema can generate.
-- **0.5.3** Calendar
+- **0.5.4** Calendar
   - Month grid with week numbers optional, today and selection, up to
     four event dots per day, wheel and keys to change month (fred.clock).
 

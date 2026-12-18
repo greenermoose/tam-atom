@@ -1076,7 +1076,9 @@ int atom_wl_display_dispatch(struct atom_wl_display *dpy)
 {
 	for (;;) {
 		long got = atom_wire_read(&dpy->wire);
-		if (got == 0) {
+		/* A close with our requests still unread arrives as a reset. */
+		if (got == 0 || (got < 0 && errno == ECONNRESET)) {
+			dpy->closed = true;
 			snprintf(dpy->err, sizeof(dpy->err),
 				"the compositor closed the connection");
 			return -1;

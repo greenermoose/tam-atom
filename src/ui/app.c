@@ -17,6 +17,7 @@ struct atom_app_state {
 	struct atom_theme theme;
 	struct atom_wl_display dpy;
 	bool dpy_open;
+	bool dpy_closed;
 	atom_widget *wins[ATOM_APP_WINS];
 	int nwins;
 	atom_widget *trash;
@@ -87,6 +88,7 @@ static void on_display_fd(int fd, unsigned events, void *data)
 	(void)data;
 	if (events & (ATOM_FD_READ | ATOM_FD_ERROR)) {
 		if (atom_wl_display_dispatch(&app.dpy) != 0) {
+			app.dpy_closed = app.dpy.closed;
 			snprintf(app.err, sizeof(app.err), "display: %s",
 				app.dpy.err[0] ? app.dpy.err : "connection lost");
 			tam_log_error("atom: %s", app.err);
@@ -193,6 +195,11 @@ int atom_run(void)
 void atom_quit(int code)
 {
 	atom_loop_quit(app.loop, code);
+}
+
+bool atom_display_closed(void)
+{
+	return app.dpy_closed;
 }
 
 void atom_shutdown(void)

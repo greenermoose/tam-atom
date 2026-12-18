@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.5.1 (`dev`)
+- **Current version:** 0.5.2 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -100,10 +100,11 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 |---|---|---|
 | 0.5.0 | Symbols font role for Nerd Font icons | Implemented (2026-12-07) |
 | 0.5.1 | Wake redraws on release and answer pending configures | Implemented (2026-12-12) |
-| 0.5.2 | Check, switch, radio, chips, spinner | Planned |
-| 0.5.3 | Slider, progress bar and meter | Planned |
-| 0.5.4 | Card, section header, form layout, settings rows | Planned |
-| 0.5.5 | Calendar month grid with event dots | Planned |
+| 0.5.2 | Report when the compositor closes the connection | Implemented (2026-12-18) |
+| 0.5.3 | Check, switch, radio, chips, spinner | Planned |
+| 0.5.4 | Slider, progress bar and meter | Planned |
+| 0.5.5 | Card, section header, form layout, settings rows | Planned |
+| 0.5.6 | Calendar month grid with event dots | Planned |
 
 ### Phase PH06: Drawing and motion (0.6.x) — [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md)
 

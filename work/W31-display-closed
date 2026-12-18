@@ -1,0 +1,26 @@
+W31 REPORT A CLOSED COMPOSITOR CONNECTION (0.5.2)
+
+Date: 2026-12-18
+AI harness: Claude Code 2.1.352
+AI model: claude-opus-5-5
+Commits: this commit.
+Transcript: Retained privately by the author.
+
+GUIDANCE
+
+  Fred: "fix tam-ring-polkit so it exits cleanly at logout"
+
+DONE
+
+  atom_run returns 1 both when the compositor closes the connection and
+  when the display fails. atom_display_closed() now tells them apart, so
+  a session service can treat logout as a normal end. A connection reset
+  counts as closed: that is how a close arrives when our requests were
+  still unread. atom_run's return value is unchanged.
+
+  The planned 0.5.2 to 0.5.5 milestones moved up one patch number.
+
+VERIFIED
+
+  make test and make sanitize pass. tests/test_ui.c covers a plain
+  close, a close with unread requests and a malformed message.
