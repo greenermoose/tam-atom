@@ -18,7 +18,7 @@
 /* A glyph mask larger than this is a broken font or a silly size. */
 #define GLYPH_DIM_MAX 512
 
-static const char *const candidates[ATOM_FONT_ROLES][6] = {
+static const char *const candidates[ATOM_FONT_ROLES][8] = {
 	[ATOM_FONT_SANS] = {
 		"/usr/share/fonts/noto/NotoSans-Regular.ttf",
 		"/usr/share/fonts/TTF/NotoSans-Regular.ttf",
@@ -35,6 +35,7 @@ static const char *const candidates[ATOM_FONT_ROLES][6] = {
 		NULL },
 	[ATOM_FONT_MONO] = {
 		"/usr/share/fonts/TTF/JetBrainsMono-Regular.ttf",
+		"/usr/share/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		"/usr/share/fonts/TTF/DejaVuSansMono.ttf",
 		"/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
@@ -43,12 +44,14 @@ static const char *const candidates[ATOM_FONT_ROLES][6] = {
 	[ATOM_FONT_ICONS] = {
 		"/usr/share/fonts/tamlinux/TamlinuxIcons.ttf",
 		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
 	/* The Nerd Font icons on their own. The full Nerd Font carries the
 	 * same icons on hosts that still have it. */
 	[ATOM_FONT_SYMBOLS] = {
 		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
 };

@@ -3,9 +3,11 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-18, with W31 (0.5.2)
+Updated: 2026-12-19, with W32
 
 STATE
+
+  0.5.3 in Develop (W32): finds fonts in Alpine's folders.
 
   0.5.2 on dev: atom_display_closed() says whether atom_run ended because
   the compositor closed the connection (W31, for tam-ring-polkit).
