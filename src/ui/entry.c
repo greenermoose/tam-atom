@@ -905,6 +905,7 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 		return true;
 	}
 	if (key == ATOM_KEY_ENTER || key == ATOM_KEY_KPENTER) {
+		atom_compose_reset(&e->compose);
 		if (e->editable && e->multiline && (!(mods & ATOM_MOD_CTRL) && !ev->repeat))
 			insert(w, "\n", 1);
 		else if (e->editable && !e->multiline && mods == 0 && !ev->repeat)

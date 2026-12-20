@@ -617,6 +617,38 @@ static int receive_request(struct atom_wire *server, struct atom_wl_display *dpy
 	return atom_ev_fd(&event);
 }
 
+/* Enter ends a pending dead key: the next letter is plain. */
+static void test_entry_dead_key_enter(void)
+{
+	static const uint32_t enters[] = { ATOM_KEY_ENTER, ATOM_KEY_KPENTER };
+	atom_widget *win = atom_win_offscreen(180, 155, 120);
+	atom_widget *field = atom_entry_add(win);
+	atom_widget *view = atom_text_view_add(win);
+	int activations = 0;
+	atom_kbd_set_layout(&atom__win(win)->kbd, atom_layout_find("us-intl"));
+	atom_on(field, ATOM_ACTIVATED, count_key, &activations);
+	for (size_t i = 0; i < sizeof(enters) / sizeof(enters[0]); i++) {
+		atom_focus(field);
+		CHECK(atom_entry_text_set(field, "") == 0);
+		tap(win, ATOM_KEY_APOSTROPHE);
+		tap(win, ATOM_KEY_E);
+		CHECK(strcmp(atom_entry_text_get(field), "é") == 0);
+		tap(win, ATOM_KEY_APOSTROPHE);
+		tap(win, enters[i]);
+		CHECK(activations == (int)i + 1);
+		tap(win, ATOM_KEY_E);
+		CHECK(strcmp(atom_entry_text_get(field), "ée") == 0);
+
+		atom_focus(view);
+		CHECK(atom_entry_text_set(view, "") == 0);
+		tap(win, ATOM_KEY_APOSTROPHE);
+		tap(win, enters[i]);
+		tap(win, ATOM_KEY_E);
+		CHECK(strcmp(atom_entry_text_get(view), "\ne") == 0);
+	}
+	atom_del(win);
+}
+
 static void test_entry_insert(void)
 {
 	atom_widget *win = atom_win_offscreen(200, 60, 120);
@@ -1664,6 +1696,7 @@ int main(int argc, char **argv)
 	test_entry(120);
 	test_entry(150);
 	test_entry_paste();
+	test_entry_dead_key_enter();
 	test_entry_insert();
 	test_entry_secret();
 	test_transients(120);
