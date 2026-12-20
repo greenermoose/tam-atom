@@ -1,0 +1,48 @@
+W36 TOOLKIT REPORTS FOR ALL 139 CATALOG ROWS
+
+Date: 2026-12-20
+AI harness: Muse Code (muse CLI)
+AI model: muse-ember-1.1
+
+GUIDANCE
+
+  Fred invoked /plan for "find the list of graphical toolkits in
+  tam-atom/ideas/, examine them for ideas, prepare a detailed report
+  for each, update the synthesis, ask if you have questions", answered
+  the scope questions (all 139 A-F rows; source-read + official docs;
+  one file per toolkit + synthesis), then said "go".
+
+DONE
+
+  - One ideas/<slug>.md per A-F catalog row (139), in README-ideas
+    format with an explicit evidence tier per file. Incumbents
+    (efl, qt = Qt Widgets, qt-quick split out, gtk, lvgl, microui)
+    refreshed from the cf-toolkits clones at their 2026-11-28 commits;
+    standouts (FLTK, Tk, IUP, Clay, Dear ImGui, CLIM, Slint, Iced,
+    libadwaita/Kirigami adaptive containers, WPE/Tauri, Morphic,
+    Arcan, Plan 9, Garnet/Amulet, NeWS/Fresco warnings, JUCE, ...)
+    carry hand-written assessments; the long tail carries catalog
+    starter notes with PARTIAL flags preserved.
+  - egl.md: boundary explainer (EGL is catalog G, not a toolkit).
+  - synthesis.md rewritten by topic with built/planned/proposal
+    status at 0.6.3; three new proposals recorded as proposals only
+    (Clay-like layout core under Lua declarations, CLIM
+    presentations, damage-gated immediate debug overlay). The five
+    research open questions carry forward.
+  - README-ideas index rewritten; ideas/sources repointed at
+    ~/Code/cf-toolkits/ (bosgame layout; the old ~/Code/<name> paths
+    did not exist, pull-references --list now resolves all six).
+
+FAILED
+
+  - Nothing broken. make test passes (unit, version, deps, headless);
+    the headless check needs to run outside the agent sandbox
+    (Wayland socket), as usual.
+
+HANDOFF
+
+  Committed on dev per-wave at Fred's word (wave 1 incumbents, wave 2
+  standouts, wave 3 long tail, wave 4 synthesis/index/this record);
+  not pushed. Wave-1 review (EFL + Qt split) was folded into the full
+  run at Fred's earlier "go". Next, optionally: deepen PARTIAL rows
+  (licence/Wayland) against primary sources.
