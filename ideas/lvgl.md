@@ -1,8 +1,11 @@
 # LVGL (Light and Versatile Graphics Library)
 
-Partly read from source: `~/Code/lvgl` at 71d59e8 (2026-11-27), shallow
-clone. A foil: it shows how far a C toolkit with no dependencies can
-go.
+Partly read from source: `~/Code/cf-toolkits/lvgl` at 71d59e8
+(2026-11-27), shallow clone (clone layout fixed in `sources`
+2026-12-20, commit unchanged). A foil: it shows how far a C toolkit
+with no dependencies can go. The damage-list and style-state verdicts
+below are built (P01, `src/ui/frame.c`); flex/grid remains a P05
+consider.
 
 ## What it is
 

@@ -1,7 +1,12 @@
 # microui
 
-Read from source: `~/Code/microui` at 0850aba (2024-08-13), shallow
-clone. A foil: the smallest useful toolkit, immediate mode.
+Read from source: `~/Code/cf-toolkits/microui` at 0850aba (2024-08-13),
+shallow clone (clone layout fixed in `sources` 2026-12-20, commit
+unchanged). A foil: the smallest useful toolkit, immediate mode. The
+rejection of immediate mode for desktop apps stands at 0.6.3 —
+tam-atom is retained and sleeps in `poll()` when idle — but the
+command-list seam is revisited in the synthesis as a possible
+debug/overlay mode (proposal, not a decision).
 
 ## What it is
 

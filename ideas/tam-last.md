@@ -1,8 +1,15 @@
 # tam-last (internal source)
 
-Read from source: `~/Code/tamlinux/tam-last` 0.2.5. tam-last is our own
-Wayland terminal. Its lower layers are the proof that a graphical
-Tamlinux program can link only libc, libm and libtam.
+Read from source: `~/Code/tamlinux/tam-last` 0.2.5 (the version the
+code below was taken at; tam-last itself is at 0.3.18 on 2026-12-20).
+tam-last is our own Wayland terminal. Its lower layers are the proof
+that a graphical Tamlinux program can link only libc, libm and libtam.
+
+Refreshed 2026-12-20: all P01 verdicts below are built in tam-atom
+(PH01–PH04 at 0.6.3). Two drifts since the lift are now recorded in
+`UPSTREAM.md`: Compose matching moved to libtam-keymap (0.6.x), and
+`src/loop/` was replaced by libtam's `tam_loop`. The "two copies"
+warning below is live until P09 moves tam-last onto these layers.
 
 ## What it is
 

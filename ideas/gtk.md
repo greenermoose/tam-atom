@@ -1,6 +1,13 @@
 # GTK 4
 
-Read from source: `~/Code/gtk` at 42cf123 (2026-11-26), shallow clone.
+Read from source: `~/Code/cf-toolkits/gtk` at 42cf123 (2026-11-26),
+shallow clone (clone layout fixed in `sources` 2026-12-20, commit
+unchanged). This file is the catalog's GTK 4 row; libadwaita has its
+own report (`libadwaita.md`).
+
+Refreshed 2026-12-20: the P01 layout contract, P02 shortcut/popover/
+list-recycling verdicts below are built (PH01–PH04); the Adwaita
+restraint note is the live input to P07 (theme/a11y, not started).
 
 ## What it is
 

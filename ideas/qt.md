@@ -1,7 +1,18 @@
-# Qt (qtbase widgets and qtdeclarative Quick)
+# Qt Widgets (qtbase)
 
-Read from source: `~/Code/qtbase` at e0e79f90 and `~/Code/qtdeclarative`
-at 2bbc5050 (both 2026-11-28), shallow clones.
+Read from source: `~/Code/cf-toolkits/qtbase` at e0e79f90 (2026-11-28),
+shallow clone (clone layout fixed in `sources` 2026-12-20, commit
+unchanged). This file is the catalog's Qt Widgets row and keeps the
+historic `qt.md` filename so existing links (`plans/P01-foundation.md`)
+still resolve. Qt Quick/QML is a separate catalog row with its own
+report (`qt-quick.md`), split out 2026-12-20; its flexbox and
+declarative-UI notes moved there.
+
+Refreshed 2026-12-20: size policies, palette roles, model/view lists,
+focus chain and window accelerators below are built (PH01–PH02);
+form layout is the P05 input; label buddies were folded into the P02
+entry work. Nothing here recommends adopting Qt code or its
+per-module licences (see Things to avoid).
 
 ## What it is
 
@@ -49,14 +60,8 @@ at 2bbc5050 (both 2026-11-28), shallow clones.
 - **Form layout** (adopt, P05). `qformlayout.cpp`: label and field
   pairs aligned in two columns, labels right or left aligned by
   platform. The fred.* settings forms need this.
-- **Flexbox in Qt Quick Layouts** (consider, P05).
-  `qtdeclarative/src/quicklayouts/qquickflexboxlayout*.cpp`: wrapping
-  rows for chips and filter bars. Our box plus a wrap flag may be
-  enough.
-- **Declarative UI (QML)** (consider, later). Describing a window as a
-  tree in a text file is pleasant for small apps. It needs a parser
-  and bindings, which is a lot of code. Revisit only after P08 shows
-  whether code-first apps are tedious.
+- **Flexbox and declarative UI** are Qt Quick ideas; see
+  `qt-quick.md` (flexbox: consider, P05; QML: consider, after P08).
 
 ## Things to avoid
 
@@ -79,4 +84,4 @@ at 2bbc5050 (both 2026-11-28), shallow clones.
 - `qtbase/src/widgets/kernel/qsizepolicy.h`
 - `qtbase/src/gui/kernel/qpalette.h`
 - `qtbase/src/widgets/itemviews/qlistview.cpp`
-- `qtdeclarative/src/quicklayouts/` (flexbox)
+- Qt Quick: see `qt-quick.md`

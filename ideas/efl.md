@@ -1,8 +1,18 @@
 # EFL (Enlightenment Foundation Libraries)
 
-Read from source: `~/Code/efl` at 00c3c3ecba (2026-11-28). This is the
-toolkit tam-atom looks most like, and the one tam-keys 0.1.9 is built
-on, so these notes are the longest.
+Read from source: `~/Code/cf-toolkits/efl` at 00c3c3ecba (2026-11-28;
+clone layout fixed in `sources` 2026-12-20, commit unchanged). This is
+the toolkit tam-atom looks most like, and the one tam-keys 0.1.9 is
+built on, so these notes are the longest.
+
+Refreshed 2026-12-20 against the built toolkit (0.6.3, PH01–PH04 done
+or nearly): the P01/P02 verdicts below are now mostly built code, not
+intent — layers and loop in `src/loop/` (now libtam's `tam_loop`
+behind `atom_loop_*` wrappers), retained damage rendering in
+`src/draw/` and `src/ui/frame.c`, box/table/list/scroller/panes/
+popup/tooltip/entry widgets in `src/ui/`. Still planned from these
+notes: nothing in EFL remains unbuilt except what P05–P09 carry
+(controls, paths/images, theme/a11y, fred.* apps).
 
 ## What it is
 
