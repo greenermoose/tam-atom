@@ -3,9 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-19, with W32
+Updated: 2026-12-19, with W33
 
 STATE
+
+  W33 on dev. Describe local Compose and editor responsibilities in Ta. See
+  arch/libtam-boundary.md.
 
   0.5.3 in Tamlinux 0.8.8 (Test; W32): finds fonts in Alpine's folders.
 

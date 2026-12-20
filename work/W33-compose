@@ -1,0 +1,25 @@
+W33 DESCRIBE LOCAL COMPOSE AND EDITOR RESPONSIBILITIES IN TA
+
+Date: 2026-12-19
+AI harness: codex 0.179.0
+AI model: gpt-6.3-astra
+
+GUIDANCE
+
+  Fred: "Write up your thoughts and save them in an appropriate place in
+  each affected repo."
+  Fred: "Where would the best place be to centralize the rules?"
+
+DONE
+
+  Documented the boundary between widget editing, committed text and the
+  proposed shared Compose matcher.
+  Recorded keyboard ownership in arch/libtam-boundary.md.
+
+FAILED
+
+  No runtime changes. Shared matcher migration remains a proposal.
+
+HANDOFF
+
+  Exercise a focused entry with local and external composition separately.
