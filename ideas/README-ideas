@@ -51,16 +51,69 @@ HOW DEEP THESE NOTES GO
 
 IN THIS REPOSITORY
 
-  The projects here are the toolkits tam-atom learns from, read from
-  source in W1 (2026-11-28):
+  synthesis.md   the chosen design by topic; start here. Rewritten
+                 2026-12-20 over the full catalog below.
 
-    synthesis.md   the chosen design by topic; start here
+  The incumbents were read from source in W1 (2026-11-28) and refreshed
+  2026-12-20; their clone commits are named in their files:
+
     efl.md         EFL: layers, Ecore loop, Evas damage, the look
-    qt.md          Qt: size policies, palette roles, model/view
+    qt.md          Qt Widgets: size policies, palette roles, model/view
+    qt-quick.md    Qt Quick/QML: flexbox, declarative UI (split from qt.md)
     gtk.md         GTK 4: measure and allocate, controllers, lists
     lvgl.md        LVGL: a dependency-free C toolkit (foil)
     microui.md     microui: the smallest toolkit (foil)
     tam-last.md    our terminal, whose lower layers tam-atom took
+    egl.md         EGL boundary explainer (not a toolkit; catalog G)
 
   sources lists the reference clones (efl, qtbase, qtdeclarative, gtk,
-  lvgl, microui) that tools/pull-references keeps current.
+  lvgl, microui) that tools/pull-references keeps current. Their local
+  paths are the bosgame host layout (~/Code/cf-toolkits/); other hosts
+  adjust the path column.
+
+  THE FULL CATALOG (2026-12-20)
+
+  One report per A-F row of linux-graphical-toolkits-2026-12-19.csv
+  (139 toolkits), compiled from that catalog's 2026-12-19 primary-source
+  research with verification flags preserved. Standout reports carry a
+  hand-written assessment; the rest are starter/catalog notes (see HOW
+  DEEP THESE NOTES GO) — check the primary source before acting.
+  Incumbent filenames are kept where one row maps cleanly (efl, qt =
+  Qt Widgets, gtk = GTK 4, lvgl, microui).
+
+    A retained-mode (19): qt, qt-quick, gtk, efl, wxwidgets, fltk, tk,
+      fox-toolkit, iup, ultimatepp, nana-c-library, juce, gnustep,
+      copperspice, libui-ng, lazarus-lcl, fpgui, msegui, agar
+    B convergent/DE layers (18): libadwaita, kirigami, granite,
+      libcosmic, mauikit, sailfish-silica, lomiri-ui-toolkit, hildon,
+      meego-touch-framework, dali-tizen-nui, deepin-dtk,
+      ukui-style-platform-theme, fishui-cutefish, budgie-libraries,
+      qt-for-mcus, libhandy, libxfce4ui, phosh-libphosh
+    C declarative/reactive (33): slint, iced, egui, xilem-masonry,
+      floem, gpui, relm4, dioxus-desktop, flutter, avalonia,
+      uno-platform, javafx-openjfx, net-maui, kivy, toga-beeware,
+      fyne, gio, dear-pygui, makepad, vizia, freya,
+      compose-multiplatform, swiftcrossui, react-native-for-linux,
+      lynx, swing-awt, leptos, ribir, cushy, dvui, elm, monomer, scenic
+    D immediate/embedded/tiny (29): dear-imgui, nuklear, microui, clay,
+      nanogui, rmlui, cegui, mygui, guichan, lvgl, awtk, minigui,
+      nano-x-microwindows, directfb-lite-ilixi, sciter, ultralight,
+      raygui, oui-blendish, imtui, ftxui, turbo-vision, notcurses,
+      librocket, coherent-gameface, noesisgui, emwin, touchgfx,
+      embedded-wizard, eclipse-threadx-guix
+    E web-as-toolkit (15): electron, tauri, wails, neutralinojs, nw-js,
+      chromium-views-aura-ozone, ladybird-libweb-libgfx, servo,
+      verso, webkitgtk, wpe-webkit, chromium-embedded-framework,
+      blazor-hybrid, photino, webui
+    F historical/adjacent (25): motif-open-motif, lesstif,
+      athena-xaw-xaw3d, xview-open-look, news, interviews,
+      fresco-berlin, tae-plus, haiku-interface-kit, plan-9-libdraw,
+      arcan-durden, gem-aes, amiga-intuition-mui, risc-os-wimp,
+      beos-interface-kit, nextstep-appkit, morphic-squeak, self,
+      dylan-duim, garnet, amulet, clim-mcclim, lispworks-capi,
+      allegro-common-graphics, xforms
+
+  The 45 G boundary rows (EGL, GLX, text stack, portals, Mesa, ...)
+  have no reports except egl.md; they are cited where they bear on a
+  toolkit. The CSV and linux-graphical-toolkits-research-2026-12-19.md
+  remain the dated record of the catalog pass.
