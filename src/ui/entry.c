@@ -880,6 +880,14 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 {
 	struct entry *e = w->priv;
 	unsigned key = ev->key, mods = ev->mods;
+	/* A key that types no character ends a pending sequence. Backspace does
+	 * only that: it takes back the accent instead of a character. */
+	bool shortcut = (mods & (ATOM_MOD_CTRL | ATOM_MOD_ALT | ATOM_MOD_META)) != 0;
+	if (atom_compose_active(&e->compose) && (shortcut || ev->cp < 32)) {
+		atom_compose_reset(&e->compose);
+		if (key == ATOM_KEY_BACKSPACE && !shortcut)
+			return true;
+	}
 	if (mods & ATOM_MOD_META)
 		return false;
 	if (editing_shortcut(w, key, mods, ev->repeat))
@@ -900,12 +908,9 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 	} else if (mods & ATOM_MOD_ALT) {
 		return false;
 	}
-	if (navigate(w, key, ctrl, extend)) {
-		atom_compose_reset(&e->compose);
+	if (navigate(w, key, ctrl, extend))
 		return true;
-	}
 	if (key == ATOM_KEY_ENTER || key == ATOM_KEY_KPENTER) {
-		atom_compose_reset(&e->compose);
 		if (e->editable && e->multiline && (!(mods & ATOM_MOD_CTRL) && !ev->repeat))
 			insert(w, "\n", 1);
 		else if (e->editable && !e->multiline && mods == 0 && !ev->repeat)
@@ -913,7 +918,6 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 		return true;
 	}
 	if (key == ATOM_KEY_BACKSPACE || key == ATOM_KEY_DELETE) {
-		atom_compose_reset(&e->compose);
 		if (!e->editable)
 			return true;
 		size_t lo = lower(&e->edit), hi = upper(&e->edit);
@@ -932,6 +936,10 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 		return false;
 	uint32_t cp = ev->cp;
 	enum atom_compose_status status = atom_compose_feed(&e->compose, ev->cp, &cp);
+	/* No rule accepts this key. Take it as if no sequence had been pending:
+	 * a dead key starts a new one, and anything else is typed. */
+	if (status == ATOM_COMPOSE_CANCELLED)
+		status = atom_compose_feed(&e->compose, ev->cp, &cp);
 	if (status == ATOM_COMPOSE_IDLE)
 		cp = ev->cp;
 	if (status == ATOM_COMPOSE_IDLE || status == ATOM_COMPOSE_DONE) {

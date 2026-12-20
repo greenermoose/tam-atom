@@ -649,6 +649,43 @@ static void test_entry_dead_key_enter(void)
 	atom_del(win);
 }
 
+/* Keys that do not continue a dead key: Backspace only cancels it, a letter
+ * without a rule is typed, and another dead key starts over. */
+static void test_entry_dead_key_cancel(void)
+{
+	atom_widget *win = atom_win_offscreen(180, 155, 120);
+	atom_widget *field = atom_entry_add(win);
+	atom_kbd_set_layout(&atom__win(win)->kbd, atom_layout_find("us-intl"));
+	atom_focus(field);
+	tap(win, ATOM_KEY_A);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	tap(win, ATOM_KEY_BACKSPACE);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "ae") == 0);
+	tap(win, ATOM_KEY_BACKSPACE);
+	CHECK(strcmp(atom_entry_text_get(field), "a") == 0);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	tap(win, ATOM_KEY_X);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "axe") == 0);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	tap(win, ATOM_KEY_GRAVE);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "axeè") == 0);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	tap(win, ATOM_KEY_F1);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "axeèe") == 0);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_C);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "axeèee") == 0);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	chord(win, ATOM_KEY_LEFTSHIFT, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "axeèeeÉ") == 0);
+	atom_del(win);
+}
+
 static void test_entry_insert(void)
 {
 	atom_widget *win = atom_win_offscreen(200, 60, 120);
@@ -1697,6 +1734,7 @@ int main(int argc, char **argv)
 	test_entry(150);
 	test_entry_paste();
 	test_entry_dead_key_enter();
+	test_entry_dead_key_cancel();
 	test_entry_insert();
 	test_entry_secret();
 	test_transients(120);

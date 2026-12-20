@@ -57,13 +57,15 @@ The rules and the matcher are in libtam-keymap (`tam_compose(3)`).
 `src/keys/compose.c` is an adapter: it turns Ta's layout symbols into
 keysyms and keeps the `atom_compose` entry points.
 
-A pending sequence ends on focus loss, Enter, Backspace, Delete and
-caret movement. Enter then does its usual work. A letter that no rule
-accepts is dropped with the sequence.
+A pending sequence ends on focus loss and on any key or shortcut the
+entry receives that types no character. The key then does its usual
+work, except Backspace, which only cancels the sequence. When no rule
+accepts a letter, the accent is dropped and the letter is typed. Another
+dead key starts over.
 
 Text committed by the Wayland input method is inserted once and never
 fed to the matcher.
 
 Two limits: windows always use the US layout, which has no dead keys,
-and no key maps to the Compose trigger. Until that changes, composition
-inside Ta needs the session input method.
+and no key maps to the Compose trigger. Until that changes (Tamlinux plan
+P39), composition inside Ta needs the session input method.
