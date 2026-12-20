@@ -8,6 +8,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <tam_keymap.h>
+
 #include "atom/evdev.h"
 
 enum {
@@ -73,9 +75,7 @@ enum atom_compose_status {
 };
 
 struct atom_compose {
-	uint32_t seq[ATOM_COMPOSE_MAX];
-	uint8_t len;
-	bool active;
+	struct tam_compose state;
 };
 
 /* Generated layout and compose tables (build/layouts_gen.c). */

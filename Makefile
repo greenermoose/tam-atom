@@ -39,7 +39,9 @@ CFLAGS ?= -O2 -g
 override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla \
 	-D_XOPEN_SOURCE=700 -Iinclude -I$(B)/include -I$(LIBTAM_INC) \
 	-ffile-prefix-map=$(CURDIR)=. -MMD -MP
-LDLIBS = $(LIBTAM) -lm
+# Compose and dead-key matching: libtam-keymap.a sits beside libtam.a.
+LIBTAM_KEYMAP ?= $(dir $(LIBTAM))libtam-keymap.a
+LDLIBS = $(LIBTAM_KEYMAP) $(LIBTAM) -lm
 
 # Compiled-in keyboard layouts (us first so 'include us' resolves) and
 # compose rules, lifted from tam-last.
@@ -99,7 +101,7 @@ playpen/atom-demo: $(B)/atom-demo
 playpen/layer-smoke: $(B)/layer-smoke
 	cp $< $@
 
-$(addprefix $(B)/playpen/,$(PLAY)): $(B)/playpen/%: playpen/%.c playpen/play.h $(B)/libatom.a $(LIBTAM)
+$(addprefix $(B)/playpen/,$(PLAY)): $(B)/playpen/%: playpen/%.c playpen/play.h $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM)
 	@mkdir -p $(B)/playpen
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< $(B)/libatom.a $(LDLIBS)
 
@@ -136,18 +138,18 @@ $(B)/tam-atom.pc: Makefile VERSION
 	printf '%s\n' 'prefix=$(PREFIX)' 'includedir=$(INCLUDEDIR)' \
 		'libdir=$(LIBDIR)' '' 'Name: tam-atom' \
 		'Description: The Tamlinux widget toolkit' \
-		'Version: $(VERSION)' 'Requires.private: libtam' \
+		'Version: $(VERSION)' 'Requires.private: libtam-keymap libtam' \
 		'Cflags: -I$${includedir}' 'Libs: -L$${libdir} -latom -lm' > $@
 
-$(B)/atom-demo: playpen/atom-demo.c $(B)/libatom.a $(LIBTAM)
+$(B)/atom-demo: playpen/atom-demo.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ playpen/atom-demo.c $(B)/libatom.a \
 		$(LDLIBS)
 
-$(B)/layer-smoke: playpen/layer-smoke.c $(B)/libatom.a $(LIBTAM)
+$(B)/layer-smoke: playpen/layer-smoke.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ playpen/layer-smoke.c $(B)/libatom.a \
 		$(LDLIBS)
 
-$(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM) tests/check.h
+$(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM) tests/check.h
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
 		$(LDLIBS)
