@@ -22,7 +22,8 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
 - **libtam** (static, `$(LIBTAM_PREFIX)/lib/libtam.a`)
   - **Why:** `tam_ini` (themes), `tam_xdg_path` (the user theme),
     `tam_utf8_decode` (text), `tam_log_*` (messages). See
-    `arch/libtam-boundary.md`.
+    `arch/libtam-boundary.md`. From 0.6.0, `libtam-keymap.a` (libtam
+    0.31.0 or later) matches Compose and dead-key sequences.
   - **Planned exit:** none; it is the goal.
 
 ## Build-time only

@@ -59,14 +59,6 @@ struct atom_layout {
 	uint32_t map[ATOM_KEY_COUNT][4];
 };
 
-#define ATOM_COMPOSE_MAX 4
-
-struct atom_compose_rule {
-	uint8_t len;
-	uint32_t seq[ATOM_COMPOSE_MAX];
-	uint32_t result;
-};
-
 enum atom_compose_status {
 	ATOM_COMPOSE_IDLE = 0,
 	ATOM_COMPOSE_PENDING,
@@ -78,11 +70,9 @@ struct atom_compose {
 	struct tam_compose state;
 };
 
-/* Generated layout and compose tables (build/layouts_gen.c). */
+/* Generated layout tables (build/layouts_gen.c). */
 extern const struct atom_layout atom_layouts[];
 extern const size_t atom_layout_count_val;
-extern const struct atom_compose_rule atom_compose_rules[];
-extern const size_t atom_compose_rule_count_val;
 
 struct atom_kbd {
 	uint8_t down[ATOM_KEY_COUNT / 8];

@@ -43,3 +43,4 @@ describes:
 | 0.4.17 Per-widget hover observer, hover grab serial, overflowing label text top-aligns | [W26](work/W26-widget-hover-observer) |
 | 0.5.0 Symbols font role and ordered icon fallbacks | [W28](work/W28-symbols-font-fallback) |
 | 0.5.2 Report a closed compositor connection | Claude Code 2.1.352 | claude-opus-5-5 | [W31](work/W31-display-closed) |
+| 0.6.0–0.6.2 Shared Compose matcher from libtam | Claude Code 2.1.353 | claude-opus-5-5 | [W34](work/W34-shared-compose) |

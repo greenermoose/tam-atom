@@ -43,27 +43,27 @@ cc app.c -I$HOME/.local/include $HOME/.local/lib/libatom.a \
     $HOME/.local/lib/libtam.a -lm
 ```
 
-or `pkg-config --cflags --libs tam-atom libtam`. Order matters for
-static archives: `libatom.a` before `libtam.a`, `-lm` last.
+or `pkg-config --cflags --libs tam-atom libtam-keymap libtam`. Order matters for
+static archives: `libatom.a`, `libtam-keymap.a`, `libtam.a`, `-lm` last.
 
 ## Compose and widget editing
-
-Design proposal, 2026-12-19.
 
 An entry widget knows whether Backspace deletes a selection, whether
 Enter submits a form and where committed text belongs. Ta therefore
 needs keyboard events even with a desktop input method. Each entry
-already has local Compose state in `src/ui/entry.c`. This lets an entry
-type accents when the application handles its own keyboard input.
+keeps its own pending sequence in `src/ui/entry.c`.
 
-The calculation that turns a sequence into a character has no graphical
-dependency. The table in `layouts/compose` matches tam-last's copy.
-Move the common calculation to libtam-keymap and keep the atom_compose
-entry points as adapters while callers migrate. This narrows the keyboard
-layer described above without changing widget behavior.
+The rules and the matcher are in libtam-keymap (`tam_compose(3)`).
+`src/keys/compose.c` is an adapter: it turns Ta's layout symbols into
+keysyms and keeps the `atom_compose` entry points.
 
-Insert text from the Wayland input method once. Only feed locally handled
-key symbols into the local matcher. Reset the pending sequence on focus
-loss. Test two entries, one pending accent and a focus change, then repeat
-with the session input method enabled. Neither entry should receive a
-duplicate character or inherit the other's pending accent.
+A pending sequence ends on focus loss, Enter, Backspace, Delete and
+caret movement. Enter then does its usual work. A letter that no rule
+accepts is dropped with the sequence.
+
+Text committed by the Wayland input method is inserted once and never
+fed to the matcher.
+
+Two limits: windows always use the US layout, which has no dead keys,
+and no key maps to the Compose trigger. Until that changes, composition
+inside Ta needs the session input method.

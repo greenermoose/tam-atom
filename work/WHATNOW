@@ -3,9 +3,13 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-19, with W33
+Updated: 2026-12-19, with W34
 
 STATE
+
+  0.6.2 on dev (W34): Compose and dead keys use libtam-keymap (libtam
+  0.31.1). Programs that link libatom.a need libtam-keymap.a too. Enter in
+  an entry ends a pending dead key. See arch/libtam-boundary.md.
 
   W33 on dev. Describe local Compose and editor responsibilities in Ta. See
   arch/libtam-boundary.md.

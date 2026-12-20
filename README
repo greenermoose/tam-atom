@@ -83,15 +83,15 @@ USING IT
 
   Build an app against an installed tam-atom with
 
-    cc -std=c17 app.c $(pkg-config --cflags --libs tam-atom libtam)
+    cc -std=c17 app.c $(pkg-config --cflags --libs tam-atom libtam-keymap libtam)
 
   or, like the other Tamlinux programs, link ~/.local/lib/libatom.a and
-  ~/.local/lib/libtam.a directly.
+  ~/.local/lib/libtam-keymap.a and libtam.a directly.
 
 
 BUILDING
 
-  Needs: a C17 compiler, make, and libtam installed under LIBTAM_PREFIX
+  Needs: a C17 compiler, make, and libtam 0.31.1 installed under LIBTAM_PREFIX
   (default $HOME/.local, else ../libtam). Nothing else.
 
     make              build build/libatom.a, build/tam-atom.pc and

@@ -1,0 +1,28 @@
+W34 MOVED COMPOSE MATCHING TO LIBTAM
+
+Date: 2026-12-19
+AI harness: Claude Code 2.1.353
+AI model: claude-opus-5-5
+
+GUIDANCE
+
+  Fred: "Do plan P37 of the tamlinux repo."
+
+DONE
+
+  - 0.6.0: atom_compose_* calls libtam-keymap. It matched the old matcher
+    on 9,500 recorded sequences. Programs link libtam-keymap.a too.
+  - 0.6.1: Enter in an entry ends a pending dead key. Before, the next
+    letter came out accented. The new test failed before the fix.
+  - 0.6.2: removed layouts/compose, its half of gen-layouts and
+    atom_compose_rule.
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  Ta windows always use the US layout and no key is the Compose trigger,
+  so composing inside Ta needs the session input method. See
+  arch/libtam-boundary.md. Fixing that is a separate choice for Fred.

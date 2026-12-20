@@ -50,7 +50,8 @@ An idea taken without its code goes in `ideas/`, not here.
   the key trace (terminal-specific) were left out, and their
   declarations removed from `keys.h`; `atom_kbd_char()` was added. The
   tests were rewritten (`tests/test_keys.c`), since tam-last's test the
-  encoders.
+  encoders. The Compose matcher and table moved to libtam in 0.6.x;
+  `compose.c` is now an adapter.
 - **Taken:** 2026-11-28
 
 ## The test harness
