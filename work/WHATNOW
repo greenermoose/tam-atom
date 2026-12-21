@@ -11,10 +11,9 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
 
-  0.6.4 on dev (W37): the icon and symbol roles find the Nerd Font
-  symbols in Void's /usr/share/fonts/NerdFonts/ttf/symbols/.
-  atom_font_candidate() lists the built-in font paths. Not yet tried
-  on Void.
+  0.6.4 in Tamlinux 0.8.9 (Test; W37): the icon and symbol roles find
+  the Nerd Font symbols in Void's /usr/share/fonts/NerdFonts/ttf/symbols/.
+  atom_font_candidate() lists the built-in font paths. Verified on Void.
 
   0.6.3 on dev (W35): a key that cannot continue a dead key ends it and is
   typed. Backspace only cancels it.
@@ -26,7 +25,7 @@ STATE
   W33 on dev. Describe local Compose and editor responsibilities in Ta. See
   arch/libtam-boundary.md.
 
-  0.5.3 in Tamlinux 0.8.8 (Test; W32): finds fonts in Alpine's folders.
+  0.5.3 was in Tamlinux 0.8.8 (Test; W32): finds fonts in Alpine's folders.
 
   0.5.2 on dev: atom_display_closed() says whether atom_run ended because
   the compositor closed the connection (W31, for tam-ring-polkit).
