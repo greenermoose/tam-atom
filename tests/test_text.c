@@ -82,6 +82,47 @@ static void test_role_fallbacks(void)
 	rmdir(dir);
 }
 
+static int is_candidate(enum atom_font_role role, const char *path)
+{
+	for (int i = 0; atom_font_candidate(role, i) != NULL; i++)
+		if (strcmp(atom_font_candidate(role, i), path) == 0)
+			return 1;
+	return 0;
+}
+
+/* Arch (TTF/), Alpine (noto/, dejavu/, nerd-fonts/) and Void (noto/,
+ * TTF/ for DejaVu, NerdFonts/ttf/symbols/) layouts are all on the lists,
+ * and our own icon font still comes first. */
+static void test_distribution_folders(void)
+{
+	static const char *const symbols[] = {
+		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/NerdFonts/ttf/symbols/"
+			"SymbolsNerdFontMono-Regular.ttf",
+	};
+	for (size_t i = 0; i < sizeof(symbols) / sizeof(symbols[0]); i++) {
+		CHECK(is_candidate(ATOM_FONT_ICONS, symbols[i]));
+		CHECK(is_candidate(ATOM_FONT_SYMBOLS, symbols[i]));
+	}
+	CHECK(strcmp(atom_font_candidate(ATOM_FONT_ICONS, 0),
+		"/usr/share/fonts/tamlinux/TamlinuxIcons.ttf") == 0);
+	CHECK(is_candidate(ATOM_FONT_SANS,
+		"/usr/share/fonts/noto/NotoSans-Regular.ttf"));
+	CHECK(is_candidate(ATOM_FONT_SANS_BOLD,
+		"/usr/share/fonts/noto/NotoSans-Bold.ttf"));
+	CHECK(is_candidate(ATOM_FONT_SANS, "/usr/share/fonts/TTF/DejaVuSans.ttf"));
+	CHECK(is_candidate(ATOM_FONT_SANS,
+		"/usr/share/fonts/dejavu/DejaVuSans.ttf"));
+	CHECK(is_candidate(ATOM_FONT_MONO,
+		"/usr/share/fonts/TTF/DejaVuSansMono.ttf"));
+	CHECK(is_candidate(ATOM_FONT_MONO,
+		"/usr/share/fonts/noto/NotoSansMono-Regular.ttf"));
+	CHECK(atom_font_candidate(ATOM_FONT_ROLES, 0) == NULL);
+	CHECK(atom_font_candidate(ATOM_FONT_SANS, -1) == NULL);
+	CHECK(atom_font_candidate(ATOM_FONT_SANS, 1000) == NULL);
+}
+
 static long ink(const uint32_t *px, int n)
 {
 	long s = 0;
@@ -123,6 +164,7 @@ int main(void)
 {
 	test_kerned_text();
 	test_role_fallbacks();
+	test_distribution_folders();
 	struct fx fx;
 	size_t len = fx_build(&fx);
 	struct atom_font f;

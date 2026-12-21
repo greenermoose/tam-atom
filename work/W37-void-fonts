@@ -1,0 +1,33 @@
+W37 FIND THE NERD FONT SYMBOLS IN VOID'S FOLDER
+
+Date: 2026-12-21
+AI harness: Claude Code 2.1.353
+AI model: claude-opus-5-5
+
+GUIDANCE
+
+  Fred, on slowhp (glibc Void): "Desktop is running but without glyphs
+  for dock widgets."
+
+DONE
+
+  - 0.6.4: the icon and symbol roles also look for
+    /usr/share/fonts/NerdFonts/ttf/symbols/SymbolsNerdFontMono-Regular.ttf,
+    where Void's nerd-fonts-symbols-ttf installs it (tam-last 0.3.19
+    made the same fix).
+  - atom_font_candidate(role, i) returns the built-in lookup list, so
+    tests/test_text.c now checks that the Arch, Alpine and Void folders
+    are on it. Without the new path the test fails two checks.
+  - The other roles already cover Void: Noto in /usr/share/fonts/noto/
+    and DejaVu in /usr/share/fonts/TTF/ (per the 0.8.9 Void package
+    mapping).
+  - make test and make sanitize pass on Arch (bosgame).
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - Not yet tried on Void. tam-dock and other consumers need only a
+    rebuild against 0.6.4; no source change.

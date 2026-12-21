@@ -67,6 +67,11 @@ struct atom_font {
  * have it. NULL if none. */
 const char *atom_font_find(enum atom_font_role role);
 
+/* The i-th built-in path atom_font_find tries for role, from 0, in
+ * order; NULL past the end. For tests and for messages that say where
+ * fonts were looked for. */
+const char *atom_font_candidate(enum atom_font_role role, int i);
+
 /* Open path at px pixels per em. Returns 0, or -1 with a message in err. */
 int atom_font_open(struct atom_font *f, const char *path, float px,
 	char *err, size_t errlen);

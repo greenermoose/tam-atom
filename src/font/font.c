@@ -45,6 +45,7 @@ static const char *const candidates[ATOM_FONT_ROLES][8] = {
 		"/usr/share/fonts/tamlinux/TamlinuxIcons.ttf",
 		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/NerdFonts/ttf/symbols/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
 	/* The Nerd Font icons on their own. The full Nerd Font carries the
@@ -52,6 +53,7 @@ static const char *const candidates[ATOM_FONT_ROLES][8] = {
 	[ATOM_FONT_SYMBOLS] = {
 		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/NerdFonts/ttf/symbols/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
 };
@@ -60,6 +62,14 @@ static const char *const role_env[ATOM_FONT_ROLES] = {
 	"ATOM_FONT_SANS", "ATOM_FONT_SANS_BOLD", "ATOM_FONT_MONO",
 	"ATOM_FONT_ICONS", "ATOM_FONT_SYMBOLS"
 };
+
+const char *atom_font_candidate(enum atom_font_role role, int i)
+{
+	if ((unsigned)role >= ATOM_FONT_ROLES || i < 0 ||
+	    i >= (int)(sizeof(candidates[0]) / sizeof(candidates[0][0])))
+		return NULL;
+	return candidates[role][i];
+}
 
 const char *atom_font_find(enum atom_font_role role)
 {
