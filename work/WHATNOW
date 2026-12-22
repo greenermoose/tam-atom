@@ -3,13 +3,15 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-21, with W39
+Updated: 2026-12-22, with W40
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
 repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
+
+  W40 on dev (0.6.5): The dependency check accepts musl's C library name.
 
   W39 (documents only). Keyboard slices are in
   plans/P09-one-stack.md.

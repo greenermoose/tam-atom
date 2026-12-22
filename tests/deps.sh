@@ -12,7 +12,7 @@ if ! command -v readelf >/dev/null 2>&1; then
 	exit 0
 fi
 needed=$(readelf -d "$bin" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
-extra=$(printf '%s\n' $needed | grep -v -E '^(libc\.so\.[0-9]+|libm\.so\.[0-9]+|ld-linux.*|libasan\.so\.[0-9]+|libubsan\.so\.[0-9]+)$' || true)
+extra=$(printf '%s\n' $needed | grep -v -E '^(libc\.so(\.[0-9]+)?|libm\.so\.[0-9]+|ld-linux.*|ld-musl.*|libasan\.so\.[0-9]+|libubsan\.so\.[0-9]+)$' || true)
 if [ -n "$extra" ]; then
 	echo "deps: FAILED: $bin needs $needed"
 	exit 1
