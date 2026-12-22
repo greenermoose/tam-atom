@@ -30,6 +30,17 @@ join `tam-gooee` in the Tamlinux 1.0 consolidation (D269).
 - tam-last's tests pass on tam-atom's layers; one copy of the code.
 - A program written against 1.0 builds unchanged against 1.x.
 
+## Proposed keyboard checks (Tamlinux P39 and P40)
+
+Use the shared libtam-keymap reader for session maps and group changes.
+With native input off, test local Compose against the shared fixtures.
+With it on, apply preedit, deletion and a UTF-8 commit once to the focused
+entry. Try a multi-code-point result and a multibyte abbreviation, then
+change fields within one window. No pending text may cross fields.
+Password entries must withhold surrounding text and disable expansion.
+Check an unknown map leaves shortcuts usable. Keep these checks independent
+of moving the terminal onto Ta. No new toolkit dependency or version.
+
 ## Dependencies
 
 tam-last gains tam-atom (static); loses nothing external.

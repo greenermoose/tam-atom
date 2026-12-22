@@ -140,6 +140,12 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | 0.9.1 | API review, man pages, examples | Planned |
 | 1.0.0 | API frozen; ready for the tam-gooee consolidation (D269) | Planned |
 
+## Proposed keyboard work · [P09](plans/P09-one-stack.md)
+
+Check Ta entries against Tamlinux P39 and P40 before sharing the keyboard
+layer with tam-last. Prove layout changes, local Compose and one commit
+per editor action. No version assigned to this proposal.
+
 ## How a milestone is done
 
 A milestone is done when the acceptance checks in its phase plan pass
