@@ -140,11 +140,14 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | 0.9.1 | API review, man pages, examples | Planned |
 | 1.0.0 | API frozen; ready for the tam-gooee consolidation (D269) | Planned |
 
-## Proposed keyboard work · [P09](plans/P09-one-stack.md)
+## Keyboard slices · [P09](plans/P09-one-stack.md)
 
-Check Ta entries against Tamlinux P39 and P40 before sharing the keyboard
-layer with tam-last. Prove layout changes, local Compose and one commit
-per editor action. No version assigned to this proposal.
+Follow the session's keyboard layout in every Ta program. This slice does
+not wait for PH09. Say "Do the next work slice for tam-atom" to continue.
+
+| Version | Milestone | Status |
+| --- | --- | --- |
+| **0.6.5** | Follow the session keyboard layout (KB18) | Planned |
 
 ## How a milestone is done
 

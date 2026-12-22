@@ -30,16 +30,34 @@ join `tam-gooee` in the Tamlinux 1.0 consolidation (D269).
 - tam-last's tests pass on tam-atom's layers; one copy of the code.
 - A program written against 1.0 builds unchanged against 1.x.
 
-## Proposed keyboard checks (Tamlinux P39 and P40)
+## Keyboard layout
 
-Use the shared libtam-keymap reader for session maps and group changes.
-With native input off, test local Compose against the shared fixtures.
-With it on, apply preedit, deletion and a UTF-8 commit once to the focused
-entry. Try a multi-code-point result and a multibyte abbreviation, then
-change fields within one window. No pending text may cross fields.
-Password entries must withhold surrounding text and disable expansion.
-Check an unknown map leaves shortcuts usable. Keep these checks independent
-of moving the terminal onto Ta. No new toolkit dependency or version.
+This slice does not wait for the rest of P09. It follows Tamlinux P39.
+
+## Slices
+
+One prompt does one slice. Take the first `todo` slice whose needs are done.
+The [slice
+order](https://github.com/greenermoose/tamlinux/blob/dev/plans/P40-keyboard-actions.md#slice-order)
+covers the other repositories. If other work has taken a version, use the
+next free one and keep the KB number.
+
+### KB18 — Follow the session keyboard layout (0.6.5)
+
+- **Status:** todo
+- **Who:** agent
+- **Needs:** KB16
+- **Claim:** src/keys/, src/wl/, src/ui/, layouts/, tests/, arch/
+- **Do:** Take the compositor's keymap when it arrives or changes. Follow
+  the active group. Clear pending accents on a change. Shortcuts keep their
+  physical positions, as today. Unknown keymap: keep US and log it once.
+  Remove the duplicate layout files after they match.
+- **Check:** make test. Compare every key and level of each layout with
+  libtam-keymap.
+- **Done when:** Letters match on every built-in layout. Shortcuts are
+  unchanged. With the engine off, Menu ' e gives one é. A string commit
+  lands once in the focused entry, and password entries give no surrounding
+  text.
 
 ## Dependencies
 
