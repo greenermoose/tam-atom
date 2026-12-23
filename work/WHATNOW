@@ -12,7 +12,8 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 STATE
 
   W43 on dev (0.6.8): a layer window sends its settings before it asks for
-  its size, so it draws once. Awaiting Fred's trial in tam-dock.
+  its size, so it draws once. Fred, in tam-dock on a MacBook5,1: "That's
+  better."
 
   W42 on dev (0.6.7): windows, boxes and scrollers redraw on hover only when
   the theme has a hover style for them. Fred, in tam-dock on a MacBook5,1:

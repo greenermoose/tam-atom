@@ -39,5 +39,5 @@ FAILED
 
 HANDOFF
 
-  Programs that link libatom.a need a rebuild to get this. Fred has 0.6.7
-  on a real screen; 0.6.8 waits for his trial.
+  Programs that link libatom.a need a rebuild to get this. Fred then tried
+  it in tam-dock 0.4.39 on the MacBook5,1: "That's better."
