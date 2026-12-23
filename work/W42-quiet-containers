@@ -1,0 +1,52 @@
+W42 DO NOT REDRAW PLAIN CONTAINERS ON HOVER
+
+Date: 2026-12-23
+AI harness: Claude Code 2.1.357
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  On a MacBook5,1, where the processor does all the drawing, Fred: "when
+  I open a menu by tapping the touchpad on an empty desktop, that menu is
+  glitchy. menu that appears when I mouse over Go does not have the same
+  problem." Then: "yes, make the fix in tam-atom and put it on macpeggy".
+
+CAUSE
+
+  A change of hover redrew the widget the pointer left and the one it
+  entered, whatever they were. The desktop menu is a card inside a clear
+  window that covers the screen. Crossing the edge of the card redrew the
+  boxes around it, about a third of the screen on average. The gaps
+  between menu rows redrew the whole list in every menu.
+
+DONE
+
+  - 0.6.7: a window, box or scroller redraws on hover only when the theme
+    has a hover style for it. Pressed and focused widgets redraw as before.
+  - atom_theme_has_state() says whether a theme styles a state.
+  - tests/test_ui.c: test_container_hover.
+
+VERIFIED
+
+  make test and make sanitize pass. Three of the new checks fail with the
+  old behaviour.
+
+  Off screen on the MacBook5,1, with the change made more simply (no
+  container redrew) and the real menu, 40 crossings of the card's edge:
+
+                                    before      after
+    average area redrawn (pixels)  343,612     14,976
+    longest stall                    24 ms       6 ms
+    stalls longer than a refresh        17          0
+
+  Moving down the rows redraws about eight times less, in both menus.
+
+FAILED
+
+  First guess: a timer in the dock redrew the menu every second. It does
+  not; nothing redraws while the pointer is still.
+
+HANDOFF
+
+  Programs that link libatom.a need a rebuild to get this. Fred has not
+  yet tried it on a real screen.

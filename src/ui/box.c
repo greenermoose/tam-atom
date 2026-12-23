@@ -223,6 +223,7 @@ const struct atom_class atom__box_class = {
 	.allocate = box_allocate,
 	.draw = box_draw,
 	.container = true,
+	.hover_themed = true,
 };
 
 atom_widget *atom_box_add(atom_widget *parent, enum atom_orient o)

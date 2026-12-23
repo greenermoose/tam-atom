@@ -67,6 +67,9 @@ struct atom_class {
 	bool internal_children, internal_slot;
 	bool focusable;
 	bool container;
+	/* Hover shows only where the theme styles it, so entering and
+	 * leaving need no redraw otherwise. */
+	bool hover_themed;
 };
 
 struct atom_handler {

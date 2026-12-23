@@ -109,6 +109,7 @@ const struct atom_class atom__win_class = {
 	.draw = win_draw,
 	.destroy = win_destroy,
 	.container = true,
+	.hover_themed = true,
 };
 
 /* Fonts are opened at device sizes, so a new scale drops them. */
@@ -370,6 +371,16 @@ void atom__cursor_refresh(atom_widget *w)
 		atom_wl_window_set_cursor(&win->wl, widget_cursor(w));
 }
 
+/* Entering or leaving a container is frequent, and a container can be as
+ * large as the screen: redraw it only when that changes how it looks. */
+static void damage_hover(atom_widget *w)
+{
+	if (w->cls->hover_themed && !w->pressed && !w->focused &&
+	    !atom_theme_has_state(atom__theme(), w->cls->name, w->style, "hover"))
+		return;
+	atom__damage(w);
+}
+
 static void set_hover(atom_widget *root, atom_widget *w)
 {
 	struct atom_win *win = root->priv;
@@ -384,12 +395,12 @@ static void set_hover(atom_widget *root, atom_widget *w)
 	if (old != NULL) {
 		old->hover = false;
 		send(old, &(struct atom_event){ .type = ATOM_EV_LEAVE });
-		atom__damage(old);
+		damage_hover(old);
 	}
 	if (w != NULL) {
 		w->hover = true;
 		send(w, &(struct atom_event){ .type = ATOM_EV_ENTER });
-		atom__damage(w);
+		damage_hover(w);
 	}
 	if (win->widget_hover != NULL)
 		win->widget_hover(root, w, win->widget_hover_data);

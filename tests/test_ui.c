@@ -1317,6 +1317,49 @@ static void test_widget_hover(void)
 	atom_del(win);
 }
 
+/* Moving between a button and the containers around it redraws the button
+ * only. A container redraws when the theme gives it a hover look. */
+static void test_container_hover(void)
+{
+	struct atom_theme saved = *atom_theme_get(), theme = saved;
+	atom_widget *win = atom_win_offscreen(400, 300, 120);
+	struct atom_win *state = atom__win(win);
+	atom_widget *box = atom_box_add(win, ATOM_VERTICAL);
+	atom_expand(box, 1, 1);
+	atom_style(box, "plain-area");
+	atom_widget *button = atom_button_add(box, "Row");
+	atom_align(button, ATOM_START, ATOM_START);
+	atom_win_render(win);
+	struct atom_rect g = atom_geometry(button), b = atom_geometry(box);
+	int x = g.x + g.w / 2, y = g.y + g.h / 2, below = b.y + b.h - 4;
+
+	atom__test_pointer(win, x, below);
+	CHECK(state->hover == box && atom_damage_empty(&state->damage));
+	atom__test_pointer(win, x, y);
+	CHECK(state->hover == button && !atom_damage_empty(&state->damage));
+	atom_win_render(win);
+	atom__test_pointer(win, x, below);
+	const struct atom_rect *rects;
+	int n = atom_damage_rects(&state->damage, &rects);
+	CHECK(n == 1 && rects[0].h < g.h + 10 && rects[0].w < g.w + 10);
+	atom_win_render(win);
+	atom__test_pointer(win, 1, 1);
+	CHECK(state->hover == win && atom_damage_empty(&state->damage));
+
+	CHECK(atom_theme_load_string(&theme,
+		"[style]\nbox.plain-area:hover.bg = #ff0000\n") == 0);
+	atom_theme_set(&theme);
+	atom_win_render(win);
+	atom__test_pointer(win, x, below);
+	CHECK(state->hover == box && !atom_damage_empty(&state->damage));
+	atom_win_render(win);
+	atom__test_pointer(win, 1, 1);
+	CHECK(!atom_damage_empty(&state->damage));
+	atom_theme_set(&saved);
+	atom_del(win);
+	settle();
+}
+
 struct canvas_probe {
 	unsigned draws, motions, leaves, presses, releases, keys, scrolls;
 	struct atom_rect area;
@@ -1729,6 +1772,7 @@ int main(int argc, char **argv)
 	test_navigation();
 	test_surface_hover();
 	test_widget_hover();
+	test_container_hover();
 	test_repeat();
 	test_entry(120);
 	test_entry(150);

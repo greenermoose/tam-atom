@@ -3,13 +3,16 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-22, with W41
+Updated: 2026-12-23, with W42
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
 repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
+
+  W42 on dev (0.6.7): windows, boxes and scrollers redraw on hover only when
+  the theme has a hover style for them. Awaiting Fred's trial in tam-dock.
 
   W41 on dev (0.6.6): the icon and symbol roles find the Nerd Font symbols
   in Gentoo's /usr/share/fonts/symbols-nerd-font/.

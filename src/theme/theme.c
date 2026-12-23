@@ -181,6 +181,22 @@ int atom_theme_metric(const struct atom_theme *t, const char *cls,
 	return 0;
 }
 
+bool atom_theme_has_state(const struct atom_theme *t, const char *cls,
+	const char *style, const char *state)
+{
+	char plain[ATOM_THEME_KEY], styled[ATOM_THEME_KEY] = "";
+	snprintf(plain, sizeof(plain), "%s:%s.", cls, state);
+	if (style != NULL && style[0] != '\0')
+		snprintf(styled, sizeof(styled), "%s.%s:%s.", cls, style, state);
+	size_t np = strlen(plain), ns = strlen(styled);
+	for (size_t i = 0; i < t->n; i++)
+		if (t->e[i].section == 's' &&
+		    (strncmp(t->e[i].key, plain, np) == 0 ||
+		     (ns > 0 && strncmp(t->e[i].key, styled, ns) == 0)))
+			return true;
+	return false;
+}
+
 atom_color atom_theme_palette(const struct atom_theme *t, const char *name)
 {
 	atom_color c = 0;

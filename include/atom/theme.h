@@ -57,6 +57,9 @@ atom_color atom_theme_color(const struct atom_theme *t, const char *cls,
 	const char *style, const char *state, const char *prop);
 int atom_theme_metric(const struct atom_theme *t, const char *cls,
 	const char *style, const char *state, const char *prop);
+/* Whether the theme has any value of its own for a class in this state. */
+bool atom_theme_has_state(const struct atom_theme *t, const char *cls,
+	const char *style, const char *state);
 /* A palette colour or metric by its core name (black or 0 if absent). */
 atom_color atom_theme_palette(const struct atom_theme *t, const char *name);
 int atom_theme_core_metric(const struct atom_theme *t, const char *name);

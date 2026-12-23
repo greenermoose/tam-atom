@@ -365,6 +365,7 @@ const struct atom_class atom__scroller_class = {
 	.child_clip = atom__scroll_clip,
 	.single_child = true,
 	.container = true,
+	.hover_themed = true,
 };
 
 atom_widget *atom_scroller_add(atom_widget *parent)
