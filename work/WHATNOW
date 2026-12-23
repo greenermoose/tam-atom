@@ -3,7 +3,7 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-23, with W42
+Updated: 2026-12-23, with W43
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
@@ -11,8 +11,12 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
 
+  W43 on dev (0.6.8): a layer window sends its settings before it asks for
+  its size, so it draws once. Awaiting Fred's trial in tam-dock.
+
   W42 on dev (0.6.7): windows, boxes and scrollers redraw on hover only when
-  the theme has a hover style for them. Awaiting Fred's trial in tam-dock.
+  the theme has a hover style for them. Fred, in tam-dock on a MacBook5,1:
+  "This is better."
 
   W41 on dev (0.6.6): the icon and symbol roles find the Nerd Font symbols
   in Gentoo's /usr/share/fonts/symbols-nerd-font/.
@@ -92,37 +96,4 @@ STATE
   callback and horizontal box fit query for dock overflow. Go proves grabbing
   layer popups on both edges.
   See W17. PH01, PH02 and PH03 are done, with live
-  desktop trials (W13). PH04 has started: 0.4.0 maps layer-shell
-  surfaces bound to an output, with exclusive zones and margins and
-  no default keyboard focus. The dock prototype adds a transient
-  exclusive keyboard mode and a window click callback. W16 adds an
-  optional centered box child and keeps opt-in clients running after
-  the last layer surface closes.
-  The opt-in EFL tam-keys build still builds.
-
-NEXT
-
-  1. Add exact opaque regions and a bar sample. Fred tries the bar on
-     one monitor. See plans/P04-desktop-surfaces.md.
-  2. Keep the opt-in EFL build until Fred decides whether to drop it.
-  3. tam-last shares the keymap's origin. Check whether its keypad
-     digits have the gap W24 fixed here, and fix it there if so.
-
-WAITING FOR FRED
-
-  Decide whether `make UI=efl` stays as a tam-keys fallback.
-  No desktop trial was asked for in 0.4.0; Fred can try layer-smoke
-  on a live tam-pane if he wants one.
-
-WATCH OUT
-
-  - Layer opcodes and argument order are checked against the copied
-    wlr-layer-shell XML. wl_output.description has one string, not two.
-  - atom_draw_clip replaces the clip. Widgets must pass it
-    atom_rect_intersect(s->clip, ...) or they escape scrollers (B2).
-  - tam-last and tam-atom share origins for Wayland, font and keymap
-    code (UPSTREAM.md). Check fixes in either copy against the other.
-  - Apps use the public headers in include/atom.
-  - atom_draw_polyline builds one mitred ribbon. It suits smooth curves
-    sampled every few pixels, not sharp zigzags or wide strokes.
-  - Headless checks require a built tam-pane and a Wayland socket.
+  desktop

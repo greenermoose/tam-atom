@@ -131,6 +131,7 @@ struct atom_wl_window {
 	int32_t ti_cursor, ti_anchor;
 	bool ti_surrounding_sent;
 	bool configured;
+	bool layer_unsent; /* waiting for atom_wl_layer_commit */
 	bool argb;
 	int pending_w, pending_h;
 	struct atom_buffer bufs[2];
@@ -168,7 +169,10 @@ int atom_wl_popup_reposition(struct atom_wl_window *win,
 /* Map a layer surface. output is an atom_wl_output.id, or 0 to let the
  * compositor choose. layer is 0..3 (background..overlay) and anchor is a
  * bitmask of 1 (top), 2 (bottom), 4 (left), 8 (right). Keyboard focus is
- * never requested here; it arrives with the UI's on-demand API. */
+ * never requested here; it arrives with the UI's on-demand API.
+ * Nothing shows until atom_wl_layer_commit asks for the first configure:
+ * call the setters below before it, so the compositor answers once, with
+ * the right size. */
 int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dpy,
 	const char *namespace, uint32_t output, uint32_t layer, uint32_t anchor,
 	int width, int height, const struct atom_wl_window_events *ev, void *ud);
@@ -176,6 +180,8 @@ void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone);
 void atom_wl_layer_set_keyboard(struct atom_wl_window *win, bool exclusive);
 void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,
 	int bottom, int left);
+/* Ask for the first configure. Does nothing after the first call. */
+void atom_wl_layer_commit(struct atom_wl_window *win);
 
 /* Destroy this window's Wayland objects and buffers on its shared display. */
 void atom_wl_window_close(struct atom_wl_window *win);

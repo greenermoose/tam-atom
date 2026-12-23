@@ -47,3 +47,4 @@ describes:
 | 0.6.3 End dead keys cleanly in entries | Claude Code 2.1.353 | claude-opus-5-5 | [W35](work/W35-dead-key-cancel) |
 | 0.6.6 Find the icon font in Gentoo's folder | Claude Code 2.1.356 | claude-opus-5-6 | [W41](work/W41-gentoo-fonts) |
 | 0.6.7 Do not redraw plain containers on hover | Claude Code 2.1.357 | claude-opus-5-6 | [W42](work/W42-quiet-containers) |
+| 0.6.8 Send a layer window its settings before asking for its size | Claude Code 2.1.357 | claude-opus-5-6 | [W43](work/W43-one-first-size) |

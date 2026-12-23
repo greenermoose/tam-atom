@@ -1,0 +1,43 @@
+W43 SEND A LAYER WINDOW ITS SETTINGS BEFORE ASKING FOR ITS SIZE
+
+Date: 2026-12-23
+AI harness: Claude Code 2.1.357
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  On a MacBook5,1 Fred tried 0.6.7 in tam-dock: "This is better. Two bugs
+  remain: 1) the menu redraws twice instead of just draws once, 2) to
+  close it I need to tap twice outside the menu instead of just once."
+  Then: "yes, fix the double draw".
+
+CAUSE
+
+  atom_layer_add asked for a size at once, before its caller could say
+  "ignore the bar". The compositor gave the menu the space beside the bar,
+  the menu drew, the setting arrived, and the menu drew again at full size.
+
+DONE
+
+  - 0.6.8: a layer window asks for its size at the next pass of the loop,
+    with every setting its caller made. Callers need no change.
+  - atom_wl_layer_commit() is the request, for users of atom/wl.h.
+  - tests/test_wire.c checks the order and that it is sent once.
+
+VERIFIED
+
+  make test and make sanitize pass. Off screen on the MacBook5,1, the
+  first draw is at 1280x720; before, it was at 1280x686 and then 1280x720
+  twice. tam-twig W89 removes a further draw.
+
+FAILED
+
+  The two taps could not be reproduced: 25 of 25 trials off screen closed
+  with one press, and so did all 4 recorded on the MacBook5,1. Fred: "Single
+  tap outside the menu is now working. It wasn't before." No change
+  explains it, so the cause is unknown.
+
+HANDOFF
+
+  Programs that link libatom.a need a rebuild to get this. Fred has 0.6.7
+  on a real screen; 0.6.8 waits for his trial.

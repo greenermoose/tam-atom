@@ -185,6 +185,8 @@ void atom__win_update(void *data)
 	win->scheduled = false;
 	if (root->dead)
 		return;
+	/* Not in atom_layer_add: the caller's settings go out with this. */
+	atom_wl_layer_commit(&win->wl);
 	/* Without fractional scaling the integer buffer scale applies. */
 	if (!win->offscreen && win->wl_open && win->wl.viewport == 0) {
 		unsigned s = (unsigned)win->wl.buffer_scale * 120u;
@@ -962,6 +964,7 @@ atom_widget *atom_layer_add(const char *namespace, uint32_t output,
 		atom__free_tree(root);
 		return NULL;
 	}
+	schedule(root);
 	return root;
 }
 

@@ -814,6 +814,24 @@ static void test_layer_wire(void)
 	CHECK(ev.object == win.layer_surface && ev.opcode == 0);
 	CHECK(atom_ev_u32(&ev) == 200 && atom_ev_u32(&ev) == 32);
 
+	/* Settings made after opening go out before the one first commit. */
+	atom_wl_layer_set_exclusive_zone(&win, -1);
+	atom_wl_layer_commit(&win);
+	atom_wl_layer_commit(&win);
+	CHECK(atom_wire_flush(&dpy.wire) == 0);
+	CHECK(atom_wire_read(&srv) > 0);
+	int32_t zone = 0;
+	int commits = 0;
+	while (atom_wire_next(&srv, &ev) == 1) {
+		if (ev.object == win.layer_surface && ev.opcode == 2) {
+			CHECK(commits == 0);
+			zone = atom_ev_i32(&ev);
+		} else if (ev.object == win.surface && ev.opcode == 6) {
+			commits++;
+		}
+	}
+	CHECK(zone == -1 && commits == 1);
+
 	/* A configure is acked and forwarded to the widget root. */
 	struct atom_msg m;
 	atom_msg_init(&m);

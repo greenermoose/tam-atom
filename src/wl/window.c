@@ -1406,9 +1406,17 @@ int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dp
 		win->fractional = atom_fractional_get(w, dpy->fractional_manager,
 			win->surface, win);
 	}
-	/* The first commit, with no buffer, asks for the first configure. */
-	atom_surface_commit(w, win->surface);
+	win->layer_unsent = true;
 	return 0;
+}
+
+void atom_wl_layer_commit(struct atom_wl_window *win)
+{
+	if (win == NULL || win->dpy == NULL || !win->layer_unsent)
+		return;
+	/* The first commit, with no buffer, asks for the first configure. */
+	win->layer_unsent = false;
+	atom_surface_commit(&win->dpy->wire, win->surface);
 }
 
 void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone)
