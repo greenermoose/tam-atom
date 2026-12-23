@@ -91,8 +91,9 @@ static int is_candidate(enum atom_font_role role, const char *path)
 }
 
 /* Arch (TTF/), Alpine (noto/, dejavu/, nerd-fonts/) and Void (noto/,
- * TTF/ for DejaVu, NerdFonts/ttf/symbols/) layouts are all on the lists,
- * and our own icon font still comes first. */
+ * TTF/ for DejaVu, NerdFonts/ttf/symbols/) and Gentoo
+ * (symbols-nerd-font/) layouts are all on the lists, and our own icon font
+ * still comes first. */
 static void test_distribution_folders(void)
 {
 	static const char *const symbols[] = {
@@ -100,6 +101,7 @@ static void test_distribution_folders(void)
 		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/NerdFonts/ttf/symbols/"
 			"SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/symbols-nerd-font/SymbolsNerdFontMono-Regular.ttf",
 	};
 	for (size_t i = 0; i < sizeof(symbols) / sizeof(symbols[0]); i++) {
 		CHECK(is_candidate(ATOM_FONT_ICONS, symbols[i]));

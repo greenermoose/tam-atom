@@ -45,3 +45,4 @@ describes:
 | 0.5.2 Report a closed compositor connection | Claude Code 2.1.352 | claude-opus-5-5 | [W31](work/W31-display-closed) |
 | 0.6.0–0.6.2 Shared Compose matcher from libtam | Claude Code 2.1.353 | claude-opus-5-5 | [W34](work/W34-shared-compose) |
 | 0.6.3 End dead keys cleanly in entries | Claude Code 2.1.353 | claude-opus-5-5 | [W35](work/W35-dead-key-cancel) |
+| 0.6.6 Find the icon font in Gentoo's folder | Claude Code 2.1.356 | claude-opus-5-6 | [W41](work/W41-gentoo-fonts) |

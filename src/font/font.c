@@ -46,6 +46,7 @@ static const char *const candidates[ATOM_FONT_ROLES][8] = {
 		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/NerdFonts/ttf/symbols/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/symbols-nerd-font/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
 	/* The Nerd Font icons on their own. The full Nerd Font carries the
@@ -54,6 +55,7 @@ static const char *const candidates[ATOM_FONT_ROLES][8] = {
 		"/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/nerd-fonts/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/NerdFonts/ttf/symbols/SymbolsNerdFontMono-Regular.ttf",
+		"/usr/share/fonts/symbols-nerd-font/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
 };
