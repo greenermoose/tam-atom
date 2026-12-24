@@ -66,6 +66,10 @@ dead key starts over.
 Text committed by the Wayland input method is inserted once and never
 fed to the matcher.
 
-Two limits: windows always use the US layout, which has no dead keys,
-and no key maps to the Compose trigger. Until that changes (Tamlinux plan
-P39), composition inside Ta needs the session input method.
+## Session layout
+
+Windows read the compositor's keymap with `tam_keymap_from_xkb_v1()` and
+follow its active group, so dead keys and `compose:` keys work without an
+input method. The reader accepts only maps libtam wrote; any other keymap
+types US and is logged once. Shortcuts and key names stay on the US
+positions. A change of layout or group drops a pending accent.

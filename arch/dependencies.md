@@ -23,7 +23,9 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
   - **Why:** `tam_ini` (themes), `tam_xdg_path` (the user theme),
     `tam_utf8_decode` (text), `tam_log_*` (messages). See
     `arch/libtam-boundary.md`. From 0.6.0, `libtam-keymap.a` (libtam
-    0.31.0 or later) matches Compose and dead-key sequences.
+    0.31.0 or later) matches Compose and dead-key sequences. From 0.6.11
+    it also holds the layouts and reads the compositor's keymap, which
+    needs libtam 0.34.0 or later.
   - **Planned exit:** none; it is the goal.
 
 ## Build-time only
@@ -48,7 +50,7 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
 | libwayland-client, wayland-scanner | `src/wl/` (lifted from tam-last) |
 | FreeType, fontconfig | `src/font/` and a short font list |
 | HarfBuzz, FriBidi | simple left-to-right text; horizontal pair kerning; complex scripts are an open point (P07) |
-| xkbcommon | `src/keys/` and compiled-in layouts |
+| xkbcommon | `src/keys/` and libtam-keymap |
 | cairo, pixman, GL/EGL | `src/draw/` (software) |
 | glib, GObject, Eo | plain C structs and callbacks |
 | D-Bus | nothing yet; accessibility is decided in P07 |

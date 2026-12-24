@@ -44,12 +44,6 @@ override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla \
 LIBTAM_KEYMAP ?= $(dir $(LIBTAM))libtam-keymap.a
 LDLIBS = $(LIBTAM_KEYMAP) $(LIBTAM) -lm
 
-# Compiled-in keyboard layouts (us first so 'include us' resolves), lifted
-# from tam-last.
-LAYOUT_SRCS = layouts/us.layout layouts/us-intl.layout layouts/dvorak.layout \
-	layouts/colemak.layout layouts/uk.layout layouts/de.layout \
-	layouts/fr.layout
-
 # The layers, bottom up (arch/layers.md). One archive: static linking
 # takes only the objects a program uses.
 SRCS = \
@@ -63,7 +57,7 @@ SRCS = \
 	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
 	src/ui/panes.c src/ui/dialog.c src/ui/popup.c src/ui/frame.c \
 	src/ui/canvas.c
-OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS)) $(B)/obj/keys/layouts_gen.o
+OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS))
 VERSION_H = $(B)/include/atom/version.h
 
 TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
@@ -113,17 +107,6 @@ $(VERSION_H): VERSION
 	printf '%s\n' '/* Generated from VERSION by make. */' \
 		'#ifndef ATOM_VERSION_H' '#define ATOM_VERSION_H' \
 		'#define ATOM_VERSION_STRING "$(VERSION)"' '#endif' > $@
-
-$(B)/gen-layouts: tools/gen-layouts.c include/atom/evdev.h include/atom/keys.h
-	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tools/gen-layouts.c
-
-$(B)/layouts_gen.c: $(B)/gen-layouts $(LAYOUT_SRCS)
-	$(B)/gen-layouts -o $@ $(LAYOUT_SRCS)
-
-$(B)/obj/keys/layouts_gen.o: $(B)/layouts_gen.c
-	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -c -o $@ $<
 
 $(B)/obj/%.o: src/%.c $(VERSION_H)
 	@mkdir -p $(@D)

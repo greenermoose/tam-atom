@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.6.10 (`dev`)
+- **Current version:** 0.6.11 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -122,11 +122,11 @@ the next work slice for tam-atom" to continue.
 |---|---|---|
 | 0.6.9 | `make bench` times drawing (SP01) | Done (2026-12-24). [Baseline](perf/PR01-drawing-baseline.md) |
 | 0.6.10 | Skip pixels that need no work (SP02) | Done (2026-12-24). [Results](perf/PR02-skip-pixels.md) |
-| 0.6.11 | Draw several pixels at once with SSE2 (SP03) | Planned |
-| 0.6.12 | Scroll a list by moving its pixels (SP04) | Planned |
-| 0.6.13 | Scroll any scroller by moving its pixels (SP05) | Planned |
+| 0.6.12 | Draw several pixels at once with SSE2 (SP03) | Planned |
+| 0.6.13 | Scroll a list by moving its pixels (SP04) | Planned |
+| 0.6.14 | Scroll any scroller by moving its pixels (SP05) | Planned |
 | None | Try buffers shared with the compositor (SP07; needs SP06 in tam-pane) | Planned |
-| 0.6.14 | Share buffers where it helps (SP08) | Only if SP07 says yes |
+| 0.6.15 | Share buffers where it helps (SP08) | Only if SP07 says yes |
 
 ### Phase PH07: Theme and accessibility (0.7.x) — [P07-theme-and-access.md](plans/P07-theme-and-access.md)
 
@@ -156,11 +156,11 @@ the next work slice for tam-atom" to continue.
 ## Keyboard slices · [P09](plans/P09-one-stack.md)
 
 Follow the session's keyboard layout in every Ta program. This slice does
-not wait for PH09. It goes ahead of the speed slices once KB16 lands.
+not wait for PH09. It went ahead of the speed slices once KB16 landed.
 
 | Version | Milestone | Status |
 | --- | --- | --- |
-| Next free 0.6.x | Follow the session keyboard layout (KB18), once libtam KB16 lands | Planned |
+| 0.6.11 | Follow the session keyboard layout (KB18) | Done (2026-12-24). [W46](work/W46-session-layout) |
 
 ## How a milestone is done
 

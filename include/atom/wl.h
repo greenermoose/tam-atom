@@ -3,6 +3,8 @@
 #ifndef ATOM_WINDOW_H
 #define ATOM_WINDOW_H
 
+#include <tam_keymap.h>
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -81,6 +83,11 @@ struct atom_wl_display {
 	uint32_t last_serial, input_serial; /* input_serial is valid during a press callback */
 	uint32_t pointer_enter_serial;
 	int32_t repeat_rate, repeat_delay;
+	/* The compositor's keymap (no groups: not readable, use US) and the
+	 * active group. */
+	struct tam_keymap keymap;
+	uint32_t group;
+	bool keymap_warned;
 	/* Currently focused windows for seat devices. */
 	struct atom_wl_window *kbd_focus;
 	struct atom_wl_window *ptr_focus;

@@ -1,5 +1,5 @@
 /* From evdev key codes to characters: our own keyboard state and
- * compiled-in layouts (with AltGr, dead keys, and compose). No xkbcommon.
+ * libtam-keymap's layouts (with AltGr, dead keys, and compose). No xkbcommon.
  * Lifted from tam-last (UPSTREAM.md); its terminal encoders stay there. */
 #ifndef ATOM_KEYS_H
 #define ATOM_KEYS_H
@@ -70,21 +70,24 @@ struct atom_compose {
 	struct tam_compose state;
 };
 
-/* Generated layout tables (build/layouts_gen.c). */
-extern const struct atom_layout atom_layouts[];
-extern const size_t atom_layout_count_val;
-
 struct atom_kbd {
 	uint8_t down[ATOM_KEY_COUNT / 8];
 	uint32_t depressed;
 	bool have_mods;
 	bool caps, num;
-	const struct atom_layout *layout;
+	const struct atom_layout *layout; /* of the active group */
+	struct tam_keymap keymap; /* the session's; no groups: plain US */
+	uint32_t group;
+	uint32_t serial; /* changes with the layout or group */
 };
 
 void atom_kbd_init(struct atom_kbd *k);
 void atom_kbd_set_layout(struct atom_kbd *k, const struct atom_layout *layout);
 void atom_kbd_key(struct atom_kbd *k, uint32_t code, bool pressed);
+/* The session keymap (NULL or empty: US) and its active group, as
+ * wl_keyboard reports them. */
+void atom_kbd_keymap(struct atom_kbd *k, const struct tam_keymap *km);
+void atom_kbd_group(struct atom_kbd *k, uint32_t group);
 /* Focus arrives with the keys already held. */
 void atom_kbd_enter(struct atom_kbd *k, const uint32_t *codes, size_t n);
 void atom_kbd_leave(struct atom_kbd *k);
@@ -96,12 +99,12 @@ void atom_kbd_locks(struct atom_kbd *k, uint32_t locked);
 /* ATOM_MOD_* from the keys held now. */
 unsigned atom_kbd_mods(const struct atom_kbd *k);
 bool atom_key_is_modifier(uint32_t code);
-/* Canonical XKB name for a key in the current layout and modifier state.
+/* Canonical XKB name for a key on the US positions in the modifier state.
  * Returns 0 on success, -1 for an unmapped key or a short buffer. */
 int atom_kbd_keysym_name(const struct atom_kbd *k, uint32_t code,
 	char *out, size_t size);
 
-/* Compiled-in layout lookup. */
+/* Layout lookup, over libtam-keymap's built-in layouts. */
 const struct atom_layout *atom_layout_default(void);
 const struct atom_layout *atom_layout_find(const char *name);
 size_t atom_layout_count(void);

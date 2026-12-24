@@ -17,7 +17,7 @@ CODE TAKEN FROM OTHER PROJECTS
 tam-last (https://github.com/greenermoose/tam-last), version 0.2.5:
 the Wayland client (src/wl/), the TrueType parser and rasterizer
 (src/font/ttf.c, src/font/raster.c), the keyboard state, layouts and
-compose rules (src/keys/, tools/gen-layouts.c, layouts/) and parts of
+compose rules (src/keys/) and parts of
 the tests. UPSTREAM.md lists each piece and how it was changed.
 
   The portions of tam-last written by a human are Copyright (C) 2026

@@ -901,6 +901,89 @@ static void test_layer_wire(void)
 	atom_wire_close(&srv);
 }
 
+/* Send a keymap event whose file holds len bytes of text, and dispatch. */
+static void send_keymap(struct atom_wire *srv, struct atom_wl_display *dpy,
+	uint32_t format, const char *text, size_t len, uint32_t size)
+{
+	FILE *f = tmpfile();
+	CHECK(f != NULL);
+	if (f == NULL)
+		return;
+	CHECK(fwrite(text, 1, len, f) == len && fflush(f) == 0);
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, format);
+	atom_msg_fd(&m, fileno(f));
+	atom_msg_u32(&m, size);
+	CHECK(atom_wire_send(srv, dpy->keyboard, ATOM_KEYBOARD_KEYMAP, &m) == 0);
+	CHECK(atom_wire_flush(srv) == 0);
+	CHECK(atom_wl_display_dispatch(dpy) == 0);
+	fclose(f);
+}
+
+static void test_keymap_wire(void)
+{
+	int sv[2];
+	CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+	fcntl(sv[0], F_SETFL, O_NONBLOCK);
+	struct atom_wire srv;
+	atom_wire_init(&srv, sv[1]);
+	struct atom_wl_display dpy;
+	memset(&dpy, 0, sizeof(dpy));
+	atom_wire_init(&dpy.wire, sv[0]);
+	dpy.keyboard = atom_wire_new_id(&dpy.wire, ATOM_IF_KEYBOARD, &dpy);
+
+	struct tam_keymap km;
+	const struct tam_keymap_spec spec = { .layouts = "us,de" };
+	CHECK(tam_keymap_compile(&km, &spec, NULL) == TAM_KEYMAP_OK);
+	static char text[TAM_KEYMAP_XKB_V1_MAX_SIZE];
+	size_t len = 0;
+	CHECK(tam_keymap_to_xkb_v1(&km, text, sizeof(text), &len, NULL) ==
+		TAM_KEYMAP_OK);
+	uint32_t size = (uint32_t)len + 1; /* the NUL, as compositors send it */
+
+	send_keymap(&srv, &dpy, 1, text, size, size);
+	CHECK(dpy.keymap.group_count == 2 && !dpy.keymap_warned);
+
+	struct atom_msg m;
+	atom_msg_init(&m);
+	atom_msg_u32(&m, 1); /* serial */
+	atom_msg_u32(&m, 0);
+	atom_msg_u32(&m, 0);
+	atom_msg_u32(&m, 0);
+	atom_msg_u32(&m, 1); /* group */
+	CHECK(atom_wire_send(&srv, dpy.keyboard, ATOM_KEYBOARD_MODIFIERS, &m) == 0);
+	CHECK(atom_wire_flush(&srv) == 0);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	CHECK(dpy.group == 1);
+
+	static const char foreign[] = "xkb_keymap {\n};\n";
+	static char big[TAM_KEYMAP_XKB_V1_MAX_SIZE + 1];
+	memset(big, 'x', sizeof(big));
+	const struct {
+		uint32_t format;
+		const char *text;
+		size_t len;
+		uint32_t size;
+	} bad[] = {
+		{ 1, foreign, sizeof(foreign), sizeof(foreign) },
+		{ 1, big, sizeof(big), sizeof(big) },
+		{ 1, text, size / 2, size / 2 }, /* cut short */
+		{ 1, text, size / 2, size },     /* shorter than announced */
+		{ 1, text, size, 0 },
+		{ 0, text, size, size },         /* no_keymap */
+	};
+	for (size_t i = 0; i < sizeof(bad) / sizeof(*bad); i++) {
+		send_keymap(&srv, &dpy, 1, text, size, size);
+		CHECK(dpy.keymap.group_count == 2);
+		send_keymap(&srv, &dpy, bad[i].format, bad[i].text, bad[i].len,
+			bad[i].size);
+		CHECK(dpy.keymap.group_count == 0 && dpy.keymap_warned);
+	}
+	atom_wl_display_close(&dpy);
+	atom_wire_close(&srv);
+}
+
 int main(void)
 {
 	int sv[2];
@@ -1131,5 +1214,6 @@ int main(void)
 	test_selection_send();
 	test_multi_window_routing();
 	test_layer_wire();
+	test_keymap_wire();
 	CHECK_DONE("test_wire");
 }

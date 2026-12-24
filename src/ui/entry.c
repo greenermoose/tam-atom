@@ -33,6 +33,7 @@ struct entry {
 	struct snapshot edit;
 	struct history undo, redo;
 	struct atom_compose compose;
+	uint32_t compose_serial; /* the layout the pending accent was typed on */
 	char *placeholder, *preedit, *projection;
 	size_t preedit_cursor;
 	struct line *lines;
@@ -880,6 +881,11 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 {
 	struct entry *e = w->priv;
 	unsigned key = ev->key, mods = ev->mods;
+	/* So does a change of layout or group. */
+	uint32_t serial = atom__win(w)->kbd.serial;
+	if (e->compose_serial != serial)
+		atom_compose_reset(&e->compose);
+	e->compose_serial = serial;
 	/* A key that types no character ends a pending sequence. Backspace does
 	 * only that: it takes back the accent instead of a character. */
 	bool shortcut = (mods & (ATOM_MOD_CTRL | ATOM_MOD_ALT | ATOM_MOD_META)) != 0;

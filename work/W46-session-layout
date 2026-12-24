@@ -1,0 +1,37 @@
+W46 FOLLOW THE SESSION KEYBOARD LAYOUT (KB18)
+
+Date: 2026-12-24
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  Fred: "Plan: Do the next work slice of tam-atom", then "Start the plan".
+  KB16 had landed, so KB18 came before SP03.
+
+DONE
+
+  - 0.6.11: windows read the compositor's keymap and follow its group,
+    including compose: keys. Unknown keymaps type US, logged once.
+  - Shortcuts and key names stay on the US positions.
+  - atom_layout tables are filled from libtam-keymap. layouts/ and
+    tools/gen-layouts.c are gone, and so are the atom_layouts and
+    atom_layout_count_val symbols.
+  - The keymap file is read with pread, not mapped, so a file that
+    shrinks cannot fault the program.
+  - Needs libtam 0.34.0.
+
+VERIFIED
+
+  Before the old files were removed, all seven layouts matched them on
+  every key and level. make test and make sanitize pass. New tests cover
+  group changes, bad keymaps, Menu ' e, and password entries.
+
+FAILED
+
+  A first table build differed in 56 places: the keypad operators gained
+  AltGr levels. They now have none, as before.
+
+HANDOFF
+
+  Next is SP03 (0.6.12). Not installed and not tried on screen.

@@ -1575,6 +1575,81 @@ static void test_entry_secret(void)
 	settle();
 }
 
+/* A window that reads its keymap and group from a display, as a real one. */
+static void test_entry_session_keymap(void)
+{
+	int sv[2];
+	CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+	struct atom_wl_display dpy;
+	memset(&dpy, 0, sizeof(dpy));
+	atom_wire_init(&dpy.wire, sv[0]);
+	const struct tam_keymap_spec spec = { .layouts = "us,de",
+		.options = "compose:menu,compose:caps" };
+	CHECK(tam_keymap_compile(&dpy.keymap, &spec, NULL) == TAM_KEYMAP_OK);
+
+	atom_widget *win = atom_win_offscreen(320, 120, 120);
+	atom_widget *box = atom_box_add(win, ATOM_VERTICAL);
+	atom_widget *field = atom_entry_add(box);
+	atom_widget *secret = atom_entry_add(box);
+	atom_entry_secret_set(secret, true);
+	atom__win(win)->wl.dpy = &dpy;
+	atom_focus(field);
+
+	/* Menu ' e, with no input method, gives one é; so does Caps as Compose. */
+	tap(win, ATOM_KEY_COMPOSE);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "é") == 0);
+	tap(win, ATOM_KEY_CAPSLOCK);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "éé") == 0);
+
+	/* A group change takes effect and drops a pending accent. */
+	CHECK(atom_entry_text_set(field, "") == 0);
+	tap(win, ATOM_KEY_COMPOSE);
+	tap(win, ATOM_KEY_APOSTROPHE);
+	dpy.group = 1;
+	tap(win, ATOM_KEY_Y);
+	CHECK(strcmp(atom_entry_text_get(field), "z") == 0);
+	tap(win, ATOM_KEY_EQUAL); /* German dead acute */
+	dpy.group = 0;
+	tap(win, ATOM_KEY_E);
+	CHECK(strcmp(atom_entry_text_get(field), "ze") == 0);
+
+	/* Shortcuts keep their positions: Ctrl+Z undoes on the German group. */
+	dpy.group = 1;
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, true);
+	tap(win, ATOM_KEY_Z);
+	atom__test_key(win, ATOM_KEY_LEFTCTRL, false);
+	CHECK(strcmp(atom_entry_text_get(field), "z") == 0);
+
+	/* A password entry sends the input method no surrounding text. */
+	dpy.text_input = atom_wire_new_id(&dpy.wire, ATOM_IF_TEXT_INPUT, &dpy);
+	dpy.ti_focus = &atom__win(win)->wl;
+	atom__win(win)->keyboard_inside = true;
+	CHECK(atom_win_render(win) != NULL);
+	CHECK(atom_wl_display_flush(&dpy) == 0);
+	atom__entry_ime_sync(field);
+	CHECK(dpy.ti_enabled && atom_wire_pending(&dpy.wire));
+	atom_focus(secret);
+	CHECK(atom_entry_text_set(secret, "hunter2") == 0);
+	CHECK(atom_wl_display_flush(&dpy) == 0);
+	atom__entry_ime_sync(secret);
+	CHECK(!dpy.ti_enabled);
+	CHECK(atom_wl_display_flush(&dpy) == 0);
+	atom__entry_ime_sync(secret);
+	CHECK(!atom_wire_pending(&dpy.wire));
+	atom__entry_ime_batch(secret, 0, 0, "x", NULL, 0);
+	CHECK(strcmp(atom_entry_text_get(secret), "hunter2") == 0);
+
+	atom__win(win)->wl.dpy = NULL;
+	atom_del(win);
+	settle();
+	atom_wire_close(&dpy.wire);
+	close(sv[1]);
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -1781,6 +1856,7 @@ int main(int argc, char **argv)
 	test_entry_dead_key_cancel();
 	test_entry_insert();
 	test_entry_secret();
+	test_entry_session_keymap();
 	test_transients(120);
 	test_transients(150);
 	test_centered_row(801, 120);

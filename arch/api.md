@@ -162,8 +162,8 @@ quit-on-last-window policy).
   then the window can provide a fallback. Scope deletion removes the
   binding. Use this to handle Escape inside a panel before a window-wide
   dismiss action.
-- `atom_kbd_keysym_name()` formats a key from compiled-layout keyboard
-  state, including the names sent by the tam-pane shortcut catalog.
+- `atom_kbd_keysym_name()` names a key by its US position, whatever
+  the session layout, including the names sent by the tam-pane shortcut catalog.
   A caller can use the physical code when no name is mapped.
 - `atom_win_key_filter_set()` sees physical presses and releases, with
   modifiers and a keysym when one is mapped. Return true to consume the

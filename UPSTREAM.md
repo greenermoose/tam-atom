@@ -45,13 +45,15 @@ An idea taken without its code goes in `ideas/`, not here.
   `tools/gen-layouts.c`, `layouts/`, `include/tam-last/{keys,evdev}.h`,
   at tam-last 0.2.5 (commit 673777d)
 - **Here:** `src/keys/keymap.c`, `src/keys/compose.c`,
-  `tools/gen-layouts.c`, `layouts/`, `include/atom/{keys,evdev}.h`
+  `include/atom/{keys,evdev}.h`
 - **Changes:** renamed as above; the xterm and kitty key encoders and
   the key trace (terminal-specific) were left out, and their
   declarations removed from `keys.h`; `atom_kbd_char()` was added. The
   tests were rewritten (`tests/test_keys.c`), since tam-last's test the
   encoders. The Compose matcher and table moved to libtam in 0.6.x;
-  `compose.c` is now an adapter.
+  `compose.c` is now an adapter. In 0.6.11 the
+  generator and layout files were removed: libtam-keymap holds the
+  layouts.
 - **Taken:** 2026-11-28
 
 ## The test harness

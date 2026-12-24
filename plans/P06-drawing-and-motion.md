@@ -81,7 +81,7 @@ a list scroll step again.
   ([PR02](../perf/PR02-skip-pixels.md)). SP03 has to cut the rest by
   about a quarter to reach the halving target.
 
-### SP03 — Draw several pixels at once (0.6.11)
+### SP03 — Draw several pixels at once (0.6.12)
 
 - **Status:** todo
 - **Who:** agent
@@ -96,7 +96,7 @@ a list scroll step again.
 - **Done when:** Both versions give the same pixels and the gain is
   recorded.
 
-### SP04 — Scroll a list by moving its pixels (0.6.12)
+### SP04 — Scroll a list by moving its pixels (0.6.13)
 
 - **Status:** todo
 - **Who:** agent
@@ -111,7 +111,7 @@ a list scroll step again.
   buffers match a full redraw.
 - **Done when:** The pixels match and the gain is recorded.
 
-### SP05 — Scroll any scroller by moving its pixels (0.6.13)
+### SP05 — Scroll any scroller by moving its pixels (0.6.14)
 
 - **Status:** todo
 - **Who:** agent
@@ -135,7 +135,7 @@ a list scroll step again.
   power against SP06.
 - **Done when:** The result is in `perf/` with a clear yes or no.
 
-### SP08 — Share buffers where it helps (0.6.14)
+### SP08 — Share buffers where it helps (0.6.15)
 
 - **Status:** todo
 - **Who:** agent

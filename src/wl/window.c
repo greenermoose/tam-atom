@@ -4,6 +4,7 @@
 
 #include <signal.h>
 #include <stdbool.h>
+#include <tam.h>
 #include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -160,14 +161,50 @@ static void lose_keyboard_focus(struct atom_wl_display *dpy)
 		update_shortcuts_active(win);
 }
 
+/* Read the keymap the compositor sent. The text is untrusted: its size is
+ * bounded and libtam accepts only maps it wrote itself. pread rather than
+ * mmap, so a file that shrinks cannot fault us. */
+static void take_keymap(struct atom_wl_display *dpy, uint32_t format, int fd,
+	uint32_t size)
+{
+	struct tam_keymap km = {0};
+	struct tam_keymap_error err = { .message = "no readable XKB text" };
+	bool ok = false;
+	char *text = NULL;
+	if (format == 1 && fd >= 0 && size > 0 && size <= TAM_KEYMAP_XKB_V1_MAX_SIZE)
+		text = malloc(size);
+	if (text != NULL) {
+		size_t got = 0;
+		while (got < size) {
+			ssize_t n = pread(fd, text + got, size - got, (off_t)got);
+			if (n < 0 && errno == EINTR)
+				continue;
+			if (n <= 0)
+				break;
+			got += (size_t)n;
+		}
+		ok = got == size &&
+			tam_keymap_from_xkb_v1(&km, text, size, &err) == TAM_KEYMAP_OK;
+		free(text);
+	}
+	if (!ok) {
+		memset(&km, 0, sizeof(km));
+		if (!dpy->keymap_warned)
+			tam_log_warn("unknown keymap, typing US: %s", err.message);
+		dpy->keymap_warned = true;
+	}
+	dpy->keymap = km;
+}
+
 static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 {
 	switch (ev->opcode) {
 	case ATOM_KEYBOARD_KEYMAP: {
-		/* tam-atom maps evdev codes with its own tables (see
-		 * arch/key-path.md), so the compositor's XKB text is not read. */
-		(void)atom_ev_u32(ev);
+		uint32_t format = atom_ev_u32(ev);
 		int fd = atom_ev_fd(ev);
+		uint32_t size = atom_ev_u32(ev);
+		if (!ev->bad)
+			take_keymap(dpy, format, fd, size);
 		if (fd >= 0)
 			close(fd);
 		break;
@@ -226,6 +263,9 @@ static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		uint32_t depressed = atom_ev_u32(ev);
 		(void)atom_ev_u32(ev); /* latched */
 		uint32_t locked = atom_ev_u32(ev);
+		uint32_t group = atom_ev_u32(ev);
+		if (!ev->bad)
+			dpy->group = group;
 		struct atom_wl_window *win = dpy->kbd_focus;
 		if (!ev->bad && win != NULL && win->ev->modifiers != NULL)
 			win->ev->modifiers(win->ud, depressed, locked);

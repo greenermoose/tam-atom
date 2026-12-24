@@ -42,9 +42,9 @@ order](https://github.com/greenermoose/tamlinux/blob/dev/plans/P40-keyboard-acti
 covers the other repositories. If other work has taken a version, use the
 next free one and keep the KB number.
 
-### KB18 — Follow the session keyboard layout (next free 0.6.x)
+### KB18 — Follow the session keyboard layout (0.6.11)
 
-- **Status:** todo
+- **Status:** done (2026-12-24, 0.6.11, [W46](../work/W46-session-layout))
 - **Who:** agent
 - **Needs:** KB16
 - **Order:** when KB16 lands, after the speed slice in hand
