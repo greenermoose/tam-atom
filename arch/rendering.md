@@ -78,6 +78,7 @@ with ARGB buffers and opaque regions computed from the tree.
   live tam-pane desktop (2026-11-28, 0.3.4, P01 0.1.1): 0 CPU ticks, 0
   voluntary context switches, and 0 non-voluntary context switches over
   4 idle seconds while blocked in `poll`.
+- **Drawing:** `make bench` times it; results are in `perf/`.
 
 ## Not done (yet)
 

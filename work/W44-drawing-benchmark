@@ -1,0 +1,37 @@
+W44 PLAN THE SPEED SLICES AND TIME THE DRAWING
+
+Date: 2026-12-24
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  Fred: "Create a plan with milestone versions and workslices to speed up
+  tam-atom with all three speed-up ideas." The ideas: move pixels when
+  scrolling, faster drawing loops, and buffers shared with the compositor.
+  Then: "Start the speed slices first and do KB18 when KB16 lands. I type
+  only on a US layout." Then: "Start the plan".
+
+DONE
+
+  - The slices SP01 to SP08 are in plans/P06-drawing-and-motion.md. SP06 is
+    tam-pane's and is in its plan P06.
+  - KB18 no longer names 0.6.5, which other work used. It takes the next
+    free version when libtam KB16 lands.
+  - 0.6.9, SP01: tests/bench.c and `make bench`. The library's drawing is
+    unchanged.
+  - perf/PR01-drawing-baseline.md has the first results.
+
+VERIFIED
+
+  make test and make sanitize pass. The benchmark also runs clean under
+  ASan and UBSan. Three runs gave the same pixel sums.
+
+FAILED
+
+  No MacBook5,1 baseline: the machine was off.
+
+HANDOFF
+
+  Next is SP02. The rounded border and rounded fill do the most needless
+  work (PR01). SP04 should also look at the cost of placing rows.

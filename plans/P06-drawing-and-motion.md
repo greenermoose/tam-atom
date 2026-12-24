@@ -37,6 +37,112 @@ change, without timers while idle.
   - Own inflate (zlib) and PNG decoder, bounded and fuzzed; image widget
     with scaling; icons from PNG where a font glyph is not enough.
 
+## Speed slices
+
+Redraw less, draw faster and copy less, with the same pixels and no new
+library. Fred, 2026-12-24: the speed slices start first, and KB18 waits for
+KB16 in libtam. When KB16 lands, finish the speed slice in hand, do KB18
+next, then resume. KB18, SP04, SP05 and SP08 share `src/ui/` or `src/wl/`,
+so they never run at the same time.
+
+One prompt does one slice. Take the first `todo` slice whose needs are done.
+If other work has taken a version, use the next free one and keep the SP
+number. Measure before and after with `make bench` and add the result to
+`perf/`. A slice that gains under 10% is not kept.
+
+Targets: SP02 and SP03 together halve the whole-window time, and SP04 halves
+a list scroll step again.
+
+### SP01 — Time the drawing (0.6.9)
+
+- **Status:** done (2026-12-24, [W44](../work/W44-drawing-benchmark))
+- **Who:** agent
+- **Needs:** none
+- **Claim:** tests/bench.c, Makefile, perf/
+- **Do:** Add `make bench`: whole window, list, scroll step, text and the
+  drawing calls, at 1, 1.25 and 2 times scale. Record a baseline.
+- **Done when:** The baseline for a Ryzen 7 5700U is in `perf/`.
+- **Left over:** The MacBook5,1 was off that day. When it is next on, build
+  the 0.6.9 commit there and run `make bench` for its baseline.
+
+### SP02 — Skip pixels that need no work (0.6.10)
+
+- **Status:** todo
+- **Who:** agent
+- **Needs:** SP01
+- **Claim:** src/draw/, tests/, perf/, arch/rendering.md
+- **Do:** `atom_draw_rrect_border` tests every pixel inside the border, and
+  `atom_draw_rrect` blends pixels that are plain fill. Draw edges, corners
+  and solid spans separately.
+- **Check:** make test and make sanitize. Compare with the old loops, kept
+  in the test, over random sizes, radii, widths, clips and colours.
+- **Done when:** Every pixel matches and the gain is recorded.
+
+### SP03 — Draw several pixels at once (0.6.11)
+
+- **Status:** todo
+- **Who:** agent
+- **Needs:** SP02
+- **Claim:** src/draw/, tests/, perf/, arch/
+- **Do:** Use SSE2 for fills, blends and glyph masks; every x86-64
+  processor has it. Keep the plain C version for other processors and as
+  the test reference.
+- **Check:** make test and make sanitize, with every coverage and alpha
+  value, both pixel formats and unaligned row starts. Build and test the
+  plain C version too.
+- **Done when:** Both versions give the same pixels and the gain is
+  recorded.
+
+### SP04 — Scroll a list by moving its pixels (0.6.12)
+
+- **Status:** todo
+- **Who:** agent
+- **Needs:** SP03
+- **Claim:** src/ui/, tests/, perf/, arch/rendering.md
+- **Do:** Move the visible rows inside the buffer, then draw only the
+  uncovered strip, the scrollbar and changed rows. Start from the newest of
+  the two buffers (B1). Redraw everything if the jump exceeds the view, the
+  layout changed or other damage is waiting. A scroll step also costs more
+  than a plain redraw of the list, so look at what `place` repeats.
+- **Check:** make test and make sanitize. After random scrolls, both
+  buffers match a full redraw.
+- **Done when:** The pixels match and the gain is recorded.
+
+### SP05 — Scroll any scroller by moving its pixels (0.6.13)
+
+- **Status:** todo
+- **Who:** agent
+- **Needs:** SP04
+- **Claim:** src/ui/, tests/, perf/, arch/rendering.md
+- **Do:** Do the same for general and nested scrollers. Keep the full
+  redraw where the background is not one plain colour.
+- **Check:** As SP04, with nested scrollers, both axes and rounded cards.
+- **Done when:** The pixels match and the gain is recorded. Then Fred tries
+  scrolling in tam-keys and the dock menus.
+
+### SP07 — Try buffers shared with the compositor (no version)
+
+- **Status:** todo
+- **Who:** agent
+- **Needs:** SP05, and SP06 in tam-pane
+- **Claim:** a trial branch; src/wl/, tests/, perf/
+- **Do:** Turn the window memory into a DMA-BUF through `/dev/udmabuf`,
+  which tam-pane can import without copying. Rows need padding, and the
+  compositor holds a buffer longer. Measure processor time, frame time and
+  power against SP06.
+- **Done when:** The result is in `perf/` with a clear yes or no.
+
+### SP08 — Share buffers where it helps (0.6.14)
+
+- **Status:** todo
+- **Who:** agent
+- **Needs:** SP07 with a yes; after a no, close this slice
+- **Claim:** src/wl/, src/ui/, tests/, perf/, arch/
+- **Do:** Fall back to shared memory whenever the device, permission, format
+  or import is missing.
+- **Check:** make test and make sanitize, with each fallback forced.
+- **Done when:** Windows look the same either way. Then Fred tries it.
+
 ## Acceptance
 
 - Pixel tests for paths against reference images in `tests/`.

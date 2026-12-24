@@ -42,11 +42,14 @@ order](https://github.com/greenermoose/tamlinux/blob/dev/plans/P40-keyboard-acti
 covers the other repositories. If other work has taken a version, use the
 next free one and keep the KB number.
 
-### KB18 — Follow the session keyboard layout (0.6.5)
+### KB18 — Follow the session keyboard layout (next free 0.6.x)
 
 - **Status:** todo
 - **Who:** agent
 - **Needs:** KB16
+- **Order:** when KB16 lands, after the speed slice in hand
+  ([P06](P06-drawing-and-motion.md#speed-slices)). US typing must not
+  change; Fred types on a US layout.
 - **Claim:** src/keys/, src/wl/, src/ui/, layouts/, tests/, arch/
 - **Do:** Take the compositor's keymap when it arrives or changes. Follow
   the active group. Clear pending accents on a change. Shortcuts keep their

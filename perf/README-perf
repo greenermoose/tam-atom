@@ -1,0 +1,43 @@
+PERF
+
+This folder keeps performance records for tam-atom: what drawing costs,
+one file per report. A report is evidence from one build and one machine.
+Keep it unchanged after it is written, so later reports can be compared
+with it.
+
+
+MEASURING
+
+    make bench                       about 20 seconds, build included
+    build/tests/bench                about 8 seconds
+    build/tests/bench --ms 1000      longer, for steadier numbers
+
+  The benchmark (tests/bench.c) draws a window shaped like tam-keys into
+  memory at 1, 1.25 and 2 times scale. It needs no display and touches
+  none. It redraws the whole window and some of its parts, scrolls a list
+  and a scroller by 15 logical pixels at a time, and then times the
+  drawing calls alone on a 480 by 120 area.
+
+  It leaves out what happens after drawing: the copy between the window's
+  two buffers, and the compositor's copy and upload.
+
+  Run it three times, and compare the least time of each row. The least
+  time suffers less from other programs than the median does. Compare only
+  runs from one machine, taken close together: build the old version and
+  the new one, and run them in turn.
+
+  The two pixel sums say whether two builds drew the same picture. They
+  change with the installed fonts, so compare them on one machine only.
+
+
+NAMING
+
+  PR<nn>-<short-name>.md. Numbers count up from PR01 and are never reused.
+  The date goes inside the record. Each report gives the date, build,
+  machine, command, results and limits. Leave out personal data and raw
+  logs.
+
+
+IN THIS REPOSITORY
+
+    PR01-drawing-baseline.md   0.6.9 before the speed slices, Ryzen 7 5700U

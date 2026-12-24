@@ -4,6 +4,7 @@
 #   make playpen    build the runnable programs under playpen/
 #   make test       unit tests, the dependency check, then the headless check
 #   make sanitize   build in build/sanitize with ASan and UBSan, run the tests
+#   make bench      time drawing offscreen (perf/README-perf)
 #   make install    install headers, library and .pc to PREFIX ($HOME/.local)
 #   make uninstall  remove what install put there
 #   make clean      remove build/
@@ -153,6 +154,17 @@ $(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM) test
 	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
 		$(LDLIBS)
 
+$(B)/tests/bench: tests/bench.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a $(LDLIBS)
+
+bench:
+	+@$(RUN_SESSION) "tam-atom: bench" $(MAKE) --no-print-directory _bench
+
+_bench:
+	+@$(RUN_STAGE) "Build benchmark" $(MAKE) --no-print-directory $(B)/tests/bench
+	@$(RUN_STAGE) "Benchmark" $(B)/tests/bench
+
 test:
 	+@$(RUN_SESSION) "tam-atom: test" $(MAKE) --no-print-directory _test
 
@@ -190,6 +202,6 @@ clean:
 _clean:
 	@$(RUN_STAGE) "Remove build output" rm -rf build $(PLAYPEN_BINS)
 
-.PHONY: all _all playpen _playpen test _test sanitize _sanitize install _install uninstall _uninstall clean _clean
+.PHONY: all _all playpen _playpen bench _bench test _test sanitize _sanitize install _install uninstall _uninstall clean _clean
 
 -include $(shell find $(B) -name '*.d' 2>/dev/null)
