@@ -67,7 +67,7 @@ a list scroll step again.
 
 ### SP02 — Skip pixels that need no work (0.6.10)
 
-- **Status:** todo
+- **Status:** done (2026-12-24, 0.6.10, [W45](../work/W45-skip-pixels))
 - **Who:** agent
 - **Needs:** SP01
 - **Claim:** src/draw/, tests/, perf/, arch/rendering.md
@@ -77,6 +77,9 @@ a list scroll step again.
 - **Check:** make test and make sanitize. Compare with the old loops, kept
   in the test, over random sizes, radii, widths, clips and colours.
 - **Done when:** Every pixel matches and the gain is recorded.
+- **Result:** A whole window draws 30 to 32% faster
+  ([PR02](../perf/PR02-skip-pixels.md)). SP03 has to cut the rest by
+  about a quarter to reach the halving target.
 
 ### SP03 — Draw several pixels at once (0.6.11)
 

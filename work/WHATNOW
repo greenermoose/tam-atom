@@ -3,7 +3,7 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-24, with W44
+Updated: 2026-12-24, with W45
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
@@ -11,11 +11,15 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
 
+  W45 on dev (0.6.10): rounded rectangles and borders do per-pixel work
+  only in their corners. A whole window draws 30 to 32% faster, with the
+  same pixels (perf/PR02). Not installed and not tried on screen.
+  Next: SP03. When libtam KB16 lands, do KB18 before the next SP slice.
+  The MacBook5,1 baseline is still to be taken (SP01, Left over).
+
   W44 on dev (0.6.9): `make bench` times drawing offscreen, and perf/ holds
   the first results. The library draws as 0.6.8 did.
   The speed slices SP01 to SP08 are in plans/P06-drawing-and-motion.md.
-  Next: SP02. When libtam KB16 lands, do KB18 before the next SP slice.
-  The MacBook5,1 baseline is still to be taken (SP01, Left over).
 
   W43 on dev (0.6.8): a layer window sends its settings before it asks for
   its size, so it draws once. Fred, in tam-dock on a MacBook5,1: "That's

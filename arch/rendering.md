@@ -47,6 +47,11 @@ Drawing code narrows the clip and never widens it: a widget that sets
 its own clip intersects it with the current one, so the damage
 rectangle and any scroller viewport still apply (B2).
 
+Shapes do per-pixel work only where coverage can vary. A rounded
+rectangle's rows are solid spans apart from its corner squares, and a
+border never visits the inside that it leaves uncoloured
+(`src/draw/draw.c`).
+
 ## Damage list
 
 `struct atom_damage` holds up to 16 rectangles. A new rectangle merges

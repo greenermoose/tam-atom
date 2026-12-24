@@ -101,22 +101,27 @@ void atom_draw_clear(struct atom_surface *s, struct atom_rect r)
 			(size_t)r.w * sizeof(*s->px));
 }
 
+/* Blend c into row[x0..x1) at full coverage. */
+static void span(uint32_t *row, int x0, int x1, atom_color c, bool argb)
+{
+	if (ATOM_ALPHA(c) == 255) {
+		uint32_t v = 0xff000000u | (c & 0xffffffu);
+		for (int x = x0; x < x1; x++)
+			row[x] = v;
+	} else {
+		for (int x = x0; x < x1; x++)
+			row[x] = blend(row[x], c, 255, argb);
+	}
+}
+
 void atom_draw_fill(struct atom_surface *s, struct atom_rect r, atom_color c)
 {
 	r = atom_rect_intersect(r, s->clip);
 	if (atom_rect_empty(r) || ATOM_ALPHA(c) == 0)
 		return;
-	for (int y = r.y; y < r.y + r.h; y++) {
-		uint32_t *row = s->px + (size_t)y * (size_t)s->stride;
-		if (ATOM_ALPHA(c) == 255) {
-			uint32_t v = 0xff000000u | (c & 0xffffffu);
-			for (int x = r.x; x < r.x + r.w; x++)
-				row[x] = v;
-		} else {
-			for (int x = r.x; x < r.x + r.w; x++)
-				row[x] = blend(row[x], c, 255, s->argb);
-		}
-	}
+	for (int y = r.y; y < r.y + r.h; y++)
+		span(s->px + (size_t)y * (size_t)s->stride, r.x, r.x + r.w, c,
+			s->argb);
 }
 
 /* Coverage (0..255) of the pixel (px, py) by a rounded rectangle, for a
@@ -164,6 +169,33 @@ static int clamp_radius(struct atom_rect r, int radius)
 	return radius;
 }
 
+static int min_int(int a, int b)
+{
+	return a < b ? a : b;
+}
+
+static int max_int(int a, int b)
+{
+	return a > b ? a : b;
+}
+
+/* Blend row y of rounded rect r between x0 and x1, which lie inside r.
+ * Only the pixels in the corner squares need their coverage worked out. */
+static void rrect_row(uint32_t *row, struct atom_rect r, int radius, int y,
+	int x0, int x1, atom_color c, bool argb)
+{
+	if (y >= r.y + radius && y < r.y + r.h - radius) {
+		span(row, x0, x1, c, argb);
+		return;
+	}
+	int left = r.x + radius, right = r.x + r.w - radius;
+	for (int x = x0; x < min_int(x1, left); x++)
+		row[x] = blend(row[x], c, rrect_cover(r, radius, x, y), argb);
+	span(row, max_int(x0, left), min_int(x1, right), c, argb);
+	for (int x = max_int(x0, right); x < x1; x++)
+		row[x] = blend(row[x], c, rrect_cover(r, radius, x, y), argb);
+}
+
 void atom_draw_rrect(struct atom_surface *s, struct atom_rect r, int radius,
 	atom_color c)
 {
@@ -175,13 +207,22 @@ void atom_draw_rrect(struct atom_surface *s, struct atom_rect r, int radius,
 	struct atom_rect v = atom_rect_intersect(r, s->clip);
 	if (atom_rect_empty(v) || ATOM_ALPHA(c) == 0)
 		return;
-	for (int y = v.y; y < v.y + v.h; y++) {
-		uint32_t *row = s->px + (size_t)y * (size_t)s->stride;
-		bool corner_row = y < r.y + radius || y >= r.y + r.h - radius;
-		for (int x = v.x; x < v.x + v.w; x++) {
-			unsigned a = corner_row ? rrect_cover(r, radius, x, y) : 255;
-			row[x] = blend(row[x], c, a, s->argb);
-		}
+	for (int y = v.y; y < v.y + v.h; y++)
+		rrect_row(s->px + (size_t)y * (size_t)s->stride, r, radius, y,
+			v.x, v.x + v.w, c, s->argb);
+}
+
+/* The border's part of row y between x0 and x1, where the pixels also lie
+ * in the inner rounded rect: what the outer one covers and it does not. */
+static void border_corner(uint32_t *row, struct atom_rect r, int radius,
+	struct atom_rect in, int in_radius, int y, int x0, int x1,
+	atom_color c, bool argb)
+{
+	for (int x = x0; x < x1; x++) {
+		unsigned outer = rrect_cover(r, radius, x, y);
+		unsigned inner = rrect_cover(in, in_radius, x, y);
+		if (outer > inner)
+			row[x] = blend(row[x], c, outer - inner, argb);
 	}
 }
 
@@ -196,17 +237,26 @@ void atom_draw_rrect_border(struct atom_surface *s, struct atom_rect r,
 	struct atom_rect v = atom_rect_intersect(r, s->clip);
 	if (atom_rect_empty(v) || ATOM_ALPHA(c) == 0)
 		return;
+	int end = v.x + v.w;
 	for (int y = v.y; y < v.y + v.h; y++) {
 		uint32_t *row = s->px + (size_t)y * (size_t)s->stride;
-		for (int x = v.x; x < v.x + v.w; x++) {
-			unsigned outer = rrect_cover(r, radius, x, y);
-			unsigned inner = 0;
-			if (!atom_rect_empty(in) && atom_rect_contains(in, x, y))
-				inner = rrect_cover(in, in_radius, x, y);
-			unsigned a = outer > inner ? outer - inner : 0;
-			if (a > 0)
-				row[x] = blend(row[x], c, a, s->argb);
+		if (atom_rect_empty(in) || y < in.y || y >= in.y + in.h) {
+			rrect_row(row, r, radius, y, v.x, end, c, s->argb);
+			continue;
 		}
+		/* Left and right of the inner rect the border is the outer
+		 * shape. Within it, only its corners let any colour through. */
+		bool corner_row = y < in.y + in_radius ||
+			y >= in.y + in.h - in_radius;
+		int k = corner_row ? in_radius : 0;
+		int in_end = in.x + in.w;
+		rrect_row(row, r, radius, y, v.x, min_int(end, in.x), c, s->argb);
+		border_corner(row, r, radius, in, in_radius, y,
+			max_int(v.x, in.x), min_int(end, in.x + k), c, s->argb);
+		border_corner(row, r, radius, in, in_radius, y,
+			max_int(v.x, in_end - k), min_int(end, in_end), c, s->argb);
+		rrect_row(row, r, radius, y, max_int(v.x, in_end), end, c,
+			s->argb);
 	}
 }
 

@@ -24,6 +24,139 @@ static void clear(void)
 	atom_surface_init(&s, px, W, H, W);
 }
 
+/* The loops as they were before 0.6.10, which tested or blended every
+ * pixel. The faster ones must leave the same pixels. */
+
+static uint32_t old_blend(uint32_t dst, atom_color c, unsigned a, bool argb)
+{
+	a = (a * ATOM_ALPHA(c) + 127) / 255;
+	if (a == 0)
+		return dst;
+	if (a >= 255)
+		return 0xff000000u | (c & 0xffffffu);
+	unsigned ia = 255 - a;
+	unsigned r = (((c >> 16) & 0xff) * a + ((dst >> 16) & 0xff) * ia + 127) / 255;
+	unsigned g = (((c >> 8) & 0xff) * a + ((dst >> 8) & 0xff) * ia + 127) / 255;
+	unsigned b = ((c & 0xff) * a + (dst & 0xff) * ia + 127) / 255;
+	unsigned out_a = argb ? a + (ATOM_ALPHA(dst) * ia + 127) / 255 : 255;
+	return (out_a << 24) | (r << 16) | (g << 8) | b;
+}
+
+static unsigned old_cover(struct atom_rect r, int rad, int x, int y)
+{
+	if (rad <= 0)
+		return 255;
+	int lx = x - r.x, ly = y - r.y;
+	int rx = r.x + r.w - 1 - x, ry = r.y + r.h - 1 - y;
+	bool left = lx < rad, right = rx < rad, top = ly < rad, bottom = ry < rad;
+	if (!((left || right) && (top || bottom)))
+		return 255;
+	float cx = left ? (float)(r.x + rad) : (float)(r.x + r.w - rad);
+	float cy = top ? (float)(r.y + rad) : (float)(r.y + r.h - rad);
+	unsigned in = 0;
+	for (int sy = 0; sy < 4; sy++) {
+		for (int sx = 0; sx < 4; sx++) {
+			float dx = (float)x + (sx + 0.5f) / 4.0f - cx;
+			float dy = (float)y + (sy + 0.5f) / 4.0f - cy;
+			if (dx * dx + dy * dy <= (float)rad * (float)rad)
+				in++;
+		}
+	}
+	return in * 255u / 16u;
+}
+
+static int old_radius(struct atom_rect r, int radius)
+{
+	if (radius < 0)
+		radius = 0;
+	if (radius * 2 > r.w)
+		radius = r.w / 2;
+	if (radius * 2 > r.h)
+		radius = r.h / 2;
+	return radius;
+}
+
+/* width 0 fills; more draws a border. */
+static void old_shape(struct atom_surface *d, struct atom_rect r, int radius,
+	int width, atom_color c)
+{
+	radius = old_radius(r, radius);
+	struct atom_rect in = atom_rect_inset(r, width);
+	int in_radius = radius > width ? radius - width : 0;
+	struct atom_rect v = atom_rect_intersect(r, d->clip);
+	if (atom_rect_empty(v) || ATOM_ALPHA(c) == 0)
+		return;
+	for (int y = v.y; y < v.y + v.h; y++) {
+		for (int x = v.x; x < v.x + v.w; x++) {
+			unsigned a = old_cover(r, radius, x, y);
+			if (width > 0 && !atom_rect_empty(in) &&
+			    atom_rect_contains(in, x, y)) {
+				unsigned inner = old_cover(in, in_radius, x, y);
+				a = a > inner ? a - inner : 0;
+			}
+			uint32_t *p = &d->px[y * d->stride + x];
+			*p = old_blend(*p, c, a, d->argb);
+		}
+	}
+}
+
+#define RW 48
+#define RH 40
+#define RSTRIDE 53
+
+static uint32_t seed = 0x2545f491u;
+
+static uint32_t rnd(void)
+{
+	seed ^= seed << 13;
+	seed ^= seed >> 17;
+	seed ^= seed << 5;
+	return seed;
+}
+
+static int between(int lo, int hi)
+{
+	return lo + (int)(rnd() % (uint32_t)(hi - lo + 1));
+}
+
+/* Random shapes over random pixels, clips and colours. */
+static void compare_shapes(int rounds)
+{
+	static uint32_t got[RSTRIDE * RH], want[RSTRIDE * RH];
+	int differ = 0;
+	for (int i = 0; i < rounds; i++) {
+		for (int k = 0; k < RSTRIDE * RH; k++)
+			got[k] = want[k] = rnd();
+		struct atom_surface a, b;
+		atom_surface_init(&a, got, RW, RH, RSTRIDE);
+		atom_surface_init(&b, want, RW, RH, RSTRIDE);
+		a.argb = b.argb = (rnd() & 1) != 0;
+		if (rnd() & 1) {
+			struct atom_rect clip = { between(-4, RW), between(-4, RH),
+				between(0, RW), between(0, RH) };
+			atom_draw_clip(&a, clip);
+			atom_draw_clip(&b, clip);
+		}
+		struct atom_rect r = { between(-12, RW), between(-12, RH),
+			between(-2, RW + 8), between(-2, RH + 8) };
+		int radius = between(-2, rnd() & 1 ? 8 : 40);
+		int width = between(0, rnd() & 1 ? 3 : 30);
+		atom_color c = rnd();
+		if (rnd() & 1)
+			c |= 0xff000000u;
+		if (width == 0)
+			atom_draw_rrect(&a, r, radius, c);
+		else
+			atom_draw_rrect_border(&a, r, radius, width, c);
+		old_shape(&b, r, radius, width, c);
+		if (memcmp(got, want, sizeof(got)) != 0 && differ++ == 0)
+			fprintf(stderr, "differs: round %d, %dx%d at %d,%d, radius %d, "
+				"width %d, colour %08x\n", i, r.w, r.h, r.x, r.y, radius,
+				width, (unsigned)c);
+	}
+	CHECK(differ == 0);
+}
+
 int main(void)
 {
 	clear();
@@ -177,6 +310,8 @@ int main(void)
 		atom_damage_add(&d, (struct atom_rect){ (i % 8) * 12, (i / 8) * 20,
 			2, 2 });
 	CHECK(d.full && atom_damage_rects(&d, &r) == 1 && r[0].w == 100);
+
+	compare_shapes(200000);
 
 	CHECK_DONE("test_draw");
 }

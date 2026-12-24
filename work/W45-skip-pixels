@@ -1,0 +1,35 @@
+W45 SKIP PIXELS THAT NEED NO WORK (SP02)
+
+Date: 2026-12-24
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  Fred: "Do the next work slice for tam-atom". KB18 still waits for libtam
+  KB16, so the slice was SP02.
+
+DONE
+
+  - 0.6.10, src/draw/draw.c: rounded fills and borders work out coverage
+    only in corner squares. The rest is solid spans, and a border skips
+    the inside.
+  - tests/test_draw.c keeps the old loops and compares 200000 random
+    shapes with them, pixel for pixel.
+  - perf/PR02-skip-pixels.md has the results.
+
+VERIFIED
+
+  make test and make sanitize pass. The comparison fails when the inner
+  corners are deliberately left out. The benchmark's pixel sums match
+  0.6.9 at all three scales.
+
+FAILED
+
+  The first timing of 0.6.9 was wrong: one copy of its benchmark binary ran
+  two rows 4 to 5 times slower than identical copies. Cause unknown. Both
+  versions were built clean and timed again.
+
+HANDOFF
+
+  Next is SP03 (SSE2 fills, blends and glyph masks).

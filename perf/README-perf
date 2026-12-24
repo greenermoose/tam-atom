@@ -26,6 +26,9 @@ MEASURING
   runs from one machine, taken close together: build the old version and
   the new one, and run them in turn.
 
+  If a row is far from an earlier report, copy the binary to a new name
+  and run it again (PR02).
+
   The two pixel sums say whether two builds drew the same picture. They
   change with the installed fonts, so compare them on one machine only.
 
@@ -41,3 +44,4 @@ NAMING
 IN THIS REPOSITORY
 
     PR01-drawing-baseline.md   0.6.9 before the speed slices, Ryzen 7 5700U
+    PR02-skip-pixels.md        0.6.10 against 0.6.9 (SP02)
