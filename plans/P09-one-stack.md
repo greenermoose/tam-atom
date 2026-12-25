@@ -1,7 +1,8 @@
 # P09: One stack (0.9.x–1.0)
 
 **Status:** in progress. Fred settled where the low-level code lives on
-2026-12-25. KB18, LG02, LG03 and LG05 are done. LG05 waits for Fred's trial.
+2026-12-25. KB18, LG02, LG03, LG05 and LG06 are done. LG06 waits for
+Fred's trial.
 
 ## Goal
 
@@ -34,11 +35,11 @@ whose API differs from their own codec.
   - **LG03** keyboard state and layouts from libtam's `tam_kbd`. Done in
     0.6.18 ([W52](../work/W52-libtam-keyboard)).
 
-- **0.9.0** tam-last without copies (LG06)
+- **0.9.0** tam-last without copies (LG06). Done early, in tam-last 0.3.27
+  with tam-atom 0.6.20 ([W54](../work/W54-window-waits)).
   - tam-last links `libtam-wire.a` and `libtam-vte.a`, which already has its
     cell-grid font, box drawing and xterm and kitty encoders.
-  - Its window and shared-memory code comes from tam-atom, or stays as a
-    small layer of its own (open point below).
+  - Its window and shared-memory code comes from tam-atom.
   - Fixes made in either copy since the lift are reconciled first
     (UPSTREAM.md records the tam-last version taken).
 - **0.9.1** API review
@@ -87,18 +88,18 @@ next free one and keep the KB number.
 
 ## Dependencies
 
-tam-atom gained `libtam-font.a` and `libtam-wire.a`. tam-last gains
-`libtam-wire.a`, and tam-atom if it takes the window code. All are static.
+tam-atom gained `libtam-font.a` and `libtam-wire.a`. tam-last
+gained tam-atom, for the window code only. All are static.
 
 ## Risks
 
 - **The wire port changes how requests are written.** Port tam-atom first,
   try it on the desktop, then port tam-last. Keep the previous build of each
   installable.
-- **Coupling tam-last to a toolkit.** If tam-last takes only the window
-  code, static linking keeps the widgets out of its binary.
+- **Coupling tam-last to a toolkit.** tam-last takes only the window code,
+  and static linking keeps the widgets out of its binary.
 
 ## Open points
 
-- Whether tam-last takes tam-atom's window code or keeps a small window
-  layer. Decide at LG06.
+- Settled in LG06: tam-last takes tam-atom's window code. Nine tenths of
+  its own was the same.

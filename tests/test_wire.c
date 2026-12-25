@@ -1255,8 +1255,98 @@ static void test_compositor_error(void)
 	atom_wl_display_close(&dpy);
 }
 
+struct wait_rec {
+	int frames, buffers;
+	double ms;
+};
+
+static void on_waited(void *ud, double ms, bool for_buffer)
+{
+	struct wait_rec *r = ud;
+	r->ms = ms;
+	if (for_buffer)
+		r->buffers++;
+	else
+		r->frames++;
+}
+
+/* A long wait for the compositor is reported, but only the part of it that
+ * the window was on a monitor. */
+static void test_waited(void)
+{
+	int sv[2];
+	CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+	fcntl(sv[0], F_SETFL, O_NONBLOCK);
+	struct peer srv;
+	peer_init(&srv, sv[1]);
+	struct atom_wl_display dpy = {0};
+	dpy.wire = tam_wire_create(sv[0], TAM_WIRE_CLIENT, NULL);
+	dpy.compositor = object(&dpy, &tam_wire_compositor_interface, &dpy);
+	dpy.shm = object(&dpy, &tam_wire_shm_interface, &dpy);
+	dpy.wm_base = object(&dpy, &tam_wire_xdg_wm_base_interface, &dpy);
+	uint32_t output = object(&dpy, &tam_wire_output_interface, &dpy);
+	const struct atom_wl_window_events events = { .waited = on_waited };
+	struct wait_rec rec = {0};
+	struct atom_wl_window win;
+	CHECK(atom_wl_window_open_on(&win, &dpy, "t", "t", &events, &rec) == 0);
+	struct peer_msg m;
+
+	/* Each round asks for a frame, pretends 5 s went by, and answers. */
+	static const struct { bool enter, leave, late; int frames; } rounds[] = {
+		{ false, false, false, 0 }, /* on no monitor */
+		{ true, false, true, 0 },   /* shown only just now */
+		{ false, false, false, 1 },
+		{ false, true, false, 0 },  /* hidden again */
+	};
+	for (int i = 0; i < 4; i++) {
+		struct atom_buffer *b = atom_wl_window_buffer(&win, 8, 8);
+		CHECK(b != NULL);
+		atom_wl_window_present(&win, b, 8, 8);
+		b->busy = false;
+		win.frame_req_ms -= 5000.0;
+		if (rounds[i].enter || rounds[i].leave) {
+			msg_init(&m);
+			msg_u32(&m, output);
+			CHECK(peer_send(&srv, win.surface, rounds[i].enter ?
+				ATOM_SURFACE_ENTER : ATOM_SURFACE_LEAVE, &m) == 0);
+		}
+		msg_init(&m);
+		msg_u32(&m, 0);
+		CHECK(peer_send(&srv, win.frame_cb, 0, &m) == 0);
+		CHECK(atom_wl_display_dispatch(&dpy) == 0);
+		CHECK(win.frame_cb == 0 && rec.frames == rounds[i].frames);
+		if (rec.frames > 0)
+			CHECK(rec.ms >= 5000.0 && rec.ms < 60000.0);
+		rec.frames = 0;
+		win.visible_ms -= rounds[i].late ? 60000.0 : 0.0;
+	}
+
+	/* The same for buffers, while both are held. */
+	msg_init(&m);
+	msg_u32(&m, output);
+	CHECK(peer_send(&srv, win.surface, ATOM_SURFACE_ENTER, &m) == 0);
+	CHECK(atom_wl_display_dispatch(&dpy) == 0);
+	win.visible_ms -= 60000.0;
+	for (int i = 0; i < 2; i++) {
+		struct atom_buffer *b = atom_wl_window_buffer(&win, 8, 8);
+		CHECK(b != NULL);
+		b->busy = true;
+	}
+	CHECK(atom_wl_window_buffer(&win, 8, 8) == NULL && rec.buffers == 0);
+	win.starved_ms -= 5000.0;
+	CHECK(atom_wl_window_buffer(&win, 8, 8) == NULL && rec.buffers == 0);
+	win.bufs[0].busy = false;
+	CHECK(atom_wl_window_buffer(&win, 8, 8) == &win.bufs[0]);
+	CHECK(rec.buffers == 1 && rec.frames == 0 && rec.ms >= 5000.0);
+	CHECK(atom_wl_window_buffer(&win, 8, 8) != NULL && rec.buffers == 1);
+	atom_wl_window_close(&win);
+	atom_wl_display_close(&dpy);
+	peer_close(&srv);
+}
+
 int main(void)
 {
+	test_waited();
 	test_requests();
 	test_event_numbers();
 	test_output_removed();

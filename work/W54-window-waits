@@ -1,0 +1,31 @@
+W54 WINDOW CODE SHARED WITH TAM-LAST (0.6.20)
+
+Date: 2026-12-25
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  Fred: "tam-keys works well, start on tam-last". This is LG06 of libtam's
+  P11, after W53. The rest is in tam-last (its W46).
+
+DONE
+
+  - A window's waited callback reports a wait of a second or more, while
+    visible, for a frame or a free buffer. tam-last had this. A program
+    that does not set the callback sees no change.
+  - Everything else tam-last needs was already here.
+
+VERIFIED
+
+  make test and make sanitize pass. test_waited covers a window that is
+  off screen, just shown, visible and hidden again. tam-last logged a real
+  wait on a headless tam-pane that was frozen for 2.5 s.
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  Fred tries tam-last 0.3.27.

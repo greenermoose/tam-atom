@@ -3,7 +3,7 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-25, with W53
+Updated: 2026-12-25, with W54
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
@@ -11,10 +11,12 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
 
+  W54 on dev (0.6.20): tam-last 0.3.27 uses the window code here (LG06). A
+  window can now report a long wait for the compositor. A change in src/wl/
+  also changes the terminal, so run tam-last's tests too.
+
   W53 on dev (0.6.19): Wayland messages go through libtam-wire (libtam
-  0.43.1, LG05). It changes how every window talks to the compositor, and
-  Fred has not tried it. Next for P09 is LG06, in tam-last, after that
-  trial.
+  0.43.1, LG05). Fred tried it in tam-keys on 2026-12-25: "works well".
 
   W52 on dev (0.6.18): keyboard state, layouts and Compose symbols come
   from libtam's tam_kbd (libtam 0.42.0, LG03).

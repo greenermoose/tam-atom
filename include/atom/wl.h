@@ -58,6 +58,9 @@ struct atom_wl_window_events {
 		const char *commit, const char *preedit, int32_t cursor);
 	void (*ime_sync)(void *ud);
 	void (*shortcuts_inhibit_changed)(void *ud);
+	/* The compositor made this window wait a second or more, while it was
+	 * visible, for a frame callback or for a free buffer. */
+	void (*waited)(void *ud, double ms, bool for_buffer);
 };
 
 /* One Wayland connection shared by 0..N windows in the process. */
@@ -144,6 +147,10 @@ struct atom_wl_window {
 	bool argb;
 	int pending_w, pending_h;
 	struct atom_buffer bufs[2];
+	int on_outputs; /* monitors the surface is on */
+	/* For waited, in monotonic ms, 0 when not waiting: when the window
+	 * became visible, asked for a frame, and ran out of buffers. */
+	double visible_ms, frame_req_ms, starved_ms;
 	const struct atom_wl_window_events *ev;
 	void *ud;
 };

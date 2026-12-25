@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <tam_wire.h>
 #include <tam_wire_cursor_shape_protocol.h>
@@ -30,6 +31,30 @@
 static uint32_t min_u32(uint32_t a, uint32_t b)
 {
 	return a < b ? a : b;
+}
+
+/* A shorter wait for the compositor is not reported. */
+#define SLOW_COMPOSITOR_MS 1000.0
+
+static double now_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6;
+}
+
+/* A wait that began at *since is over. Time off screen, as on a hidden
+ * desktop, does not count. */
+static void end_wait(struct atom_wl_window *win, double *since, bool for_buffer)
+{
+	double from = win->visible_ms > *since ? win->visible_ms : *since;
+	bool waiting = *since != 0.0 && win->on_outputs > 0;
+	*since = 0.0;
+	if (!waiting || win->ev->waited == NULL)
+		return;
+	double ms = now_ms() - from;
+	if (ms >= SLOW_COMPOSITOR_MS)
+		win->ev->waited(win->ud, ms, for_buffer);
 }
 
 /* Common to toplevels, popups and layer surfaces. */
@@ -693,6 +718,7 @@ static void on_callback(struct atom_wl_display *dpy, struct tam_wire_closure *c,
 		dpy->synced = true;
 	} else if (win != NULL && c->object_id == win->frame_cb) {
 		win->frame_cb = 0;
+		end_wait(win, &win->frame_req_ms, false);
 		if (win->ev->frame != NULL)
 			win->ev->frame(win->ud);
 	}
@@ -893,7 +919,13 @@ static void on_surface(struct atom_wl_display *dpy, struct tam_wire_closure *c,
 {
 	(void)dpy;
 	struct atom_wl_window *win = data;
-	if (c->opcode != ATOM_SURFACE_PREFERRED_BUFFER_SCALE || win == NULL)
+	if (win == NULL)
+		return;
+	if (c->opcode == ATOM_SURFACE_ENTER && win->on_outputs++ == 0)
+		win->visible_ms = now_ms();
+	else if (c->opcode == ATOM_SURFACE_LEAVE && win->on_outputs > 0)
+		win->on_outputs--;
+	if (c->opcode != ATOM_SURFACE_PREFERRED_BUFFER_SCALE)
 		return;
 	int32_t factor = c->args[0].i;
 	if (factor >= 1 && factor <= 8 &&
@@ -1470,7 +1502,7 @@ void atom_wl_window_close(struct atom_wl_window *win)
 	memset(win, 0, sizeof(*win));
 }
 
-struct atom_buffer *atom_wl_window_buffer(struct atom_wl_window *win, int width,
+static struct atom_buffer *pick_buffer(struct atom_wl_window *win, int width,
 	int height)
 {
 	struct atom_wl_display *dpy = win->dpy;
@@ -1495,6 +1527,17 @@ struct atom_buffer *atom_wl_window_buffer(struct atom_wl_window *win, int width,
 		}
 	}
 	return NULL;
+}
+
+struct atom_buffer *atom_wl_window_buffer(struct atom_wl_window *win, int width,
+	int height)
+{
+	struct atom_buffer *b = pick_buffer(win, width, height);
+	if (b != NULL)
+		end_wait(win, &win->starved_ms, true);
+	else if (win->starved_ms == 0.0)
+		win->starved_ms = now_ms();
+	return b;
 }
 
 bool atom_wl_window_can_scale(const struct atom_wl_window *win)
@@ -1527,8 +1570,10 @@ void atom_wl_window_present_damage(struct atom_wl_window *win, struct atom_buffe
 			atom_surface_damage_buffer(w, win->surface, rects[i].x,
 				rects[i].y, rects[i].w, rects[i].h);
 	}
-	if (win->frame_cb == 0)
+	if (win->frame_cb == 0) {
 		win->frame_cb = atom_surface_frame(w, win->surface, win);
+		win->frame_req_ms = now_ms();
+	}
 	atom_surface_commit(w, win->surface);
 	b->busy = true;
 }

@@ -74,8 +74,8 @@ An idea taken without its code goes in `ideas/`, not here.
 - **Changes:** renamed as above.
 - **Taken:** 2026-11-28
 
-Until P09 leaves one copy of these layers, a fix in either copy is
-checked against the other, and the check is recorded in `bugs/`.
+tam-last has no copy of these layers from 0.3.27 (2026-12-25). It uses the
+one here and in libtam, so a fix is made once.
 
 ## How to record a piece
 
