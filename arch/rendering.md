@@ -84,6 +84,13 @@ across the move; they are painted again where they are and where the
 move took their old pixels. An earlier sibling under the view, or more
 than four corners, means a full redraw.
 
+`tests/test_scroll.c` compares each frame with a full redraw, at four
+scales. It plays the compositor for the window's two buffers, and shows
+only what the window reports as damaged. Each named case covers one rule
+above; short random runs look for the rest. A new rule needs a named case
+that fails without it. `make soak` makes the random runs ten times longer:
+run it before accepting a change to scrolling or `src/ui/frame.c`.
+
 ## Damage list
 
 `struct atom_damage` holds up to 16 rectangles. A new rectangle merges

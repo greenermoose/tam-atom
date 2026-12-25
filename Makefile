@@ -3,6 +3,7 @@
 #   make            build the library, demo and playpen programs
 #   make playpen    build the runnable programs under playpen/
 #   make test       unit tests, the dependency check, then the headless check
+#   make soak       long random scrolling runs (tests/test_scroll.c)
 #   make sanitize   build in build/sanitize with ASan and UBSan, run the tests
 #   make plain      build in build/plain without SSE2, run the tests
 #   make bench      time drawing offscreen (perf/README-perf)
@@ -160,6 +161,13 @@ _test:
 	@$(RUN_STAGE) "Dependency check" sh -c 'sh tests/deps.sh $(B)/atom-demo && sh tests/deps.sh $(B)/layer-smoke'
 	@$(RUN_STAGE) "Headless check" sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/playpen/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
 
+soak:
+	+@$(RUN_SESSION) "tam-atom: soak" $(MAKE) --no-print-directory _soak
+
+_soak:
+	+@$(RUN_STAGE) "Build test_scroll" $(MAKE) --no-print-directory $(B)/tests/test_scroll
+	@$(RUN_STAGE) "Scrolling soak" $(B)/tests/test_scroll --soak
+
 sanitize:
 	+@$(RUN_SESSION) "tam-atom: sanitize" $(MAKE) --no-print-directory _sanitize
 
@@ -194,6 +202,6 @@ clean:
 _clean:
 	@$(RUN_STAGE) "Remove build output" rm -rf build $(PLAYPEN_BINS)
 
-.PHONY: all _all playpen _playpen bench _bench test _test sanitize _sanitize plain _plain install _install uninstall _uninstall clean _clean
+.PHONY: all _all playpen _playpen bench _bench test _test soak _soak sanitize _sanitize plain _plain install _install uninstall _uninstall clean _clean
 
 -include $(shell find $(B) -name '*.d' 2>/dev/null)

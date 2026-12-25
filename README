@@ -99,6 +99,8 @@ BUILDING
     make playpen      build the runnable demos in playpen/
     make test         unit tests, the dependency check, the headless
                       check
+    make soak         long random scrolling runs; run it after a change to
+                      scrolling or to how frames are drawn
     make sanitize     the tests again, built with ASan and UBSan
     make bench        time drawing offscreen (perf/README-perf)
     make install      headers, library and tam-atom.pc to PREFIX
