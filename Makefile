@@ -55,7 +55,7 @@ SRCS = \
 	src/draw/draw.c \
 	src/font/font.c src/font/text.c \
 	src/theme/theme.c src/theme/tamarack.c \
-	src/keys/keymap.c src/keys/compose.c \
+	src/keys/names.c \
 	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \
 	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \

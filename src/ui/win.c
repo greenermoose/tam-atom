@@ -584,7 +584,7 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 		layout(root);
 	atom_widget *hit = win->pointer_inside ?
 		atom__hit(root, win->pointer_x, win->pointer_y) : NULL;
-	unsigned mods = atom_kbd_mods(&win->kbd);
+	unsigned mods = tam_kbd_mods(&win->kbd);
 	if (layer_popup != NULL && layer_popup != root) {
 		if (pressed)
 			atom_del(layer_popup);
@@ -676,7 +676,7 @@ static void on_axis(void *ud, uint32_t axis, double value, int32_t v120)
 		.x = win->pointer_x, .y = win->pointer_y,
 		.axis = axis == 0 ? ATOM_VERTICAL : ATOM_HORIZONTAL,
 		.delta = logical * win->scale120 / 120.0,
-		.mods = atom_kbd_mods(&win->kbd),
+		.mods = tam_kbd_mods(&win->kbd),
 	};
 	for (atom_widget *w = atom__hit(root, win->pointer_x, win->pointer_y);
 	     w != NULL; w = w->parent) {
@@ -716,7 +716,7 @@ static bool accelerator(atom_widget *root, uint32_t code, unsigned mods)
 static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 {
 	struct atom_win *win = root->priv;
-	unsigned mods = atom_kbd_mods(&win->kbd);
+	unsigned mods = tam_kbd_mods(&win->kbd);
 	if (atom__popup_key(root, code, repeat))
 		return atom__win(root)->popup.menu;
 	if (win->modal != NULL && code == ATOM_KEY_ESC) {
@@ -737,7 +737,7 @@ static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 		code == ATOM_KEY_UP || code == ATOM_KEY_DOWN;
 	bool handled = send(win->focus, &(struct atom_event){
 		.type = ATOM_EV_KEY, .key = code, .mods = mods, .repeat = repeat,
-		.cp = atom_kbd_char(&win->kbd, code) });
+		.cp = tam_kbd_char(&win->kbd, code) });
 	if (!handled && !root->dead && arrow && mods == 0) {
 		if (win->need_layout && win->configured)
 			layout(root);
@@ -753,10 +753,10 @@ static bool repeatable(const struct atom_win *win, uint32_t code)
 	if (code == ATOM_KEY_TAB || code == ATOM_KEY_BACKSPACE ||
 	    (code >= ATOM_KEY_HOME && code <= ATOM_KEY_DELETE))
 		return code != ATOM_KEY_INSERT;
-	unsigned mods = atom_kbd_mods(&win->kbd);
-	uint32_t cp = atom_kbd_char(&win->kbd, code);
+	unsigned mods = tam_kbd_mods(&win->kbd);
+	uint32_t cp = tam_kbd_char(&win->kbd, code);
 	return (mods & (ATOM_MOD_CTRL | ATOM_MOD_META | ATOM_MOD_ALT)) == 0 &&
-		cp >= 32 && cp < ATOM_KEY_DEAD_BIT;
+		cp >= 32 && cp < TAM_KBD_DEAD_BIT;
 }
 
 static bool repeat_tick(void *ud)
@@ -792,8 +792,8 @@ static void sync_layout(struct atom_win *win)
 {
 	if (win->wl.dpy == NULL)
 		return;
-	atom_kbd_keymap(&win->kbd, &win->wl.dpy->keymap);
-	atom_kbd_group(&win->kbd, win->wl.dpy->group);
+	tam_kbd_keymap(&win->kbd, &win->wl.dpy->keymap);
+	tam_kbd_group(&win->kbd, win->wl.dpy->group);
 }
 
 static void on_key(void *ud, uint32_t code, bool pressed)
@@ -803,17 +803,17 @@ static void on_key(void *ud, uint32_t code, bool pressed)
 	if (pressed)
 		atom__tooltip_cancel(root);
 	sync_layout(win);
-	atom_kbd_key(&win->kbd, code, pressed);
+	tam_kbd_key(&win->kbd, code, pressed);
 	if (win->key_filter != NULL && !win->popup.menu && win->modal == NULL) {
 		char name[64];
 		const char *keysym = atom_kbd_keysym_name(&win->kbd, code,
 			name, sizeof(name)) == 0 ? name : NULL;
-		bool consumed = win->key_filter(root, code, atom_kbd_mods(&win->kbd),
+		bool consumed = win->key_filter(root, code, tam_kbd_mods(&win->kbd),
 			keysym, pressed, win->key_filter_data);
 		if (root->dead)
 			return;
 		if (consumed) {
-			if ((pressed && !atom_key_is_modifier(code)) || code == win->repeat_code)
+			if ((pressed && !tam_kbd_is_modifier(code)) || code == win->repeat_code)
 				cancel_repeat(win);
 			return;
 		}
@@ -823,8 +823,8 @@ static void on_key(void *ud, uint32_t code, bool pressed)
 			cancel_repeat(win);
 		return;
 	}
-	if (atom_key_is_modifier(code) &&
-	    atom_kbd_char(&win->kbd, code) != ATOM_COMPOSE_START)
+	if (tam_kbd_is_modifier(code) &&
+	    tam_kbd_char(&win->kbd, code) != TAM_KBD_COMPOSE)
 		return;
 	cancel_repeat(win);
 	if (dispatch_key(root, code, false) && !root->dead &&
@@ -853,7 +853,7 @@ static void on_focus_in(void *ud, const uint32_t *codes, size_t n)
 		atom_wl_display_repeat_info(win->wl.dpy, &rate, &delay);
 	on_repeat_info(root, rate, delay);
 	sync_layout(win);
-	atom_kbd_enter(&win->kbd, codes, n);
+	tam_kbd_enter(&win->kbd, codes, n);
 	win->keyboard_inside = true;
 	if (atom__entry_is(win->focus))
 		atom__damage(win->focus);
@@ -864,7 +864,7 @@ static void on_focus_out(void *ud)
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
 	cancel_repeat(win);
-	atom_kbd_leave(&win->kbd);
+	tam_kbd_leave(&win->kbd);
 	win->keyboard_inside = false;
 	atom__entry_blur(win->focus);
 	atom_wl_window_text_input_disable(&win->wl);
@@ -875,7 +875,7 @@ static void on_modifiers(void *ud, uint32_t depressed, uint32_t locked)
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
 	sync_layout(win);
-	atom_kbd_modifiers(&win->kbd, depressed, locked);
+	tam_kbd_modifiers(&win->kbd, depressed, locked);
 }
 
 static void natural_size(atom_widget *root, int *lw, int *lh)
@@ -1008,7 +1008,7 @@ static atom_widget *new_root(int w, int h, unsigned scale120)
 	win->req_w = w > 0 ? w : 0;
 	win->req_h = h > 0 ? h : 0;
 	win->scale120 = scale120 >= 120 && scale120 <= 960 ? scale120 : 120;
-	atom_kbd_init(&win->kbd);
+	tam_kbd_init(&win->kbd);
 	atom_damage_reset(&win->damage, 0, 0);
 	atom__frames_reset(&win->frames, 0, 0);
 	return root;
@@ -1413,8 +1413,8 @@ int atom_win_base_keysym_name(const atom_widget *root, uint32_t code,
 {
 	if (root == NULL || root->cls != &atom__win_class || root->dead)
 		return -1;
-	struct atom_kbd base;
-	atom_kbd_init(&base);
+	struct tam_kbd base;
+	tam_kbd_init(&base);
 	return atom_kbd_keysym_name(&base, code, out, size);
 }
 

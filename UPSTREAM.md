@@ -57,6 +57,8 @@ An idea taken without its code goes in `ideas/`, not here.
   generator and layout files were removed: libtam-keymap holds the
   layouts.
 - **Taken:** 2026-11-28
+- **Moved:** 2026-12-25, to libtam 0.42.0 (`tam_kbd.h`). The key names
+  in `src/keys/names.c` and `evdev.h` remain here.
 
 ## The test harness
 

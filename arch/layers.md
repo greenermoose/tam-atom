@@ -10,7 +10,7 @@ own header under `include/atom/`. A layer uses only the layers below it.
   ├── wl      Wayland wire, requests, shm, windows  atom/wl.h, wire.h, proto.h, shm.h
   ├── theme   palette, metrics, style keys          atom/theme.h
   ├── font    TrueType, rasterizer, text            atom/font.h, tam_font.h
-  ├── keys    keyboard state, layouts, compose      atom/keys.h, evdev.h
+  ├── keys    key names; state from libtam          atom/keys.h, evdev.h
   ├── draw    surfaces, shapes, masks, damage       atom/draw.h
   └── loop    poll loop, timers, deferred jobs      atom/loop.h
   libtam  strings, files, XDG paths, INI, UTF-8, logging
@@ -23,7 +23,7 @@ own header under `include/atom/`. A layer uses only the layers below it.
 | `draw` | Evas software engine | XRGB8888 surfaces; fills, antialiased rounded rectangles and borders, coverage-mask blits, a clip rectangle; the damage list (LVGL's merging area list) | about 330 |
 | `font` | Evas text | TrueType parsing and rasterizing from libtam-font; proportional text with quarter-pixel positions; measure, fit, ellipsis, line breaking; fallback faces; font lookup without fontconfig | about 1,100 |
 | `theme` | Edje (much smaller) | INI theme read with `tam_ini`: palette, metrics, style keys with fallback; the built-in Tamarack dark theme | about 280 |
-| `keys` | ecore_input | evdev codes to characters with Shift, Caps Lock and AltGr; the session's layout from libtam-keymap; dead keys and compose (lifted) | about 290 |
+| `keys` | ecore_input | names of keys in shortcuts; keyboard state, layouts and compose come from libtam-keymap | about 170 |
 | `wl` | ecore_wl2 | the Wayland wire protocol, hand-written requests, shared-memory buffers, toplevel and layer surfaces with fractional scale, cursor shapes, clipboard, text input (lifted) | about 2,260 |
 | `ui` | Elementary | the widget tree, measure and allocate, signals, focus and window keys, frame-paced damage-only drawing, offscreen windows; window, box, label, button, separator | about 2,100 |
 

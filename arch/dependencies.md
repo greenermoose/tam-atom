@@ -26,7 +26,8 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
     0.31.0 or later) matches Compose and dead-key sequences. From 0.6.11
     it also holds the layouts and reads the compositor's keymap, which
     needs libtam 0.34.0 or later. From 0.6.17, `libtam-font.a` (libtam
-    0.41.0 or later) parses and fills TrueType; `libatom.a` carries it.
+    0.41.0 or later) parses and fills TrueType; `libatom.a` carries it. From 0.6.18 the
+    keyboard state is libtam's `tam_kbd` (libtam 0.42.0 or later).
   - **Planned exit:** none; it is the goal.
 
 ## Build-time only

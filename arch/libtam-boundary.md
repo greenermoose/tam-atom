@@ -16,6 +16,7 @@ libtam's P11 have the slices that move them.
 | `tam_ini_parse_file`, `tam_ini_parse_string` | theme files |
 | `tam_xdg_path` | the user's theme (`$XDG_CONFIG_HOME/tamlinux/atom/theme.ini`) |
 | `tam_utf8_decode` (`tam_uni.h`) | every string tam-atom measures or draws |
+| `tam_kbd_*` (`tam_kbd.h`) | keys held, modifiers, layouts, what a key types |
 | `tam_ttf_*`, `tam_raster*` (`tam_font.h`) | glyph outlines, kerning, filling |
 | `tam_log_warn`, `tam_log_error` | messages about themes and the display |
 
@@ -26,8 +27,8 @@ never duplicates them.
 ## What stays in tam-atom
 
 Drawing, choosing fonts, laying out text, themes, windows and widgets.
-The Wayland codec (`src/wl/conn.c`, `src/wl/proto.c`) and part of the
-keyboard layer (`src/keys/keymap.c`) are still here and move later.
+The names of keys in shortcuts (`src/keys/names.c`) stay too. The Wayland
+codec (`src/wl/conn.c`, `src/wl/proto.c`) is still here and moves later.
 
 ## Loop and wire ownership
 
@@ -58,8 +59,8 @@ needs keyboard events even with a desktop input method. Each entry
 keeps its own pending sequence in `src/ui/entry.c`.
 
 The rules and the matcher are in libtam-keymap (`tam_compose(3)`).
-`src/keys/compose.c` is an adapter: it turns Ta's layout symbols into
-keysyms and keeps the `atom_compose` entry points.
+An entry passes them the symbols its keyboard gives, with
+`tam_kbd_compose_feed()`.
 
 A pending sequence ends on focus loss and on any key or shortcut the
 entry receives that types no character. The key then does its usual

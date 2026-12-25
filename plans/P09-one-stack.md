@@ -1,7 +1,7 @@
 # P09: One stack (0.9.x–1.0)
 
 **Status:** in progress. Fred settled where the low-level code lives on
-2026-12-25. KB18 and LG02 are done.
+2026-12-25. KB18, LG02 and LG03 are done.
 
 ## Goal
 
@@ -32,7 +32,8 @@ whose API differs from their own codec.
     `libtam-wire.a`. Needs LG04 in libtam. Before the old codec goes, tests
     cover who closes a received descriptor, reuse of object ids, and buffer
     release.
-  - LG03, in libtam, also takes most of `src/keys/keymap.c`.
+  - **LG03** keyboard state and layouts from libtam's `tam_kbd`. Done in
+    0.6.18 ([W52](../work/W52-libtam-keyboard)).
 
 - **0.9.0** tam-last without copies (LG06)
   - tam-last links `libtam-wire.a` and `libtam-vte.a`, which already has its

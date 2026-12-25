@@ -625,7 +625,7 @@ static void test_entry_dead_key_enter(void)
 	atom_widget *field = atom_entry_add(win);
 	atom_widget *view = atom_text_view_add(win);
 	int activations = 0;
-	atom_kbd_set_layout(&atom__win(win)->kbd, atom_layout_find("us-intl"));
+	tam_kbd_set_layout(&atom__win(win)->kbd, tam_kbd_layout_find("us-intl"));
 	atom_on(field, ATOM_ACTIVATED, count_key, &activations);
 	for (size_t i = 0; i < sizeof(enters) / sizeof(enters[0]); i++) {
 		atom_focus(field);
@@ -655,7 +655,7 @@ static void test_entry_dead_key_cancel(void)
 {
 	atom_widget *win = atom_win_offscreen(180, 155, 120);
 	atom_widget *field = atom_entry_add(win);
-	atom_kbd_set_layout(&atom__win(win)->kbd, atom_layout_find("us-intl"));
+	tam_kbd_set_layout(&atom__win(win)->kbd, tam_kbd_layout_find("us-intl"));
 	atom_focus(field);
 	tap(win, ATOM_KEY_A);
 	tap(win, ATOM_KEY_APOSTROPHE);

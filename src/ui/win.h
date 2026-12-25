@@ -65,7 +65,7 @@ struct atom_win {
 	int click_x, click_y;
 	int pointer_logical_x, pointer_logical_y;
 	bool keyboard_inside;
-	struct atom_kbd kbd;
+	struct tam_kbd kbd;
 	atom_key_filter_cb key_filter;
 	void *key_filter_data;
 	int32_t repeat_rate, repeat_delay;

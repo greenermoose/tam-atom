@@ -32,7 +32,7 @@ struct entry {
 	struct atom_scroll scroll;
 	struct snapshot edit;
 	struct history undo, redo;
-	struct atom_compose compose;
+	struct tam_compose compose;
 	uint32_t compose_serial; /* the layout the pending accent was typed on */
 	char *placeholder, *preedit, *projection;
 	size_t preedit_cursor;
@@ -884,13 +884,13 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 	/* So does a change of layout or group. */
 	uint32_t serial = atom__win(w)->kbd.serial;
 	if (e->compose_serial != serial)
-		atom_compose_reset(&e->compose);
+		tam_compose_reset(&e->compose);
 	e->compose_serial = serial;
 	/* A key that types no character ends a pending sequence. Backspace does
 	 * only that: it takes back the accent instead of a character. */
 	bool shortcut = (mods & (ATOM_MOD_CTRL | ATOM_MOD_ALT | ATOM_MOD_META)) != 0;
-	if (atom_compose_active(&e->compose) && (shortcut || ev->cp < 32)) {
-		atom_compose_reset(&e->compose);
+	if (tam_compose_active(&e->compose) && (shortcut || ev->cp < 32)) {
+		tam_compose_reset(&e->compose);
 		if (key == ATOM_KEY_BACKSPACE && !shortcut)
 			return true;
 	}
@@ -941,14 +941,14 @@ static bool key_event(atom_widget *w, const struct atom_event *ev)
 	if (!e->editable || ctrl || ev->cp < 32)
 		return false;
 	uint32_t cp = ev->cp;
-	enum atom_compose_status status = atom_compose_feed(&e->compose, ev->cp, &cp);
+	enum tam_compose_status status = tam_kbd_compose_feed(&e->compose, ev->cp, &cp);
 	/* No rule accepts this key. Take it as if no sequence had been pending:
 	 * a dead key starts a new one, and anything else is typed. */
-	if (status == ATOM_COMPOSE_CANCELLED)
-		status = atom_compose_feed(&e->compose, ev->cp, &cp);
-	if (status == ATOM_COMPOSE_IDLE)
+	if (status == TAM_COMPOSE_CANCELLED)
+		status = tam_kbd_compose_feed(&e->compose, ev->cp, &cp);
+	if (status == TAM_COMPOSE_IDLE)
 		cp = ev->cp;
-	if (status == ATOM_COMPOSE_IDLE || status == ATOM_COMPOSE_DONE) {
+	if (status == TAM_COMPOSE_IDLE || status == TAM_COMPOSE_COMPLETED) {
 		char utf8[4];
 		size_t n = tam_utf8_encode(cp, utf8);
 		insert(w, utf8, n);
@@ -1019,7 +1019,7 @@ void atom__entry_blur(atom_widget *w)
 	struct entry *e = w->priv;
 	stop_paste(e);
 	drop_preedit(w);
-	atom_compose_reset(&e->compose);
+	tam_compose_reset(&e->compose);
 	e->mark = e->selecting = false;
 	atom__damage(w);
 }
