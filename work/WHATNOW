@@ -13,9 +13,10 @@ STATE
 
   W49 on dev (0.6.14, 0.6.16): any scroller moves its drawn pixels, also
   sideways and inside another scroller (SP05). An up and down step takes
-  79 to 94% less time, a sideways step 16 to 29% less (perf/PR05). Not
-  installed. Waiting for Fred: scrolling in tam-keys and the dock menus,
-  once they are built with it.
+  79 to 94% less time, a sideways step 16 to 29% less (perf/PR05).
+  Installed in ~/.local on bosgame (2026-12-25), with tam-keys 0.3.3 and
+  tam-dock 0.4.50 rebuilt against it. Waiting for Fred: scrolling in
+  tam-keys, and in the dock menus after sh dock-on.sh.
   Next: SP07, which needs SP06 in tam-pane.
 
   W50 on dev (0.6.15): test_scroll takes about 5 seconds and prints a line
