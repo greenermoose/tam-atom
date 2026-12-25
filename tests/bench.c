@@ -168,6 +168,49 @@ static void scroll_step(void *arg)
 	scroll(arg);
 }
 
+/* A scroller moving sideways, and one inside another. */
+static bool build_more(struct scene *s, unsigned scale120, bool nested)
+{
+	*s = (struct scene){ .win = atom_win_offscreen(900, 600, scale120) };
+	if (s->win == NULL)
+		return false;
+	atom_widget *outer = atom_scroller_add(s->win);
+	atom_expand(outer, 1, 1);
+	atom_widget *column = atom_box_add(outer, ATOM_VERTICAL);
+	atom_widget *inner = outer;
+	if (nested) {
+		inner = atom_scroller_add(column);
+		atom_min_size(inner, 0, 400);
+		for (int i = 0; i < CARDS; i++)
+			atom_label_add(column, "Below the inner scroller");
+		column = atom_box_add(inner, ATOM_VERTICAL);
+	} else {
+		atom_scroller_policy_set(outer, ATOM_SCROLL_AUTO,
+			ATOM_SCROLL_AUTO);
+	}
+	for (int i = 0; i < CARDS; i++) {
+		atom_widget *card = atom_box_add(column, ATOM_VERTICAL);
+		atom_style(card, "card");
+		atom_style(atom_label_add(card, "Move window"), "heading");
+		atom_label_add(card, "Moves the focused window to another "
+			"workspace and keeps the keyboard focus where it was, so "
+			"the next key goes to the window that is left behind.");
+	}
+	if (atom_win_render(s->win) == NULL)
+		return false;
+	centre(inner, scale120, &s->scroller_x, &s->scroller_y);
+	atom__test_pointer(s->win, s->scroller_x, s->scroller_y);
+	return true;
+}
+
+static void side_step(void *arg)
+{
+	struct scene *s = arg;
+	double by = (s->step++ / 40) % 2 == 0 ? 15.0 : -15.0;
+	atom__test_axis(s->win, 1, by, 0);
+	atom_win_render(s->win);
+}
+
 /* The drawing calls alone, on a card-sized area. */
 
 struct raw {
@@ -276,6 +319,19 @@ int main(int argc, char **argv)
 		atom__test_pointer(s.win, s.scroller_x, s.scroller_y);
 		s.step = 0;
 		bench("scroller scroll", scroll_step, &s);
+		struct scene more;
+		if (!build_more(&more, scales[i], false)) {
+			fprintf(stderr, "bench: cannot build the window\n");
+			return 1;
+		}
+		bench("sideways scroll", side_step, &more);
+		atom_del(more.win);
+		if (!build_more(&more, scales[i], true)) {
+			fprintf(stderr, "bench: cannot build the window\n");
+			return 1;
+		}
+		bench("nested scroll", scroll_step, &more);
+		atom_del(more.win);
 		printf("  pixels, window %016llx\n", (unsigned long long)still);
 		if (!bench_raw(scales[i])) {
 			fprintf(stderr, "bench: out of memory\n");

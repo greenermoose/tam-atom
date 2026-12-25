@@ -208,7 +208,11 @@ static void test_shift(void)
 	int bad = 0;
 	for (int f = 0; f < 4000; f++) {
 		struct atom_shift shift = { { 4 + rand() % 8, 3 + rand() % 8,
-			30, 20 }, rand() % 39 - 19 };
+			30, 20 }, 0, 0 };
+		if (rand() % 2 == 0)
+			shift.dx = rand() % 59 - 29;
+		else
+			shift.dy = rand() % 39 - 19;
 		struct atom_rect v = shift.view;
 		atom__shift_pixels(scene, scene, W, H, &shift);
 		struct atom_damage paint = fresh();

@@ -122,7 +122,7 @@ static void scrolled(atom_widget *w)
 	int64_t dy = p->offset - s->offset[1];
 	/* Only a plain background looks the same after moving. A step as
 	 * tall as the view is refused, which drops any earlier step. */
-	bool shift = atom__win_shift(w, view,
+	bool shift = atom__win_shift(w, view, 0,
 		ATOM_ALPHA(atom__color(w, "bg")) == 255 ? dy : view.h);
 	place(w, true);
 	if (!shift) {

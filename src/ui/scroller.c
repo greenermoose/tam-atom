@@ -272,10 +272,108 @@ static void scroll_content(atom_widget *w)
 	p->placed_y = y;
 }
 
+/* A scroller paints nothing behind its content, so moved pixels are right
+ * only over what one of its ancestors paints evenly. True when that reaches
+ * an opaque colour; corners gets the rounded card corners inside view, up to
+ * CORNERS_MAX of them. */
+#define CORNERS_MAX 4
+
+static bool plain_behind(const atom_widget *w, struct atom_rect view,
+	struct atom_rect *corners, int *count)
+{
+	*count = 0;
+	for (const atom_widget *c = w; c->parent != NULL; c = c->parent) {
+		const atom_widget *p = c->parent;
+		for (const atom_widget *q = c->prev; q != NULL; q = q->prev)
+			if (q->visible && !q->dead && !q->overlay &&
+			    !atom_rect_empty(atom_rect_intersect(q->geom, view)))
+				return false;
+		if (p->cls->draw == NULL)
+			continue;
+		if (p->cls != &atom__box_class && p->cls != &atom__win_class)
+			return false;
+		atom_color bg = atom__color(p, "bg");
+		if (ATOM_ALPHA(bg) == 0)
+			continue;
+		struct atom_rect g = p->geom;
+		struct atom_rect in = atom_rect_intersect(g, view);
+		if (in.x != view.x || in.y != view.y || in.w != view.w ||
+		    in.h != view.h)
+			return false;
+		int r = p->cls == &atom__box_class ? atom__metric(p, "radius") : 0;
+		for (int i = 0; r > 0 && i < 4; i++) {
+			struct atom_rect corner = atom_rect_intersect(view,
+				(struct atom_rect){
+					i % 2 == 0 ? g.x : g.x + g.w - r,
+					i < 2 ? g.y : g.y + g.h - r, r, r });
+			if (atom_rect_empty(corner))
+				continue;
+			if (*count == CORNERS_MAX)
+				return false;
+			corners[(*count)++] = corner;
+		}
+		if (ATOM_ALPHA(bg) == 255)
+			return true;
+	}
+	return false;
+}
+
+/* r is painted over the content and stays put: paint it again, and where
+ * the move took its old pixels. */
+static void repaint_fixed(atom_widget *w, struct atom_rect view,
+	struct atom_rect r)
+{
+	const struct atom_shift *shift = &atom__win(w)->shift;
+	r = atom_rect_intersect(r, view);
+	if (atom_rect_empty(r))
+		return;
+	atom__damage_area(w, r);
+	r.x += shift->dx;
+	r.y += shift->dy;
+	atom__damage_area(w, atom_rect_intersect(r, view));
+}
+
 static void scrolled(atom_widget *w)
 {
+	struct scroller *p = w->priv;
+	struct atom_scroll *s = &p->scroll;
+	int dx = p->placed_x - (int)s->offset[0];
+	int dy = p->placed_y - (int)s->offset[1];
+	struct atom_rect view = s->view;
+	for (const atom_widget *a = w->parent; a != NULL; a = a->parent)
+		if (a->cls->child_clip != NULL)
+			view = atom_rect_intersect(view, a->cls->child_clip(a));
+	struct atom_rect corners[CORNERS_MAX];
+	int count;
+	/* An empty view is refused, which drops any earlier step. */
+	bool plain = plain_behind(w, view, corners, &count);
+	bool shift = atom__win_shift(w, plain ? view : (struct atom_rect){ 0 },
+		dx, dy);
 	scroll_content(w);
-	atom__damage(w);
+	if (!shift) {
+		atom__damage(w);
+		return;
+	}
+	/* The track can be clipped away, so damage the strip as well: it is
+	 * what asks for the frame. */
+	atom__damage_area(w, atom__shift_strip(&atom__win(w)->shift));
+	atom__damage_area(w, s->track[dx != 0 ? ATOM_HORIZONTAL : ATOM_VERTICAL]);
+	for (int i = 0; i < count; i++)
+		repaint_fixed(w, view, corners[i]);
+	if (!w->focused || !atom__focus_visible(w))
+		return;
+	/* The ring's sides along the move look the same after it. */
+	struct atom_rect g = w->geom;
+	int b = max_int(1, atom__px(w, 2));
+	if (dy != 0) {
+		repaint_fixed(w, view, (struct atom_rect){ g.x, g.y, g.w, b });
+		repaint_fixed(w, view,
+			(struct atom_rect){ g.x, g.y + g.h - b, g.w, b });
+	} else {
+		repaint_fixed(w, view, (struct atom_rect){ g.x, g.y, b, g.h });
+		repaint_fixed(w, view,
+			(struct atom_rect){ g.x + g.w - b, g.y, b, g.h });
+	}
 }
 
 static void allocate(atom_widget *w)

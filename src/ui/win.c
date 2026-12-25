@@ -209,7 +209,10 @@ static void shift_cancel(struct atom_win *win)
 	win->shift_widget = NULL;
 }
 
-bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dy)
+static int sign(int64_t v) { return (v > 0) - (v < 0); }
+
+bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dx,
+	int64_t dy)
 {
 	struct atom_win *win = atom__win(w);
 	for (const atom_widget *p = w->parent; p != NULL; p = p->parent)
@@ -217,16 +220,19 @@ bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dy)
 			view = atom_rect_intersect(view, p->cls->child_clip(p));
 	bool pending = win->shift_widget != NULL;
 	bool ok = !win->need_layout && !win->damage.full &&
-		!atom_rect_empty(view) && !covered(win, w, view);
+		(dx == 0 || dy == 0) && !atom_rect_empty(view) &&
+		!covered(win, w, view);
 	if (ok && pending)
 		ok = win->shift_widget == w && win->shift.view.x == view.x &&
 			win->shift.view.y == view.y && win->shift.view.w == view.w &&
 			win->shift.view.h == view.h;
-	/* Several steps before one frame add up, all one way: rows that left
-	 * and came back may have changed while nothing damaged them. */
-	ok = ok && (!pending || (win->shift.dy > 0) == (dy > 0));
-	int64_t total = (pending ? win->shift.dy : 0) + dy;
-	ok = ok && total > -view.h && total < view.h;
+	/* Several steps before one frame add up, all one way: what left and
+	 * came back may have changed while nothing damaged it. */
+	ok = ok && (!pending || (sign(win->shift.dx) == sign(dx) &&
+		sign(win->shift.dy) == sign(dy)));
+	int64_t tx = (pending ? win->shift.dx : 0) + dx;
+	int64_t ty = (pending ? win->shift.dy : 0) + dy;
+	ok = ok && tx > -view.w && tx < view.w && ty > -view.h && ty < view.h;
 
 	/* Pixels still to be painted move too, so paint them where they go.
 	 * Before the first step there must be none. */
@@ -239,6 +245,7 @@ bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dy)
 		if (atom_rect_empty(r))
 			continue;
 		ok = pending;
+		r.x += (int)dx;
 		r.y += (int)dy;
 		moved[nmoved++] = atom_rect_intersect(r, view);
 	}
@@ -249,7 +256,7 @@ bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dy)
 	for (int i = 0; i < nmoved; i++)
 		atom_damage_add(&win->damage, moved[i]);
 	win->shift_widget = w;
-	win->shift = (struct atom_shift){ view, (int)total };
+	win->shift = (struct atom_shift){ view, (int)tx, (int)ty };
 	return true;
 }
 

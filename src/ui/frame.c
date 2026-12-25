@@ -32,6 +32,11 @@ static void copy_rects(struct atom_buffer *dst, const struct atom_buffer *src,
 struct atom_rect atom__shift_strip(const struct atom_shift *shift)
 {
 	struct atom_rect v = shift->view;
+	if (shift->dx != 0) {
+		int n = abs(shift->dx) < v.w ? abs(shift->dx) : v.w;
+		return (struct atom_rect){
+			shift->dx > 0 ? v.x : v.x + v.w - n, v.y, n, v.h };
+	}
 	int n = abs(shift->dy) < v.h ? abs(shift->dy) : v.h;
 	return (struct atom_rect){ v.x, shift->dy > 0 ? v.y : v.y + v.h - n,
 		v.w, n };
@@ -42,17 +47,20 @@ void atom__shift_pixels(uint32_t *dst, const uint32_t *src, int width,
 {
 	struct atom_rect v = atom_rect_intersect(shift->view,
 		(struct atom_rect){ 0, 0, width, height });
-	int dy = shift->dy;
-	int rows = v.h - abs(dy);
-	if (atom_rect_empty(v) || rows <= 0 || (dst == src && dy == 0))
+	int dx = shift->dx, dy = shift->dy;
+	int rows = v.h - abs(dy), cols = v.w - abs(dx);
+	if (atom_rect_empty(v) || rows <= 0 || cols <= 0 ||
+	    (dst == src && dx == 0 && dy == 0))
 		return;
 	int top = v.y + (dy > 0 ? dy : 0);
+	int left = v.x + (dx > 0 ? dx : 0);
 	/* Moving down within one buffer, start at the bottom. */
 	for (int i = 0; i < rows; i++) {
 		int y = dy > 0 ? top + rows - 1 - i : top + i;
-		memmove(dst + (size_t)y * (size_t)width + (size_t)v.x,
-			src + (size_t)(y - dy) * (size_t)width + (size_t)v.x,
-			(size_t)v.w * sizeof(uint32_t));
+		memmove(dst + (size_t)y * (size_t)width + (size_t)left,
+			src + (size_t)(y - dy) * (size_t)width +
+				(size_t)(left - dx),
+			(size_t)cols * sizeof(uint32_t));
 	}
 }
 

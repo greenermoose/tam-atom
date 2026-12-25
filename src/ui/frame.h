@@ -15,11 +15,11 @@ struct atom_frames {
 	unsigned good_gen[2];          /* buffer i holds a whole frame */
 };
 
-/* Rows that only moved since the last frame: view's pixels go down by dy
- * (up when negative). */
+/* Pixels that only moved since the last frame: view's go right by dx or
+ * down by dy (left or up when negative). One of the two is zero. */
 struct atom_shift {
 	struct atom_rect view;
-	int dy;
+	int dx, dy;
 };
 
 /* The part of view that moving the pixels leaves to be painted. */

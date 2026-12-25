@@ -57,19 +57,32 @@ pixels at a time with SSE2 (`src/draw/simd.h`). The plain loops finish
 each row and do all of it on other processors. Both give the same
 pixels; `make plain` builds and tests without SSE2.
 
-## Scrolling a list
+## Scrolling
 
-A scroll step moves the rows already drawn and paints only the strip it
-uncovers, the scrollbar and the list's focus corners. `atom__win_shift`
-records the move, and the next frame makes it: within its buffer when
-that holds the newest frame, otherwise while copying from the other one.
-The compositor is told the whole list changed.
+A scroll step moves the pixels already drawn and paints only the strip it
+uncovers, the scrollbar and what stays put over the content.
+`atom__win_shift` records the move, up and down or sideways, and the next
+frame makes it: within its buffer when that holds the newest frame,
+otherwise while copying from the other one. The compositor is told the
+whole view changed.
 
-The whole list is redrawn instead when the steps before a frame reach the
-height of the view or reverse direction, when other damage in the list is
-already waiting, when a popup, dialog, later widget or another widget's
-focus ring reaches into it, or when its background is not opaque. A row
-that stays in view moves without its text being measured again.
+The whole view is redrawn instead when the steps before a frame reach its
+size, reverse direction or change axis, when one step moves both ways,
+when other damage in the view is already waiting, when a second view
+moves in the same frame, or when a popup, dialog, later widget or another
+widget's focus ring reaches into it.
+
+A list paints its own background, which must be opaque. Its focus corners
+stay put. A row that stays in view moves without its text being measured
+again.
+
+A scroller paints nothing behind its content, so it looks at its
+ancestors: what they paint under the view must be even and reach an
+opaque colour. Boxes and windows qualify. Rounded card corners inside the
+view stay put, as do the sides of the scroller's focus ring that lie
+across the move; they are painted again where they are and where the
+move took their old pixels. An earlier sibling under the view, or more
+than four corners, means a full redraw.
 
 ## Damage list
 
@@ -108,4 +121,3 @@ with ARGB buffers and opaque regions computed from the tree.
 
 - Partial relayout: any size change lays out the whole window. Cheap
   for small trees; revisit when lists arrive (P02).
-- Scrollers other than lists redraw their whole viewport on every step.
