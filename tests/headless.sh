@@ -30,24 +30,29 @@ trap cleanup EXIT
 
 cat >"$dir/run.sh" <<EOF
 #!/bin/sh
+"$layer" --exit-after 800 2>"$dir/layer.err" &
+layer=\$!
 "$demo" --exit-after 1000 2>"$dir/demo.err" &&
 "$signal" --smoke 2>>"$dir/demo.err" &&
-"$ui" --headless-popups >"$dir/popups.out" 2>>"$dir/demo.err" &&
-"$layer" --exit-after 800 2>>"$dir/demo.err"
-echo \$? > "$dir/status"
+"$ui" --headless-popups >"$dir/popups.out" 2>>"$dir/demo.err"
+status=\$?
+wait "\$layer" || status=\$?
+echo "\$status" >"$dir/status"
 EOF
 chmod +x "$dir/run.sh"
+mkfifo "$dir/status" || exit 1
 
 env -u WAYLAND_DISPLAY -u DISPLAY XDG_RUNTIME_DIR="$dir" \
 	WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 \
 	"$pane" -d -s "$dir/run.sh" \
 	>"$dir/log" 2>&1 &
 pid=$!
-i=0
-while [ ! -s "$dir/status" ] && [ "$i" -lt 60 ]; do
-	sleep 0.2
-	i=$((i + 1))
-done
+# The programs report through the pipe when they are done. If the compositor
+# ends first, this does. make-timer.lua stops a run in which nothing happens.
+{ while kill -0 "$pid" 2>/dev/null; do sleep 0.1; done; echo "compositor ended" >"$dir/status"; } 2>/dev/null &
+watcher=$!
+read -r status <"$dir/status"
+kill "$watcher" 2>/dev/null
 kill -TERM "$pid" 2>/dev/null
 wait "$pid"
 
@@ -70,7 +75,6 @@ else
 	echo "headless: layer-smoke surface mapped: FAILED"
 	fail=1
 fi
-status=$(cat "$dir/status" 2>/dev/null)
 if [ "$status" = 0 ]; then
 	cat "$dir/popups.out"
 	echo "headless: gallery, Signal Decoder, popup and layer smoke status: ok"
@@ -79,7 +83,7 @@ else
 	fail=1
 fi
 if [ "$fail" -ne 0 ]; then
-	sed 's/^/  | demo: /' "$dir/demo.err" 2>/dev/null | head -10
+	cat "$dir/demo.err" "$dir/layer.err" 2>/dev/null | sed 's/^/  | demo: /' | head -10
 	grep -E 'atom|mapped|ERROR|error' "$dir/log" | head -20 | sed 's/^/  | /'
 fi
 exit "$fail"

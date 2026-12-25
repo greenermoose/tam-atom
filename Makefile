@@ -82,19 +82,23 @@ export TIMING
 MAKE_TIMER  := $(if $(wildcard $(CURDIR)/tools/make-timer.lua),$(LUA) $(CURDIR)/tools/make-timer.lua,)
 RUN_SESSION  = $(if $(MAKE_TIMER),$(MAKE_TIMER) session,)
 RUN_STAGE    = $(if $(MAKE_TIMER),$(MAKE_TIMER) run,sh -c 'shift; exec "$$@"' _)
+RUN_EACH     = $(if $(MAKE_TIMER),$(MAKE_TIMER) each,sh -c 'shift; for c; do sh -c "$$c" || exit 1; done' _)
+# Build stages use every CPU, or share the jobs of an outer "make -j".
+JOBS        ?= $(shell nproc)
+PAR          = $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$(JOBS))
 
 all:
 	+@$(RUN_SESSION) "tam-atom: all" $(MAKE) --no-print-directory _all
 
 _all:
-	+@$(RUN_STAGE) "Build libatom" $(MAKE) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc
-	+@$(RUN_STAGE) "Build playpen" $(MAKE) --no-print-directory $(PLAYPEN_BINS)
+	+@$(RUN_STAGE) "Build libatom" $(MAKE) $(PAR) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc
+	+@$(RUN_STAGE) "Build playpen" $(MAKE) $(PAR) --no-print-directory $(PLAYPEN_BINS)
 
 playpen:
 	+@$(RUN_SESSION) "tam-atom: playpen" $(MAKE) --no-print-directory _playpen
 
 _playpen:
-	+@$(RUN_STAGE) "Build playpen" $(MAKE) --no-print-directory $(PLAYPEN_BINS)
+	+@$(RUN_STAGE) "Build playpen" $(MAKE) $(PAR) --no-print-directory $(PLAYPEN_BINS)
 
 playpen/atom-demo: $(B)/atom-demo
 	cp $< $@
@@ -155,15 +159,15 @@ bench:
 	+@$(RUN_SESSION) "tam-atom: bench" $(MAKE) --no-print-directory _bench
 
 _bench:
-	+@$(RUN_STAGE) "Build benchmark" $(MAKE) --no-print-directory $(B)/tests/bench
+	+@$(RUN_STAGE) "Build benchmark" $(MAKE) $(PAR) --no-print-directory $(B)/tests/bench
 	@$(RUN_STAGE) "Benchmark" $(B)/tests/bench
 
 test:
 	+@$(RUN_SESSION) "tam-atom: test" $(MAKE) --no-print-directory _test
 
 _test:
-	+@$(RUN_STAGE) "Build tests and demos" $(MAKE) --no-print-directory $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/playpen/signal-decoder
-	@$(RUN_STAGE) "Unit tests" sh -c 'for t in "$$@"; do "$$t" || exit 1; done' _ $(TESTS)
+	+@$(RUN_STAGE) "Build tests and demos" $(MAKE) $(PAR) --no-print-directory $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/playpen/signal-decoder
+	@$(RUN_EACH) "Unit tests" $(TESTS)
 	@$(RUN_STAGE) "Version check" sh -c 'test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || { echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }; echo "version: atom-demo $(VERSION): ok"'
 	@$(RUN_STAGE) "Dependency check" sh -c 'sh tests/deps.sh $(B)/atom-demo && sh tests/deps.sh $(B)/layer-smoke'
 	@$(RUN_STAGE) "Headless check" sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/playpen/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
@@ -172,7 +176,7 @@ soak:
 	+@$(RUN_SESSION) "tam-atom: soak" $(MAKE) --no-print-directory _soak
 
 _soak:
-	+@$(RUN_STAGE) "Build test_scroll" $(MAKE) --no-print-directory $(B)/tests/test_scroll
+	+@$(RUN_STAGE) "Build test_scroll" $(MAKE) $(PAR) --no-print-directory $(B)/tests/test_scroll
 	@$(RUN_STAGE) "Scrolling soak" $(B)/tests/test_scroll --soak
 
 sanitize:
@@ -194,7 +198,7 @@ install:
 	+@$(RUN_SESSION) "tam-atom: install" $(MAKE) --no-print-directory _install
 
 _install:
-	+@$(RUN_STAGE) "Build libatom" $(MAKE) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc $(VERSION_H)
+	+@$(RUN_STAGE) "Build libatom" $(MAKE) $(PAR) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc $(VERSION_H)
 	@$(RUN_STAGE) "Install headers and library" sh -c 'install -d "$(DESTDIR)$(INCLUDEDIR)/atom" && install -m644 include/atom/*.h "$(VERSION_H)" "$(DESTDIR)$(INCLUDEDIR)/atom/" && rm -f "$(DESTDIR)$(INCLUDEDIR)/atom/ttf.h" "$(DESTDIR)$(INCLUDEDIR)/atom/raster.h" "$(DESTDIR)$(INCLUDEDIR)/atom/wire.h" && install -Dm644 "$(B)/libatom.a" "$(DESTDIR)$(LIBDIR)/libatom.a" && install -Dm644 "$(B)/tam-atom.pc" "$(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc"'
 
 uninstall:
