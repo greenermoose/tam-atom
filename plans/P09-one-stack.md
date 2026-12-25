@@ -1,8 +1,8 @@
 # P09: One stack (0.9.x–1.0)
 
 **Status:** in progress. Fred settled where the low-level code lives on
-2026-12-25. KB18, LG02, LG03, LG05 and LG06 are done. LG06 waits for
-Fred's trial.
+2026-12-25. KB18, LG02, LG03, LG05 and LG06 are done. Fred tried
+LG06 on 2026-12-25.
 
 ## Goal
 
