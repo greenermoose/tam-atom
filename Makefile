@@ -130,7 +130,8 @@ $(B)/libatom.a: $(OBJS) $(LIBTAM_FONT) $(LIBTAM_WIRE)
 	cd $(B)/libtam-wire && $(AR) x $(abspath $(LIBTAM_WIRE))
 	$(AR) rcs $@ $(OBJS) $(B)/libtam-font/*.o $(B)/libtam-wire/*.o
 
-$(B)/tam-atom.pc: Makefile VERSION
+# Written every time: PREFIX can differ from the last install.
+$(B)/tam-atom.pc: FORCE
 	@mkdir -p $(@D)
 	printf '%s\n' 'prefix=$(PREFIX)' 'includedir=$(INCLUDEDIR)' \
 		'libdir=$(LIBDIR)' '' 'Name: tam-atom' \
@@ -213,6 +214,6 @@ clean:
 _clean:
 	@$(RUN_STAGE) "Remove build output" rm -rf build $(PLAYPEN_BINS)
 
-.PHONY: all _all playpen _playpen bench _bench test _test soak _soak sanitize _sanitize plain _plain install _install uninstall _uninstall clean _clean
+.PHONY: FORCE all _all playpen _playpen bench _bench test _test soak _soak sanitize _sanitize plain _plain install _install uninstall _uninstall clean _clean
 
 -include $(shell find $(B) -name '*.d' 2>/dev/null)
