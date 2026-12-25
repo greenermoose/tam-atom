@@ -128,7 +128,7 @@ the next work slice for tam-atom" to continue.
 | 0.6.10 | Skip pixels that need no work (SP02) | Done (2026-12-24). [Results](perf/PR02-skip-pixels.md) |
 | 0.6.12 | Draw several pixels at once with SSE2 (SP03) | Done (2026-12-24). [Results](perf/PR03-several-pixels.md) |
 | 0.6.13 | Scroll a list by moving its pixels (SP04) | Done (2026-12-24). [Results](perf/PR04-scroll-shift.md) |
-| 0.6.14, 0.6.16 | Scroll any scroller by moving its pixels (SP05) | Done (2026-12-25); Fred's trial is open. [Results](perf/PR05-scroller-shift.md) |
+| 0.6.14, 0.6.16 | Scroll any scroller by moving its pixels (SP05) | Done (2026-12-25); Fred's trial passed. [Results](perf/PR05-scroller-shift.md) |
 | 0.6.15 | Test scrolling faster, with live progress | Done (2026-12-25). [W50](work/W50-scroll-tests) |
 | None | Try buffers shared with the compositor (SP07; needs SP06 in tam-pane) | Planned |
 | 0.6.17 | Share buffers where it helps (SP08) | Only if SP07 says yes |

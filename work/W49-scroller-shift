@@ -38,5 +38,7 @@ FAILED
 
 HANDOFF
 
-  Fred's scrolling trial in tam-keys and the dock menus is still to do.
+  Fred's trial passed on 2026-12-25 with 0.6.16: scrolling works in
+  tam-keys 0.3.3, and in the Apps menu of tam-dock 0.4.50 "all looks
+  good". He did not report trying the dock's panels.
   Next is SP07, which needs SP06 in tam-pane.

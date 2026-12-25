@@ -120,7 +120,7 @@ a list scroll step again.
 ### SP05 — Scroll any scroller by moving its pixels (0.6.14, 0.6.16)
 
 - **Status:** done (2026-12-25, 0.6.16, [W49](../work/W49-scroller-shift));
-  Fred's trial is open
+  Fred's trial passed
 - **Who:** agent
 - **Needs:** SP04
 - **Claim:** src/ui/, tests/, perf/, arch/rendering.md
