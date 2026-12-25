@@ -354,6 +354,21 @@ static void scroller_scene(struct scene *s, bool padded)
 	first_frame(s);
 }
 
+/* A scroller straight inside another, with no card between: only the
+ * window paints what is behind it. */
+static void bare_scene(struct scene *s)
+{
+	open_window(s, 360, 480);
+	s->outer = atom_scroller_add(s->win);
+	atom_expand(s->outer, 1, 1);
+	atom_widget *column = atom_box_add(s->outer, ATOM_VERTICAL);
+	s->inner = atom_scroller_add(column);
+	atom_min_size(s->inner, 0, 200);
+	fill_content(atom_box_add(s->inner, ATOM_VERTICAL), 8);
+	fill_content(column, 6);
+	first_frame(s);
+}
+
 /* ---- named cases: one rule each ---- */
 
 /* Put the pointer over w and draw what hovering changes: a view with a
@@ -502,6 +517,12 @@ static void show_inner(struct scene *s)
 	frame(s);
 }
 
+static void nested_bare(struct scene *s)
+{
+	hover(s, s->inner);
+	there_and_back(s, UP_DOWN, 9);
+}
+
 static void nested_focus_ring(struct scene *s)
 {
 	show_inner(s);
@@ -591,7 +612,7 @@ static void drag_thumb(struct scene *s)
 
 static const struct {
 	const char *name;
-	enum { LIST, PADDED, CORNERS } scene;
+	enum { LIST, PADDED, CORNERS, BARE } scene;
 	void (*run)(struct scene *s);
 	unsigned moves;               /* frames that must move pixels */
 } named[] = {
@@ -612,6 +633,7 @@ static const struct {
 	{ "scroller-drag-thumb", PADDED, drag_thumb, 8 },
 	{ "sideways-focus-ring", PADDED, sideways_focus_ring, 12 },
 	{ "sideways-card-corners", CORNERS, sideways_focus_ring, 12 },
+	{ "nested-no-card", BARE, nested_bare, 12 },
 	{ "nested-focus-ring", PADDED, nested_focus_ring, 20 },
 	{ "nested-card-corners", CORNERS, nested_focus_ring, 20 },
 	{ "nested-axis-change", PADDED, nested_axis_change, 0 },
@@ -626,6 +648,8 @@ static void run_named(int index, struct scene *total)
 			.scale120 = scales[i / 2], .live = i % 2 != 0 };
 		if (named[index].scene == LIST)
 			list_scene(&s);
+		else if (named[index].scene == BARE)
+			bare_scene(&s);
 		else
 			scroller_scene(&s, named[index].scene == PADDED);
 		named[index].run(&s);

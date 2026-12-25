@@ -3,7 +3,7 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-24, with W48
+Updated: 2026-12-25, with W49 and W50
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
@@ -11,10 +11,20 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
 
+  W49 on dev (0.6.14, 0.6.16): any scroller moves its drawn pixels, also
+  sideways and inside another scroller (SP05). An up and down step takes
+  79 to 94% less time, a sideways step 16 to 29% less (perf/PR05). Not
+  installed. Waiting for Fred: scrolling in tam-keys and the dock menus,
+  once they are built with it.
+  Next: SP07, which needs SP06 in tam-pane.
+
+  W50 on dev (0.6.15): test_scroll takes about 5 seconds and prints a line
+  per case. Run make soak before accepting a change to scrolling or
+  src/ui/frame.c.
+
   W48 on dev (0.6.13): a scrolling list moves its drawn rows and paints
   only what is new (SP04). A scroll step takes 86 to 94% less time
   (perf/PR04). Not installed and not tried on screen.
-  Next: SP05.
 
   W47 on dev (0.6.12): fills, blends and glyph masks draw four pixels at
   a time with SSE2 (SP03). A whole window draws 24 to 27% faster, with

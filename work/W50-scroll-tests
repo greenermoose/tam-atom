@@ -1,0 +1,44 @@
+W50 TEST SCROLLING FASTER AND SAY WHAT IS HAPPENING
+
+Date: 2026-12-24
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+
+Written on 2026-12-25 by another session, from the transcript. The first
+session could not write it while SP05 held work/.
+
+GUIDANCE
+
+  Fred: "Think about test_scroll for tam-atom. Is that really the best way
+  to test that code? We need faster tests that report what they are doing
+  so agents don't sit around waiting and hoping. We need more immediate
+  feedback."
+
+DONE
+
+  - 0.6.15: tests/test_scroll.c runs 21 named cases, one rule each, then
+    20 short random runs, up to eight at a time. Each prints a line when
+    it ends. It took 45 seconds and took about 5 after the change.
+  - A failure stops its case and prints the input, where the pixels
+    differ and the command that repeats it.
+  - A random run fails if too few of its frames move pixels, so it cannot
+    pass by doing nothing.
+  - It draws through the window's two buffers and checks the damage
+    reported to the compositor. The old test did neither.
+  - make soak runs the long random runs, in about 20 seconds.
+  - The library is unchanged.
+
+VERIFIED
+
+  make test, make plain, make sanitize and make soak passed. Of 12 faults
+  put into the library on purpose, the test caught 10. Other code repaints
+  the pixels of the other two, so they would not show.
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  A new scrolling rule needs a named case that fails without it. Run make
+  soak before accepting a change to scrolling or src/ui/frame.c.

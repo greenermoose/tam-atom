@@ -47,3 +47,4 @@ IN THIS REPOSITORY
     PR02-skip-pixels.md        0.6.10 against 0.6.9 (SP02)
     PR03-several-pixels.md       0.6.12 against 0.6.11 and 0.6.9 (SP03)
     PR04-scroll-shift.md         0.6.13 against 0.6.12 (SP04)
+    PR05-scroller-shift.md       0.6.16 against 0.6.13 (SP05)

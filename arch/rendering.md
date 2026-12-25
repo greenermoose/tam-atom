@@ -78,8 +78,9 @@ again.
 
 A scroller paints nothing behind its content, so it looks at its
 ancestors: what they paint under the view must be even and reach an
-opaque colour. Boxes and windows qualify. Rounded card corners inside the
-view stay put, as do the sides of the scroller's focus ring that lie
+opaque colour. Boxes and windows qualify. An outer scroller is looked
+past: it paints only its tracks. Rounded card corners inside the view
+stay put, as do the sides of the scroller's focus ring that lie
 across the move; they are painted again where they are and where the
 move took their old pixels. An earlier sibling under the view, or more
 than four corners, means a full redraw.

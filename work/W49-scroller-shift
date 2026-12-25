@@ -1,0 +1,42 @@
+W49 SCROLL ANY SCROLLER BY MOVING ITS PIXELS (SP05)
+
+Date: 2026-12-24 and 2026-12-25
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6 (0.6.14 and the 0.6.16 fix),
+          claude-opus-5-6 (0.6.16 rebuilt, checked and recorded)
+
+GUIDANCE
+
+  Fred: "Plan: do the next work slice for tam-atom", then "Start the
+  plan". After a power outage stopped that session: "Yes, take over the
+  claim and finish tam-atom 0.6.16".
+
+DONE
+
+  - 0.6.14: a step in a general or nested scroller moves the pixels
+    already drawn, up and down or sideways. It redraws the view where
+    what lies behind is not one plain colour. Rules: arch/rendering.md.
+  - 0.6.16: the same for a scroller directly inside another, with no card
+    between them (plain_behind in src/ui/scroller.c). The new test case is
+    nested-no-card.
+  - The sideways benchmark now scrolls. Its content used to fit.
+  - perf/PR05-scroller-shift.md has the results.
+
+VERIFIED
+
+  make test, make soak, make sanitize and make plain pass, with the
+  headless check. nested-no-card fails without the fix. Benchmark pixel
+  sums match 0.6.13.
+
+FAILED
+
+  - 0.6.14 was committed before its timings, which then showed no gain for
+    nested scrollers. Pixel tests cannot see that, because a full redraw
+    is also correct.
+  - The fix was only in /tmp when the power failed, and was lost. It was
+    rebuilt from the session transcript.
+
+HANDOFF
+
+  Fred's scrolling trial in tam-keys and the dock menus is still to do.
+  Next is SP07, which needs SP06 in tam-pane.

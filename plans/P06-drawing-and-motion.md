@@ -117,9 +117,10 @@ a list scroll step again.
   ([PR04](../perf/PR04-scroll-shift.md)). SP05 can use `atom__win_shift`;
   its rules are in [rendering](../arch/rendering.md).
 
-### SP05 — Scroll any scroller by moving its pixels (0.6.14)
+### SP05 — Scroll any scroller by moving its pixels (0.6.14, 0.6.16)
 
-- **Status:** todo
+- **Status:** done (2026-12-25, 0.6.16, [W49](../work/W49-scroller-shift));
+  Fred's trial is open
 - **Who:** agent
 - **Needs:** SP04
 - **Claim:** src/ui/, tests/, perf/, arch/rendering.md
@@ -128,6 +129,8 @@ a list scroll step again.
 - **Check:** As SP04, with nested scrollers, both axes and rounded cards.
 - **Done when:** The pixels match and the gain is recorded. Then Fred tries
   scrolling in tam-keys and the dock menus.
+- **Result:** An up and down step takes 79 to 94% less time, a sideways step
+  16 to 29% less ([PR05](../perf/PR05-scroller-shift.md)).
 
 ### SP07 — Try buffers shared with the compositor (no version)
 
@@ -141,7 +144,7 @@ a list scroll step again.
   power against SP06.
 - **Done when:** The result is in `perf/` with a clear yes or no.
 
-### SP08 — Share buffers where it helps (0.6.15)
+### SP08 — Share buffers where it helps (0.6.17)
 
 - **Status:** todo
 - **Who:** agent

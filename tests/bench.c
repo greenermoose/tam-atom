@@ -171,7 +171,8 @@ static void scroll_step(void *arg)
 /* A scroller moving sideways, and one inside another. */
 static bool build_more(struct scene *s, unsigned scale120, bool nested)
 {
-	*s = (struct scene){ .win = atom_win_offscreen(900, 600, scale120) };
+	*s = (struct scene){ .win = atom_win_offscreen(nested ? 900 : 500, 600,
+		scale120) };
 	if (s->win == NULL)
 		return false;
 	atom_widget *outer = atom_scroller_add(s->win);
@@ -206,7 +207,8 @@ static bool build_more(struct scene *s, unsigned scale120, bool nested)
 static void side_step(void *arg)
 {
 	struct scene *s = arg;
-	double by = (s->step++ / 40) % 2 == 0 ? 15.0 : -15.0;
+	/* Turn round before the end, so that every step scrolls. */
+	double by = (s->step++ / 20) % 2 == 0 ? 15.0 : -15.0;
 	atom__test_axis(s->win, 1, by, 0);
 	atom_win_render(s->win);
 }

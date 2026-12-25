@@ -288,7 +288,8 @@ static bool plain_behind(const atom_widget *w, struct atom_rect view,
 			if (q->visible && !q->dead && !q->overlay &&
 			    !atom_rect_empty(atom_rect_intersect(q->geom, view)))
 				return false;
-		if (p->cls->draw == NULL)
+		/* A scroller paints only its tracks, outside what it clips. */
+		if (p->cls->draw == NULL || p->cls == &atom__scroller_class)
 			continue;
 		if (p->cls != &atom__box_class && p->cls != &atom__win_class)
 			return false;
