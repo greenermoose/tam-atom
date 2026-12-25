@@ -178,6 +178,81 @@ static void buffer_ready(void *data)
 		schedule(root);
 }
 
+static bool within(const atom_widget *w, const atom_widget *top);
+
+/* Whether anything drawn after w reaches into its view. */
+static bool covered(const struct atom_win *win, const atom_widget *w,
+	struct atom_rect view)
+{
+	const struct atom_popup_state *popup = &win->popup;
+	if (win->modal != NULL || (popup->anchor != NULL && popup->local &&
+	    !atom_rect_empty(atom_rect_intersect(popup->rect, view))))
+		return true;
+	/* A focus ring draws just outside its widget. */
+	if (win->focus != NULL && !within(win->focus, w) &&
+	    !atom_rect_empty(atom_rect_intersect(view, atom_rect_inset(
+		    win->focus->geom, -atom__px(w, 3)))))
+		return true;
+	for (const atom_widget *p = w; p->parent != NULL; p = p->parent)
+		for (const atom_widget *c = p->next; c != NULL; c = c->next)
+			if (c->visible && !c->dead && !c->overlay &&
+			    !atom_rect_empty(atom_rect_intersect(c->geom, view)))
+				return true;
+	return false;
+}
+
+/* Paint the shifted view after all. */
+static void shift_cancel(struct atom_win *win)
+{
+	if (win->shift_widget != NULL)
+		atom_damage_add(&win->damage, win->shift.view);
+	win->shift_widget = NULL;
+}
+
+bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dy)
+{
+	struct atom_win *win = atom__win(w);
+	for (const atom_widget *p = w->parent; p != NULL; p = p->parent)
+		if (p->cls->child_clip != NULL)
+			view = atom_rect_intersect(view, p->cls->child_clip(p));
+	bool pending = win->shift_widget != NULL;
+	bool ok = !win->need_layout && !win->damage.full &&
+		!atom_rect_empty(view) && !covered(win, w, view);
+	if (ok && pending)
+		ok = win->shift_widget == w && win->shift.view.x == view.x &&
+			win->shift.view.y == view.y && win->shift.view.w == view.w &&
+			win->shift.view.h == view.h;
+	/* Several steps before one frame add up, all one way: rows that left
+	 * and came back may have changed while nothing damaged them. */
+	ok = ok && (!pending || (win->shift.dy > 0) == (dy > 0));
+	int64_t total = (pending ? win->shift.dy : 0) + dy;
+	ok = ok && total > -view.h && total < view.h;
+
+	/* Pixels still to be painted move too, so paint them where they go.
+	 * Before the first step there must be none. */
+	struct atom_rect moved[ATOM_DAMAGE_MAX];
+	int nmoved = 0;
+	const struct atom_rect *rects;
+	int n = atom_damage_rects(&win->damage, &rects);
+	for (int i = 0; ok && i < n; i++) {
+		struct atom_rect r = atom_rect_intersect(rects[i], view);
+		if (atom_rect_empty(r))
+			continue;
+		ok = pending;
+		r.y += (int)dy;
+		moved[nmoved++] = atom_rect_intersect(r, view);
+	}
+	if (!ok) {
+		shift_cancel(win);
+		return false;
+	}
+	for (int i = 0; i < nmoved; i++)
+		atom_damage_add(&win->damage, moved[i]);
+	win->shift_widget = w;
+	win->shift = (struct atom_shift){ view, (int)total };
+	return true;
+}
+
 void atom__win_update(void *data)
 {
 	atom_widget *root = data;
@@ -208,9 +283,18 @@ void atom__win_update(void *data)
 	refresh_hover(root);
 	if (root->dead)
 		return;
+	if (win->damage.full)
+		win->shift_widget = NULL;
 	if (win->offscreen) {
 		struct atom_surface s;
 		atom_surface_init(&s, win->offpx, win->w, win->h, win->w);
+		if (win->shift_widget != NULL) {
+			atom__shift_pixels(win->offpx, win->offpx, win->w, win->h,
+				&win->shift);
+			atom_damage_add(&win->damage,
+				atom__shift_strip(&win->shift));
+			win->shift_widget = NULL;
+		}
 		atom__win_paint(root, &s, &win->damage);
 		atom_damage_reset(&win->damage, win->w, win->h);
 		return;
@@ -233,8 +317,16 @@ void atom__win_update(void *data)
 	/* What b needs: this frame's damage, after copying across what it
 	 * missed while frames went into the other buffer (frame.c). */
 	int idx = (int)(b - win->wl.bufs);
+	/* A shifted view changed all over, but only its strip is painted. */
+	struct atom_damage paint = win->damage, changed = win->damage;
+	const struct atom_shift *shift = NULL;
+	if (win->shift_widget != NULL) {
+		shift = &win->shift;
+		atom_damage_add(&paint, atom__shift_strip(shift));
+		atom_damage_add(&changed, shift->view);
+	}
 	struct atom_damage draw = atom__frames_prepare(&win->frames,
-		win->wl.bufs, idx, &win->damage);
+		win->wl.bufs, idx, &paint, shift);
 	struct atom_surface s;
 	atom_surface_init(&s, b->pixels, b->width, b->height, b->width);
 	s.argb = win->wl.argb;
@@ -242,15 +334,16 @@ void atom__win_update(void *data)
 
 	struct atom_wl_rect wr[ATOM_DAMAGE_MAX];
 	const struct atom_rect *rects;
-	int n = atom_damage_rects(&win->damage, &rects);
+	int n = atom_damage_rects(&changed, &rects);
 	for (int i = 0; i < n; i++)
 		wr[i] = (struct atom_wl_rect){ rects[i].x, rects[i].y, rects[i].w,
 			rects[i].h };
 	atom_wl_window_present_damage(&win->wl, b, win->lw, win->lh, wr,
 		(size_t)n);
 	win->configure_pending = false;
-	atom__frames_done(&win->frames, win->wl.bufs, idx, &win->damage);
+	atom__frames_done(&win->frames, win->wl.bufs, idx, &changed);
 	atom_damage_reset(&win->damage, win->w, win->h);
+	win->shift_widget = NULL;
 }
 
 static void schedule(atom_widget *root)
@@ -316,6 +409,8 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 	atom__layer_popup_unref(gone);
 	atom__popup_unref(root, gone);
 	atom__dialog_unref(root, gone);
+	if (win->shift_widget != NULL && within(win->shift_widget, gone))
+		shift_cancel(win);
 	for (int i = 0; i < win->nkeys; ) {
 		if (!within(win->keys[i].scope, gone)) {
 			i++;

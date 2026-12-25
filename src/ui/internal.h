@@ -117,6 +117,11 @@ struct atom_font *atom__font(const atom_widget *w, enum atom_font_role role,
 
 /* w needs drawing again / its size may have changed. */
 void atom__damage(atom_widget *w);
+/* Damage only area, clipped as w is. */
+void atom__damage_area(atom_widget *w, struct atom_rect area);
+/* Ask the next frame to move w's view by dy pixels instead of painting it
+ * (src/ui/win.c). False when it cannot; then damage the whole of w. */
+bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dy);
 void atom__relayout(atom_widget *w);
 
 /* Measure w with its size hints (minimum size, visibility) applied. */

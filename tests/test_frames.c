@@ -52,7 +52,8 @@ static void change_all(struct atom_damage *d)
  * then equals the scene. */
 static bool frame(int idx, const struct atom_damage *d)
 {
-	struct atom_damage draw = atom__frames_prepare(&frames, bufs, idx, d);
+	struct atom_damage draw = atom__frames_prepare(&frames, bufs, idx, d,
+		NULL);
 	const struct atom_rect *rects;
 	int n = atom_damage_rects(&draw, &rects);
 	for (int i = 0; i < n; i++)
@@ -165,7 +166,8 @@ static void test_full_repaint(void)
 	uint32_t before = pixels[0][0];
 	CHECK(before != pixels[1][0]);
 	change_all(&d);
-	struct atom_damage draw = atom__frames_prepare(&frames, bufs, 0, &d);
+	struct atom_damage draw = atom__frames_prepare(&frames, bufs, 0, &d,
+		NULL);
 	CHECK(draw.full);
 	CHECK(pixels[0][0] == before);
 	CHECK(frame(0, &d));
@@ -195,8 +197,47 @@ static void test_random(void)
 	CHECK(bad == 0);
 }
 
+/* The view's pixels move, in either buffer, while other things change. */
+static void test_shift(void)
+{
+	reset();
+	srand(2);
+	struct atom_damage d = fresh();
+	change_all(&d);
+	CHECK(frame(0, &d));
+	int bad = 0;
+	for (int f = 0; f < 4000; f++) {
+		struct atom_shift shift = { { 4 + rand() % 8, 3 + rand() % 8,
+			30, 20 }, rand() % 39 - 19 };
+		struct atom_rect v = shift.view;
+		atom__shift_pixels(scene, scene, W, H, &shift);
+		struct atom_damage paint = fresh();
+		change(&paint, atom__shift_strip(&shift));
+		if (rand() % 3 == 0)
+			change(&paint, (struct atom_rect){ rand() % W,
+				rand() % H, 1 + rand() % 20, 1 + rand() % 20 });
+		struct atom_damage changed = paint;
+		atom_damage_add(&changed, v);
+		int idx = rand() % 3 == 0 ? 1 : 0;
+		struct atom_damage draw = atom__frames_prepare(&frames, bufs,
+			idx, &paint, &shift);
+		const struct atom_rect *rects;
+		int n = atom_damage_rects(&draw, &rects);
+		for (int i = 0; i < n; i++)
+			for (int y = rects[i].y; y < rects[i].y + rects[i].h; y++)
+				memcpy(pixels[idx] + y * W + rects[i].x,
+					scene + y * W + rects[i].x,
+					(size_t)rects[i].w * sizeof(uint32_t));
+		atom__frames_done(&frames, bufs, idx, &changed);
+		if (memcmp(pixels[idx], scene, sizeof(scene)) != 0)
+			bad++;
+	}
+	CHECK(bad == 0);
+}
+
 int main(void)
 {
+	test_shift();
 	test_reused_buffer();
 	test_same_buffer();
 	test_new_buffer();

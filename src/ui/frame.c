@@ -2,6 +2,7 @@
 /* Copy-forward between a window's two buffers (frame.h). */
 #include "frame.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 void atom__frames_reset(struct atom_frames *f, int w, int h)
@@ -28,8 +29,60 @@ static void copy_rects(struct atom_buffer *dst, const struct atom_buffer *src,
 	}
 }
 
+struct atom_rect atom__shift_strip(const struct atom_shift *shift)
+{
+	struct atom_rect v = shift->view;
+	int n = abs(shift->dy) < v.h ? abs(shift->dy) : v.h;
+	return (struct atom_rect){ v.x, shift->dy > 0 ? v.y : v.y + v.h - n,
+		v.w, n };
+}
+
+void atom__shift_pixels(uint32_t *dst, const uint32_t *src, int width,
+	int height, const struct atom_shift *shift)
+{
+	struct atom_rect v = atom_rect_intersect(shift->view,
+		(struct atom_rect){ 0, 0, width, height });
+	int dy = shift->dy;
+	int rows = v.h - abs(dy);
+	if (atom_rect_empty(v) || rows <= 0 || (dst == src && dy == 0))
+		return;
+	int top = v.y + (dy > 0 ? dy : 0);
+	/* Moving down within one buffer, start at the bottom. */
+	for (int i = 0; i < rows; i++) {
+		int y = dy > 0 ? top + rows - 1 - i : top + i;
+		memmove(dst + (size_t)y * (size_t)width + (size_t)v.x,
+			src + (size_t)(y - dy) * (size_t)width + (size_t)v.x,
+			(size_t)v.w * sizeof(uint32_t));
+	}
+}
+
+/* Copy what d lists outside skip: above, below, left and right of it. */
+static void copy_around(struct atom_buffer *dst, const struct atom_buffer *src,
+	const struct atom_damage *d, struct atom_rect skip)
+{
+	const struct atom_rect *rects;
+	int n = atom_damage_rects(d, &rects);
+	int right = skip.x + skip.w, bottom = skip.y + skip.h;
+	const struct atom_rect around[4] = {
+		{ 0, 0, dst->width, skip.y },
+		{ 0, bottom, dst->width, dst->height - bottom },
+		{ 0, skip.y, skip.x, skip.h },
+		{ right, skip.y, dst->width - right, skip.h },
+	};
+	for (int i = 0; i < n; i++) {
+		for (int j = 0; j < 4; j++) {
+			struct atom_damage part;
+			atom_damage_reset(&part, dst->width, dst->height);
+			atom_damage_add(&part,
+				atom_rect_intersect(rects[i], around[j]));
+			copy_rects(dst, src, &part);
+		}
+	}
+}
+
 struct atom_damage atom__frames_prepare(struct atom_frames *f,
-	struct atom_buffer bufs[2], int idx, const struct atom_damage *damage)
+	struct atom_buffer bufs[2], int idx, const struct atom_damage *damage,
+	const struct atom_shift *shift)
 {
 	struct atom_damage draw = *damage;
 	struct atom_buffer *b = &bufs[idx];
@@ -41,11 +94,20 @@ struct atom_damage atom__frames_prepare(struct atom_frames *f,
 	} else if (!atom_damage_empty(&f->missing[idx])) {
 		/* Frames went into the other buffer since b was drawn, so it
 		 * holds the newest one. */
-		if (f->good_gen[1 - idx] == o->gen && o->width == b->width &&
-		    o->height == b->height)
-			copy_rects(b, o, &f->missing[idx]);
-		else
+		if (f->good_gen[1 - idx] != o->gen || o->width != b->width ||
+		    o->height != b->height) {
 			atom_damage_all(&draw);
+		} else if (shift == NULL) {
+			copy_rects(b, o, &f->missing[idx]);
+		} else {
+			/* The view comes across already moved. */
+			copy_around(b, o, &f->missing[idx], shift->view);
+			atom__shift_pixels(b->pixels, o->pixels, b->width,
+				b->height, shift);
+		}
+	} else if (shift != NULL) {
+		atom__shift_pixels(b->pixels, b->pixels, b->width, b->height,
+			shift);
 	}
 	return draw;
 }

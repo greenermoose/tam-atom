@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.6.12 (`dev`)
+- **Current version:** 0.6.13 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -123,7 +123,7 @@ the next work slice for tam-atom" to continue.
 | 0.6.9 | `make bench` times drawing (SP01) | Done (2026-12-24). [Baseline](perf/PR01-drawing-baseline.md) |
 | 0.6.10 | Skip pixels that need no work (SP02) | Done (2026-12-24). [Results](perf/PR02-skip-pixels.md) |
 | 0.6.12 | Draw several pixels at once with SSE2 (SP03) | Done (2026-12-24). [Results](perf/PR03-several-pixels.md) |
-| 0.6.13 | Scroll a list by moving its pixels (SP04) | Planned |
+| 0.6.13 | Scroll a list by moving its pixels (SP04) | Done (2026-12-24). [Results](perf/PR04-scroll-shift.md) |
 | 0.6.14 | Scroll any scroller by moving its pixels (SP05) | Planned |
 | None | Try buffers shared with the compositor (SP07; needs SP06 in tam-pane) | Planned |
 | 0.6.15 | Share buffers where it helps (SP08) | Only if SP07 says yes |

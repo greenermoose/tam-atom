@@ -1,0 +1,38 @@
+W48 SCROLL A LIST BY MOVING ITS PIXELS (SP04)
+
+Date: 2026-12-24
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  Fred: "Plan: do the next work slice of tam-atom", then "Start the plan".
+
+DONE
+
+  - 0.6.13: atom__win_shift (src/ui/win.c) records a list's scroll, and
+    src/ui/frame.c moves the rows in the newest buffer. Only the strip,
+    scrollbar and focus corners are painted.
+  - A row that stays in view moves without its text being measured again.
+    That was why a step cost twice a redraw.
+  - A selection change now damages the two rows, not the list.
+  - tests/test_scroll.c compares random input with a full redraw at four
+    scales. test_frames.c covers the move in either of two buffers.
+  - perf/PR04-scroll-shift.md has the results.
+
+VERIFIED
+
+  make test, make sanitize and make plain pass, with the headless check.
+  A one-off run with 80 seeds a scale also matched. Pixel sums match
+  0.6.12. The window's own present path has no pixel comparison; the
+  headless check runs it, and the two test files cover its parts.
+
+FAILED
+
+  - Painting only one step's old focus corners left marks after several.
+  - Adding up steps in both directions brought back rows that had left
+    the view with an old highlight. Reversing now redraws the list.
+
+HANDOFF
+
+  Next is SP05 (0.6.14), which ends with Fred's scrolling trial.

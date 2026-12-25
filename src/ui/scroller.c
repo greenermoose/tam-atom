@@ -126,9 +126,7 @@ static void update(atom_widget *w, struct atom_scroll *s)
 	struct atom_win *win = atom__win(w);
 	if (win->need_layout)
 		return;
-	if (s->place != NULL)
-		s->place(w);
-	atom__damage(w);
+	s->scrolled(w);
 }
 
 static bool move(atom_widget *w, enum atom_orient axis, int64_t offset)
@@ -274,6 +272,12 @@ static void scroll_content(atom_widget *w)
 	p->placed_y = y;
 }
 
+static void scrolled(atom_widget *w)
+{
+	scroll_content(w);
+	atom__damage(w);
+}
+
 static void allocate(atom_widget *w)
 {
 	struct scroller *p = w->priv;
@@ -374,7 +378,7 @@ atom_widget *atom_scroller_add(atom_widget *parent)
 	if (w != NULL) {
 		struct scroller *p = w->priv;
 		p->scroll.policy[1] = ATOM_SCROLL_AUTO;
-		p->scroll.place = scroll_content;
+		p->scroll.scrolled = scrolled;
 	}
 	return w;
 }

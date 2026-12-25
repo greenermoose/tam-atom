@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <limits.h>
+#include <stdint.h>
 #include <stdlib.h>
 
 #include "atom/evdev.h"
@@ -9,6 +10,8 @@
 struct row {
 	atom_widget *widget;
 	size_t index;
+	int y;           /* where it was placed */
+	uint64_t placed; /* by which call of place */
 };
 
 struct list {
@@ -17,6 +20,8 @@ struct list {
 	size_t count, selected, pressed_row;
 	size_t pooled, capacity;
 	int logical_height, height;
+	uint64_t pass;  /* calls of place */
+	int64_t offset; /* the rows are placed for */
 	bool reveal;
 	atom_cb build;
 	atom_list_fill_cb fill;
@@ -52,13 +57,16 @@ static void resize_pool(atom_widget *w, size_t want)
 		if (row == NULL)
 			break;
 		atom_box_padding_set(row, 4);
-		p->rows[p->pooled++] = (struct row){ row, ATOM_LIST_NONE };
+		p->rows[p->pooled++] = (struct row){ .widget = row,
+			.index = ATOM_LIST_NONE };
 		if (p->build != NULL)
 			p->build(row, p->data);
 	}
 }
 
-static void place(atom_widget *w)
+/* moved: only the offset changed, so a row that stays in view moves
+ * without measuring its text again. */
+static void place(atom_widget *w, bool moved)
 {
 	struct list *p = w->priv;
 	struct atom_scroll *s = &p->scroll;
@@ -83,19 +91,57 @@ static void place(atom_widget *w)
 		visible = p->pooled;
 	for (size_t i = 0; i < p->pooled; i++)
 		p->rows[i].widget->visible = false;
+	uint64_t pass = ++p->pass;
+	p->offset = offset;
 	for (size_t i = 0; i < visible; i++) {
 		size_t index = first + i;
 		struct row *row = &p->rows[index % p->pooled];
 		row->widget->visible = true;
-		if (row->index != index) {
-			row->index = index;
-			p->fill(row->widget, index, p->data);
+		int y = top + (int)(i * (size_t)p->height);
+		if (moved && row->index == index && row->placed == pass - 1) {
+			atom__translate(row->widget, 0, y - row->y);
+		} else {
+			if (row->index != index) {
+				row->index = index;
+				p->fill(row->widget, index, p->data);
+			}
+			atom__place(row->widget, (struct atom_rect){
+				s->view.x, y, s->view.w, p->height });
 		}
-		atom__place(row->widget, (struct atom_rect){
-			s->view.x, top + (int)(i * (size_t)p->height),
-			s->view.w, p->height });
+		row->y = y;
+		row->placed = pass;
 	}
 	win->local_layout = outer;
+}
+
+static void scrolled(atom_widget *w)
+{
+	struct list *p = w->priv;
+	struct atom_scroll *s = &p->scroll;
+	struct atom_rect view = s->view;
+	int64_t dy = p->offset - s->offset[1];
+	/* Only a plain background looks the same after moving. A step as
+	 * tall as the view is refused, which drops any earlier step. */
+	bool shift = atom__win_shift(w, view,
+		ATOM_ALPHA(atom__color(w, "bg")) == 255 ? dy : view.h);
+	place(w, true);
+	if (!shift) {
+		atom__damage(w);
+		return;
+	}
+	atom__damage_area(w, s->track[ATOM_VERTICAL]);
+	if (!w->focused)
+		return;
+	/* The list's own ring rounds into its corners: paint them, and
+	 * where those in the last frame end up after all the steps. */
+	int r = atom__px(w, 4);
+	int total = atom__win(w)->shift.dy;
+	for (int i = 0; i < 4; i++) {
+		struct atom_rect c = { view.x,
+			(i < 2 ? view.y : view.y + view.h - r) +
+				(i % 2 != 0 ? total : 0), r, r };
+		atom__damage_area(w, atom_rect_intersect(c, view));
+	}
 }
 
 static void reveal(atom_widget *w)
@@ -118,7 +164,7 @@ static void allocate(atom_widget *w)
 		p->reveal = false;
 		reveal(w);
 	}
-	place(w);
+	place(w, false);
 }
 
 static void draw(atom_widget *w, struct atom_surface *s)
@@ -149,10 +195,24 @@ static size_t index_at(const struct list *p, const struct atom_event *ev)
 	return index < p->count ? index : ATOM_LIST_NONE;
 }
 
+static void damage_row(atom_widget *w, size_t index)
+{
+	struct list *p = w->priv;
+	struct atom_rect view = p->scroll.view;
+	if (index == ATOM_LIST_NONE || p->height == 0)
+		return;
+	int64_t y = (int64_t)index * p->height - p->scroll.offset[1];
+	if (y >= view.h || y + p->height <= 0)
+		return;
+	struct atom_rect row = { view.x, view.y + (int)y, view.w, p->height };
+	atom__damage_area(w, atom_rect_intersect(row, view));
+}
+
 static void select_row(atom_widget *w, size_t index, bool clicked)
 {
 	struct list *p = w->priv;
-	bool changed = p->selected != index;
+	size_t old = p->selected;
+	bool changed = old != index;
 	p->selected = index;
 	if (index != ATOM_LIST_NONE) {
 		if (atom__win(w)->need_layout)
@@ -160,8 +220,12 @@ static void select_row(atom_widget *w, size_t index, bool clicked)
 		else
 			reveal(w);
 	}
-	if (changed)
+	if (changed && atom__win(w)->need_layout) {
 		atom__damage(w);
+	} else if (changed) {
+		damage_row(w, old);
+		damage_row(w, index);
+	}
 	if (changed || clicked)
 		atom__emit(w, ATOM_SELECTED);
 }
@@ -255,7 +319,7 @@ atom_widget *atom_list_add(atom_widget *parent, int row_height,
 		p->fill = fill;
 		p->data = data;
 		p->scroll.policy[1] = ATOM_SCROLL_AUTO;
-		p->scroll.place = place;
+		p->scroll.scrolled = scrolled;
 	}
 	return w;
 }

@@ -15,7 +15,8 @@ struct atom_scroll {
 	int drag; /* zero, or the dragged axis plus one */
 	int anchor;
 	int64_t drag_offset;
-	void (*place)(atom_widget *w);
+	/* Move the content to the new offset and damage what changed. */
+	void (*scrolled)(atom_widget *w);
 };
 
 int atom__scroll_bar(const atom_widget *w);

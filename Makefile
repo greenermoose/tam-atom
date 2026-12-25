@@ -63,7 +63,8 @@ VERSION_H = $(B)/include/atom/version.h
 
 TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
-	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames
+	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames \
+	$(B)/tests/test_scroll
 
 PLAY = orbit-courier palette-lab signal-decoder
 PLAYPEN_BINS = playpen/atom-demo playpen/layer-smoke \

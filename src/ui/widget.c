@@ -344,14 +344,19 @@ struct atom_font *atom__font(const atom_widget *w, enum atom_font_role role,
 
 void atom__damage(atom_widget *w)
 {
+	if (w == NULL || w->dead || atom__win(w) == NULL)
+		return;
+	/* A focus ring draws just outside the widget. */
+	atom__damage_area(w, atom_rect_inset(w->geom, -atom__px(w, 3)));
+}
+
+void atom__damage_area(atom_widget *w, struct atom_rect area)
+{
 	if (w == NULL || w->dead)
 		return;
 	struct atom_win *win = atom__win(w);
 	if (win == NULL || w->root->dead)
 		return;
-	/* A focus ring draws just outside the widget. */
-	int grow = atom__px(w, 3);
-	struct atom_rect area = atom_rect_inset(w->geom, -grow);
 	for (atom_widget *p = w->parent; p != NULL; p = p->parent)
 		if (p->cls->child_clip != NULL)
 			area = atom_rect_intersect(area, p->cls->child_clip(p));

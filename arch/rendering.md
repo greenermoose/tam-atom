@@ -57,6 +57,20 @@ pixels at a time with SSE2 (`src/draw/simd.h`). The plain loops finish
 each row and do all of it on other processors. Both give the same
 pixels; `make plain` builds and tests without SSE2.
 
+## Scrolling a list
+
+A scroll step moves the rows already drawn and paints only the strip it
+uncovers, the scrollbar and the list's focus corners. `atom__win_shift`
+records the move, and the next frame makes it: within its buffer when
+that holds the newest frame, otherwise while copying from the other one.
+The compositor is told the whole list changed.
+
+The whole list is redrawn instead when the steps before a frame reach the
+height of the view or reverse direction, when other damage in the list is
+already waiting, when a popup, dialog, later widget or another widget's
+focus ring reaches into it, or when its background is not opaque. A row
+that stays in view moves without its text being measured again.
+
 ## Damage list
 
 `struct atom_damage` holds up to 16 rectangles. A new rectangle merges
@@ -94,6 +108,4 @@ with ARGB buffers and opaque regions computed from the tree.
 
 - Partial relayout: any size change lays out the whole window. Cheap
   for small trees; revisit when lists arrive (P02).
-- Scroll offsets reallocate the affected scroller and damage its viewport.
-  The list reuses its visible rows. Consider copying pixels if profiling
-  shows viewport redraws are expensive.
+- Scrollers other than lists redraw their whole viewport on every step.

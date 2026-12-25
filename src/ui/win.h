@@ -42,6 +42,8 @@ struct atom_win {
 	void *prepare_layout_data;
 	struct atom_damage damage;    /* to draw in the next frame */
 	struct atom_frames frames;    /* keeps both buffers current */
+	atom_widget *shift_widget;    /* its rows move in the next frame */
+	struct atom_shift shift;
 	char *title;
 	atom_widget *focus, *hover, *grab, *modal;
 	uint32_t grab_button;      /* the button whose press took grab */

@@ -101,7 +101,7 @@ a list scroll step again.
 
 ### SP04 — Scroll a list by moving its pixels (0.6.13)
 
-- **Status:** todo
+- **Status:** done (2026-12-24, 0.6.13, [W48](../work/W48-scroll-shift))
 - **Who:** agent
 - **Needs:** SP03
 - **Claim:** src/ui/, tests/, perf/, arch/rendering.md
@@ -113,6 +113,9 @@ a list scroll step again.
 - **Check:** make test and make sanitize. After random scrolls, both
   buffers match a full redraw.
 - **Done when:** The pixels match and the gain is recorded.
+- **Result:** A list scroll step takes 86 to 94% less time
+  ([PR04](../perf/PR04-scroll-shift.md)). SP05 can use `atom__win_shift`;
+  its rules are in [rendering](../arch/rendering.md).
 
 ### SP05 — Scroll any scroller by moving its pixels (0.6.14)
 
