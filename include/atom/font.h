@@ -2,8 +2,8 @@
 /* Proportional text: a TrueType face at one pixel size, with fallback
  * faces for missing characters, a cache of rendered glyph masks at four
  * sub-pixel positions, and text measuring, fitting, ellipsizing and line
- * breaking. No FreeType and no fontconfig: the outlines come from ttf.c
- * and raster.c (lifted from tam-last). */
+ * breaking. No FreeType and no fontconfig: the outlines come from
+ * libtam-font. */
 #ifndef ATOM_FONT_H
 #define ATOM_FONT_H
 
@@ -12,7 +12,7 @@
 #include <stdint.h>
 
 #include "atom/draw.h"
-#include "atom/ttf.h"
+#include <tam_font.h>
 
 #define ATOM_FONT_FALLBACKS 3
 /* Glyphs are placed at quarter-pixel positions across. */
@@ -30,7 +30,7 @@ enum atom_font_role {
 struct atom_face {
 	void *map;
 	size_t map_len;
-	struct atom_ttf ttf;
+	struct tam_ttf ttf;
 	float sx, sy; /* font units to pixels, across and down */
 	bool loaded;
 };
@@ -55,7 +55,7 @@ struct atom_font {
 	int ascent, descent, line_h; /* pixels; descent is positive */
 	struct atom_glyph *slots;
 	size_t nslots, used;
-	struct atom_outline scratch;
+	struct tam_outline scratch;
 };
 
 /* The font file for a role: $ATOM_FONT_SANS, $ATOM_FONT_SANS_BOLD,

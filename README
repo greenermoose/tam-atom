@@ -91,7 +91,7 @@ USING IT
 
 BUILDING
 
-  Needs: a C17 compiler, make, and libtam 0.31.1 installed under LIBTAM_PREFIX
+  Needs: a C17 compiler, make, and libtam 0.41.0 installed under LIBTAM_PREFIX
   (default $HOME/.local, else ../libtam). Nothing else.
 
     make              build build/libatom.a, build/tam-atom.pc and
@@ -145,7 +145,7 @@ WHERE THINGS ARE
   src/, include/   the toolkit, one layer per folder (arch/layers.md):
     loop/          the main loop
     draw/          software drawing and damage
-    font/          TrueType parsing, rasterizing, text
+    font/          fonts and proportional text
     theme/         theme loading and the built-in Tamarack theme
     keys/          keyboard state and layouts
     wl/            Wayland wire protocol, requests and windows

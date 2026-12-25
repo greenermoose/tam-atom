@@ -38,7 +38,7 @@ static int64_t adjustment(struct atom_font *f, const struct pen *p,
 	if (p->gid == 0 || p->face != g->face_index)
 		return 0;
 	const struct atom_face *face = p->face ? &f->fallback[p->face - 1] : &f->face;
-	return lroundf((float)atom_ttf_kern(&face->ttf, p->gid, g->gid) *
+	return lroundf((float)tam_ttf_kern(&face->ttf, p->gid, g->gid) *
 		face->sx * 64);
 }
 

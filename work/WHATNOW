@@ -3,13 +3,18 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-25, with W49 and W50
+Updated: 2026-12-25, with W51
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
 repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
+
+  W51 on dev (0.6.17): TrueType, kerning and filling come from libtam-font
+  (libtam 0.41.0, LG02). P09 is settled: low-level code goes to libtam.
+  Next for that plan is LG03 or LG04 in libtam, then LG05 here.
+  Installed in ~/.local on bosgame (2026-12-25).
 
   W49 on dev (0.6.14, 0.6.16): any scroller moves its drawn pixels, also
   sideways and inside another scroller (SP05). An up and down step takes

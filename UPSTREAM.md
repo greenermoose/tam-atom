@@ -36,6 +36,8 @@ An idea taken without its code goes in `ideas/`, not here.
   here are new and proportional. The cell-font part of `test_ttf.c` was
   removed (`tests/test_text.c` covers the new layer).
 - **Taken:** 2026-11-28
+- **Moved:** 2026-12-25, to libtam 0.41.0 (`libtam-font.a`). Only
+  `tests/ttf_fixture.h` remains here.
 
 ## Keyboard state, layouts and compose
 
@@ -81,7 +83,7 @@ An idea taken without its code goes in `ideas/`, not here.
   order checked by `tests/test_wire.c`; no generated code is used.
 - **Taken:** 2026-11-28
 
-Until P09 moves tam-last onto these layers, a fix in either copy is
+Until P09 leaves one copy of these layers, a fix in either copy is
 checked against the other, and the check is recorded in `bugs/`.
 
 ## How to record a piece

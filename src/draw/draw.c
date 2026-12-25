@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "atom/raster.h"
+#include <tam_font.h>
 #include "simd.h"
 
 #define ATOM_PI 3.14159265358979f
@@ -315,7 +315,7 @@ int atom_draw_polygon(struct atom_surface *s, const float *xy, size_t n,
 	uint8_t *mask = malloc((size_t)r.w * (size_t)r.h);
 	if (mask == NULL)
 		return -1;
-	int status = atom_raster_polygon(xy, n, (float)-r.x, (float)-r.y, mask, r.w, r.h);
+	int status = tam_raster_polygon(xy, n, (float)-r.x, (float)-r.y, mask, r.w, r.h);
 	if (status == 0)
 		atom_draw_mask(s, r.x, r.y, mask, r.w, r.h, r.w, c);
 	free(mask);

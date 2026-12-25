@@ -45,12 +45,15 @@ override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla \
 # Compose and dead-key matching: libtam-keymap.a sits beside libtam.a.
 LIBTAM_KEYMAP ?= $(dir $(LIBTAM))libtam-keymap.a
 LDLIBS = $(LIBTAM_KEYMAP) $(LIBTAM) -lm
+# TrueType and filling: libatom.a carries these objects, so programs built on
+# tam-atom need not name the archive.
+LIBTAM_FONT ?= $(dir $(LIBTAM))libtam-font.a
 
 # The layers, bottom up (arch/layers.md). One archive: static linking
 # takes only the objects a program uses.
 SRCS = \
 	src/draw/draw.c \
-	src/font/ttf.c src/font/kern.c src/font/raster.c src/font/font.c src/font/text.c \
+	src/font/font.c src/font/text.c \
 	src/theme/theme.c src/theme/tamarack.c \
 	src/keys/keymap.c src/keys/compose.c \
 	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \
@@ -62,7 +65,7 @@ SRCS = \
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS))
 VERSION_H = $(B)/include/atom/version.h
 
-TESTS = $(B)/tests/test_loop $(B)/tests/test_draw $(B)/tests/test_ttf \
+TESTS = $(B)/tests/test_loop $(B)/tests/test_draw \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
 	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames \
 	$(B)/tests/test_scroll
@@ -115,9 +118,11 @@ $(B)/obj/%.o: src/%.c $(VERSION_H)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(B)/libatom.a: $(OBJS)
-	rm -f $@
-	$(AR) rcs $@ $(OBJS)
+$(B)/libatom.a: $(OBJS) $(LIBTAM_FONT)
+	rm -rf $@ $(B)/libtam-font
+	mkdir -p $(B)/libtam-font
+	cd $(B)/libtam-font && $(AR) x $(abspath $(LIBTAM_FONT))
+	$(AR) rcs $@ $(OBJS) $(B)/libtam-font/*.o
 
 $(B)/tam-atom.pc: Makefile VERSION
 	@mkdir -p $(@D)
@@ -188,7 +193,7 @@ install:
 
 _install:
 	+@$(RUN_STAGE) "Build libatom" $(MAKE) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc $(VERSION_H)
-	@$(RUN_STAGE) "Install headers and library" sh -c 'install -d "$(DESTDIR)$(INCLUDEDIR)/atom" && install -m644 include/atom/*.h "$(VERSION_H)" "$(DESTDIR)$(INCLUDEDIR)/atom/" && install -Dm644 "$(B)/libatom.a" "$(DESTDIR)$(LIBDIR)/libatom.a" && install -Dm644 "$(B)/tam-atom.pc" "$(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc"'
+	@$(RUN_STAGE) "Install headers and library" sh -c 'install -d "$(DESTDIR)$(INCLUDEDIR)/atom" && install -m644 include/atom/*.h "$(VERSION_H)" "$(DESTDIR)$(INCLUDEDIR)/atom/" && rm -f "$(DESTDIR)$(INCLUDEDIR)/atom/ttf.h" "$(DESTDIR)$(INCLUDEDIR)/atom/raster.h" && install -Dm644 "$(B)/libatom.a" "$(DESTDIR)$(LIBDIR)/libatom.a" && install -Dm644 "$(B)/tam-atom.pc" "$(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc"'
 
 uninstall:
 	+@$(RUN_SESSION) "tam-atom: uninstall" $(MAKE) --no-print-directory _uninstall

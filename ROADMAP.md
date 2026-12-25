@@ -27,10 +27,14 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 | PH06 | 0.6.x | Drawing and motion: paths, curves, plots, transitions, images | [P06-drawing-and-motion.md](plans/P06-drawing-and-motion.md) | Planned |
 | PH07 | 0.7.x | Theme integration and accessibility | [P07-theme-and-access.md](plans/P07-theme-and-access.md) | Planned |
 | PH08 | 0.8.x | The fred.* apps rewritten on tam-atom | [P08-fred-apps.md](plans/P08-fred-apps.md) | Planned |
-| PH09 | 0.9.x–1.0 | One stack: tam-last on tam-atom's layers, API freeze | [P09-one-stack.md](plans/P09-one-stack.md) | Planned |
+| PH09 | 0.9.x–1.0 | One stack: low-level code in libtam, one copy of each layer, API freeze | [P09-one-stack.md](plans/P09-one-stack.md) | Planned |
 
 ## Decided
 
+- 2026-12-25, Fred: "yes, put the low-level code in libtam and update
+  P09". The Wayland wire, TrueType and filling, and keymaps go in libtam;
+  windows, text layout, themes and widgets stay here. This replaces the
+  2026-11-28 plan to move tam-last onto our copies.
 - 2026-11-30, Fred: adopt libtam's recorded consumer migrations with the
   libtam 0.20.7 upgrade (libtam work/W36). 0.4.9 replaces `src/loop/`
   with libtam's `tam_loop`, from the `tam-loop-proof` branch; the
@@ -46,7 +50,7 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
   public repository greenermoose/tam-atom the same day.
 - 2026-11-28, Fred: tam-atom lifts tam-last's Wayland wire code,
   TrueType rasterizer and keymaps (UPSTREAM.md); a later phase moves
-  tam-last onto them so there is one copy (PH09).
+  tam-last onto them so there is one copy (PH09; changed 2026-12-25).
 - 2026-11-28: software rendering only; one static archive (`libatom.a`)
   with the layers kept apart in source (arch/layers.md).
 
@@ -150,7 +154,9 @@ the next work slice for tam-atom" to continue.
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.9.0 | tam-last builds on tam-atom's wl, font and keys layers | Planned |
+| 0.6.17 | TrueType and filling come from libtam-font (LG02) | Done (2026-12-25) |
+| next | Wayland requests go through libtam-wire (LG05) | Planned |
+| 0.9.0 | tam-last has no copies of shared layers (LG06) | Planned |
 | 0.9.1 | API review, man pages, examples | Planned |
 | 1.0.0 | API frozen; ready for the tam-gooee consolidation (D269) | Planned |
 

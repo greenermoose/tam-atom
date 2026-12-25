@@ -1,20 +1,44 @@
 # P09: One stack (0.9.x–1.0)
 
-**Status:** not started (draft for Fred's review)
+**Status:** in progress. Fred settled where the low-level code lives on
+2026-12-25. KB18 and LG02 are done.
 
 ## Goal
 
-End with one copy of each layer and a stable API: tam-last builds on
-tam-atom's `atom_wl`, `atom_font` and `atom_keys` instead of its own
-copies, the API is reviewed and frozen at 1.0, and tam-atom is ready to
+End with one copy of each layer and a stable API. The low-level layers
+are in libtam, and tam-atom and tam-last both build on them. The API is
+reviewed and frozen at 1.0, and tam-atom is ready to
 join `tam-gooee` in the Tamlinux 1.0 consolidation (D269).
+
+## Decision
+
+Fred, 2026-12-25: "yes, put the low-level code in libtam and update P09".
+
+- **libtam:** the Wayland wire, TrueType and filling, and keymaps.
+- **tam-atom:** windows, text layout, themes and widgets.
+
+This replaces the plan of 2026-11-28, in which tam-last took all of these
+from tam-atom. The cost is porting tam-atom and tam-last to `libtam-wire.a`,
+whose API differs from their own codec.
 
 ## Versions
 
-- **0.9.0** tam-last on tam-atom
-  - tam-last links `libatom.a` for the wire, window, shm, TrueType and
-    keyboard layers; its cell-grid font, box drawing and xterm and kitty
-    encoders stay in tam-last.
+- **0.6.17 onward** Low-level code moves to libtam. The slices are in
+  [libtam's P11](https://github.com/greenermoose/libtam/blob/dev/plans/P11-low-level-graphics.md);
+  two of them are work here:
+  - **LG02** TrueType and filling from `libtam-font.a`. Done in 0.6.17
+    ([W51](../work/W51-libtam-font)).
+  - **LG05** `src/wl/conn.c` and `src/wl/proto.c` replaced by
+    `libtam-wire.a`. Needs LG04 in libtam. Before the old codec goes, tests
+    cover who closes a received descriptor, reuse of object ids, and buffer
+    release.
+  - LG03, in libtam, also takes most of `src/keys/keymap.c`.
+
+- **0.9.0** tam-last without copies (LG06)
+  - tam-last links `libtam-wire.a` and `libtam-vte.a`, which already has its
+    cell-grid font, box drawing and xterm and kitty encoders.
+  - Its window and shared-memory code comes from tam-atom, or stays as a
+    small layer of its own (open point below).
   - Fixes made in either copy since the lift are reconciled first
     (UPSTREAM.md records the tam-last version taken).
 - **0.9.1** API review
@@ -22,12 +46,11 @@ join `tam-gooee` in the Tamlinux 1.0 consolidation (D269).
     reporting; man pages (`man3`) for the widget API; examples.
 - **1.0.0** Freeze
   - The API is versioned; later changes are additions.
-  - If tam-pane's own-the-stack plan (its P6) starts, the wire layer
-    may move into libtam at this point (arch/libtam-boundary.md).
 
 ## Acceptance
 
-- tam-last's tests pass on tam-atom's layers; one copy of the code.
+- tam-last's and tam-atom's tests pass on the shared layers; one copy of
+  the code.
 - A program written against 1.0 builds unchanged against 1.x.
 
 ## Keyboard layout
@@ -64,15 +87,18 @@ next free one and keep the KB number.
 
 ## Dependencies
 
-tam-last gains tam-atom (static); loses nothing external.
+tam-atom gains `libtam-font.a` and later `libtam-wire.a`. tam-last gains
+`libtam-wire.a`, and tam-atom if it takes the window code. All are static.
 
 ## Risks
 
-- **Coupling tam-last to a toolkit.** tam-last needs only the lower
-  layers; the archive's static linking keeps the widget code out of
-  tam-last's binary.
+- **The wire port changes how requests are written.** Port tam-atom first,
+  try it on the desktop, then port tam-last. Keep the previous build of each
+  installable.
+- **Coupling tam-last to a toolkit.** If tam-last takes only the window
+  code, static linking keeps the widgets out of its binary.
 
 ## Open points
 
-- Whether the wire layer belongs in libtam (shared with tam-pane's
-  future client code) rather than tam-atom.
+- Whether tam-last takes tam-atom's window code or keeps a small window
+  layer. Decide at LG06.

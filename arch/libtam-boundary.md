@@ -2,9 +2,12 @@
 
 libtam is the Tamlinux system library: what every Tamlinux program
 needs, graphical or not. tam-atom is the graphical stack on top of it.
-The rule is simple: **anything a command-line program could want goes
-in libtam; anything about pixels, fonts, windows or widgets goes in
-tam-atom.**
+The rule is simple: **low-level code goes in libtam; windows, text
+layout, themes and widgets go in tam-atom.** Low-level code is what a
+command-line program could want, and also the Wayland wire, TrueType and
+filling, and keymaps, which the terminals need as well (Fred, 2026-12-25).
+Those are in optional libtam archives. [P09](../plans/P09-one-stack.md) and
+libtam's P11 have the slices that move them.
 
 ## What tam-atom takes from libtam
 
@@ -13,6 +16,7 @@ tam-atom.**
 | `tam_ini_parse_file`, `tam_ini_parse_string` | theme files |
 | `tam_xdg_path` | the user's theme (`$XDG_CONFIG_HOME/tamlinux/atom/theme.ini`) |
 | `tam_utf8_decode` (`tam_uni.h`) | every string tam-atom measures or draws |
+| `tam_ttf_*`, `tam_raster*` (`tam_font.h`) | glyph outlines, kerning, filling |
 | `tam_log_warn`, `tam_log_error` | messages about themes and the display |
 
 Apps built on tam-atom use the rest of libtam directly: `tam_str_*`,
@@ -21,10 +25,9 @@ never duplicates them.
 
 ## What stays in tam-atom
 
-Drawing, fonts and text, themes, the keyboard layer, the
-Wayland client and the widgets. None of these is useful to a terminal
-program (the terminal key decoder is libtam's `tam_key`, a different
-job from tam-atom's evdev keyboard layer).
+Drawing, choosing fonts, laying out text, themes, windows and widgets.
+The Wayland codec (`src/wl/conn.c`, `src/wl/proto.c`) and part of the
+keyboard layer (`src/keys/keymap.c`) are still here and move later.
 
 ## Loop and wire ownership
 
@@ -32,8 +35,8 @@ The API in `include/atom/loop.h` wraps libtam's `tam_loop`. The window
 owns its redraw job and cancels it before freeing the root. The loop owns
 dispatch and cancellation, including jobs in the running batch.
 
-The toolkit still uses its own client codec in `src/wl/conn.c`. The
-experimental libtam-wire archive now exists. Migrating clients needs
+The toolkit still uses its own client codec in `src/wl/conn.c`. It moves
+to the experimental libtam-wire archive in P09. The move needs
 equivalent tests for descriptor ownership, id reuse and buffer release.
 
 ## Linking
@@ -45,6 +48,7 @@ cc app.c -I$HOME/.local/include $HOME/.local/lib/libatom.a \
 
 or `pkg-config --cflags --libs tam-atom libtam-keymap libtam`. Order matters for
 static archives: `libatom.a`, `libtam-keymap.a`, `libtam.a`, `-lm` last.
+`libatom.a` carries the libtam-font objects, so that archive is not named.
 
 ## Compose and widget editing
 

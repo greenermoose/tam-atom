@@ -16,8 +16,8 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
     `_DEFAULT_SOURCE` in `src/wl/conn.c` for the `CMSG_*` macros.
   - **Planned exit:** none; it is the goal.
 - **libm**
-  - **Why:** `roundf`, `floorf`, `ceilf`, `sqrtf` in the rasterizer and
-    font metrics.
+  - **Why:** `roundf`, `floorf`, `ceilf`, `sqrtf` in the font
+    metrics, drawing and libtam-font.
   - **Planned exit:** none; it is part of standard C.
 - **libtam** (static, `$(LIBTAM_PREFIX)/lib/libtam.a`)
   - **Why:** `tam_ini` (themes), `tam_xdg_path` (the user theme),
@@ -25,7 +25,8 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
     `arch/libtam-boundary.md`. From 0.6.0, `libtam-keymap.a` (libtam
     0.31.0 or later) matches Compose and dead-key sequences. From 0.6.11
     it also holds the layouts and reads the compositor's keymap, which
-    needs libtam 0.34.0 or later.
+    needs libtam 0.34.0 or later. From 0.6.17, `libtam-font.a` (libtam
+    0.41.0 or later) parses and fills TrueType; `libatom.a` carries it.
   - **Planned exit:** none; it is the goal.
 
 ## Build-time only

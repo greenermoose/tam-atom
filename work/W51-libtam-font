@@ -1,0 +1,46 @@
+W51 TRUETYPE FROM LIBTAM, AND P09 SETTLED (0.6.17)
+
+Date: 2026-12-25
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  A code review of the Tamlinux repositories asked whether the low-level
+  Wayland, font and key code should live in libtam. Fred: "yes, put the
+  low-level code in libtam and update P09".
+
+DONE
+
+  - P09 now says what goes where: the Wayland wire, TrueType and filling,
+    and keymaps in libtam; windows, text layout, themes and widgets here.
+    The roadmap and arch/libtam-boundary.md say the same. libtam's P11 has
+    the slices, LG01 to LG06.
+  - LG02: src/font/ttf.c, kern.c and raster.c, their headers and
+    test_ttf.c are gone. The code is now libtam-font.a, in libtam 0.41.0,
+    and its tests went with it.
+  - atom/font.h includes tam_font.h, so struct atom_ttf is now struct
+    tam_ttf. No program outside tam-atom used the old names.
+  - libatom.a carries the libtam-font objects, so programs built on
+    tam-atom link as before.
+
+VERIFIED
+
+  make test, make plain and make sanitize passed. The moved code matches
+  what was here, apart from names and one size check in tam_raster. In
+  scratch copies tam-keys, tam-twig, tam-math and tam-ring build
+  unchanged.
+
+FAILED
+
+  Nothing.
+
+NOT TRIED
+
+  - On screen.
+
+HANDOFF
+
+  LG05 is the next slice here: requests through libtam-wire. It needs LG04
+  in libtam. To go back, install libtam 0.40.0 (bbd8abb) and tam-atom
+  0.6.16 (5358e76).

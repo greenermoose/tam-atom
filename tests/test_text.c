@@ -149,8 +149,8 @@ static void test_kerned_text(void)
 		uint32_t pixels[96 * 60] = {0};
 		struct atom_surface s;
 		atom_surface_init(&s, pixels, 96, 60, 96);
-		CHECK(atom_ttf_kern(&f.face.ttf, atom_ttf_glyph(&f.face.ttf, 'A'),
-			atom_ttf_glyph(&f.face.ttf, 'V')) < 0);
+		CHECK(tam_ttf_kern(&f.face.ttf, tam_ttf_glyph(&f.face.ttf, 'A'),
+			tam_ttf_glyph(&f.face.ttf, 'V')) < 0);
 		int width = atom_text_width(&f, "AV", 2);
 		CHECK(width < atom_text_width(&f, "A", 1) + atom_text_width(&f, "V", 1));
 		CHECK(atom_text_fit(&f, "AV", 2, width) == 2);

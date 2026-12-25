@@ -11,7 +11,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "atom/raster.h"
+#include <tam_font.h>
 
 /* Fonts are untrusted, and so is their size. */
 #define FONT_FILE_MAX (64u * 1024u * 1024u)
@@ -131,7 +131,7 @@ static void face_scale(struct atom_face *fc, float px)
 static int face_load(struct atom_face *fc, const uint8_t *data, size_t len,
 	float px, char *err, size_t errlen)
 {
-	if (atom_ttf_load(&fc->ttf, data, len, err, errlen) != 0)
+	if (tam_ttf_load(&fc->ttf, data, len, err, errlen) != 0)
 		return -1;
 	face_scale(fc, px);
 	fc->loaded = true;
@@ -152,7 +152,7 @@ static int font_setup(struct atom_font *f, float px, char *err, size_t errlen)
 		return -1;
 	}
 	f->px = px;
-	const struct atom_ttf *t = &f->face.ttf;
+	const struct tam_ttf *t = &f->face.ttf;
 	float s = f->face.sy;
 	f->ascent = (int)ceilf((float)t->ascender * s);
 	f->descent = (int)ceilf((float)-t->descender * s);
@@ -265,7 +265,7 @@ void atom_font_close(struct atom_font *f)
 			free(f->slots[i].mask);
 		free(f->slots);
 	}
-	atom_outline_free(&f->scratch);
+	tam_outline_free(&f->scratch);
 	face_close(&f->face);
 	for (int i = 0; i < f->nfallback; i++)
 		face_close(&f->fallback[i]);
@@ -277,11 +277,11 @@ void atom_font_close(struct atom_font *f)
 static struct atom_face *face_for(struct atom_font *f, uint32_t cp,
 	uint32_t *gid)
 {
-	*gid = atom_ttf_glyph(&f->face.ttf, cp);
+	*gid = tam_ttf_glyph(&f->face.ttf, cp);
 	if (*gid != 0)
 		return &f->face;
 	for (int i = 0; i < f->nfallback; i++) {
-		uint32_t g = atom_ttf_glyph(&f->fallback[i].ttf, cp);
+		uint32_t g = tam_ttf_glyph(&f->fallback[i].ttf, cp);
 		if (g != 0) {
 			*gid = g;
 			return &f->fallback[i];
@@ -296,11 +296,11 @@ static void render(struct atom_font *f, struct atom_glyph *g)
 	struct atom_face *fc = face_for(f, g->cp, &gid);
 	g->gid = (uint16_t)gid;
 	g->face_index = fc == &f->face ? 0 : (uint8_t)(fc - f->fallback + 1);
-	g->adv64 = (int32_t)lroundf((float)atom_ttf_advance(&fc->ttf, gid) *
+	g->adv64 = (int32_t)lroundf((float)tam_ttf_advance(&fc->ttf, gid) *
 		fc->sx * 64.0f);
 	if (g->cp == ' ' || g->cp == '\t' || g->cp == '\n')
 		return;
-	if (atom_ttf_outline(&fc->ttf, gid, &f->scratch) != 0 ||
+	if (tam_ttf_outline(&fc->ttf, gid, &f->scratch) != 0 ||
 	    f->scratch.npoints == 0)
 		return;
 	float minx = f->scratch.x[0], maxx = minx;
@@ -323,7 +323,7 @@ static void render(struct atom_font *f, struct atom_glyph *g)
 	uint8_t *mask = malloc((size_t)w * (size_t)h);
 	if (mask == NULL)
 		return;
-	if (atom_raster(&f->scratch, fc->sx, fc->sy, phase - (float)x0,
+	if (tam_raster(&f->scratch, fc->sx, fc->sy, phase - (float)x0,
 		    (float)-y0, mask, w, h) != 0) {
 		free(mask);
 		return;

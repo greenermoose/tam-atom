@@ -9,7 +9,7 @@ own header under `include/atom/`. A layer uses only the layers below it.
   ui      widgets, layout, focus, windows        atom/ui.h
   ├── wl      Wayland wire, requests, shm, windows  atom/wl.h, wire.h, proto.h, shm.h
   ├── theme   palette, metrics, style keys          atom/theme.h
-  ├── font    TrueType, rasterizer, text            atom/font.h, ttf.h, raster.h
+  ├── font    TrueType, rasterizer, text            atom/font.h, tam_font.h
   ├── keys    keyboard state, layouts, compose      atom/keys.h, evdev.h
   ├── draw    surfaces, shapes, masks, damage       atom/draw.h
   └── loop    poll loop, timers, deferred jobs      atom/loop.h
@@ -21,7 +21,7 @@ own header under `include/atom/`. A layer uses only the layers below it.
 |---|---|---|---|
 | `loop` | Ecore main loop | one `poll()` over fds, monotonic timers, deferred jobs (Ecore's idle enterer: layout and drawing run once after events) | about 200 |
 | `draw` | Evas software engine | XRGB8888 surfaces; fills, antialiased rounded rectangles and borders, coverage-mask blits, a clip rectangle; the damage list (LVGL's merging area list) | about 330 |
-| `font` | Evas text | TrueType parsing and rasterizing (lifted from tam-last); proportional text with quarter-pixel positions; measure, fit, ellipsis, line breaking; fallback faces; font lookup without fontconfig | about 1,100 |
+| `font` | Evas text | TrueType parsing and rasterizing from libtam-font; proportional text with quarter-pixel positions; measure, fit, ellipsis, line breaking; fallback faces; font lookup without fontconfig | about 1,100 |
 | `theme` | Edje (much smaller) | INI theme read with `tam_ini`: palette, metrics, style keys with fallback; the built-in Tamarack dark theme | about 280 |
 | `keys` | ecore_input | evdev codes to characters with Shift, Caps Lock and AltGr; the session's layout from libtam-keymap; dead keys and compose (lifted) | about 290 |
 | `wl` | ecore_wl2 | the Wayland wire protocol, hand-written requests, shared-memory buffers, toplevel and layer surfaces with fractional scale, cursor shapes, clipboard, text input (lifted) | about 2,260 |
