@@ -14,6 +14,9 @@ STATE
   W54 on dev (0.6.20): tam-last 0.3.27 uses the window code here (LG06). A
   window can now report a long wait for the compositor. A change in src/wl/
   also changes the terminal, so run tam-last's tests too.
+  Fred tried 0.6.20 on 2026-12-25 in tam-last 0.3.27 ("works well") and in
+  tam-dock 0.4.50 ("the dock works well"). Removing a real monitor, which
+  W53 rewrote, has not been reported as tried.
 
   W53 on dev (0.6.19): Wayland messages go through libtam-wire (libtam
   0.43.1, LG05). Fred tried it in tam-keys on 2026-12-25: "works well".
