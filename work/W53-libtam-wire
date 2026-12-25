@@ -1,0 +1,48 @@
+W53 WAYLAND MESSAGES FROM LIBTAM (0.6.19)
+
+Date: 2026-12-25
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  Fred tried tam-keys on 0.6.18 and said: "both checks look right, start
+  moving tam-atom". This is LG05 of libtam's P11, after W52.
+
+DONE
+
+  - libtam-wire writes, reads and checks every Wayland message.
+    src/wl/conn.c, atom/wire.h and the protocol files are gone; libtam has
+    the same files. atom_wl_display.wire is now a struct tam_wire pointer.
+  - src/wl/proto.c only names the requests.
+  - src/wl/window.c has one handler for each interface, in a table. It was
+    one switch of 300 lines.
+  - Open layer windows are in a list, so a removed monitor can tell them.
+    The old code looked through every object id.
+  - Tests play the compositor with a raw codec of their own (tests/peer.h),
+    so libtam-wire is not tested against itself.
+  - WAYLAND_SOCKET now works, as in libwayland programs.
+
+VERIFIED
+
+  All 79 request functions send the same bytes as in 0.6.18. make test,
+  make plain and make sanitize passed, with windows on a headless tam-pane.
+  New tests cover a removed monitor and a compositor that reports an error
+  and hangs up. In scratch copies tam-keys, tam-math, tam-ring and tam-twig
+  build, and the tests of tam-keys and tam-math pass.
+
+FAILED
+
+  In libtam-wire, a failed write hid the compositor's error message. That is
+  fixed in libtam 0.43.1, which this version needs.
+
+NOT TRIED
+
+  - On screen. The clipboard, an input method and unplugging a monitor are
+    covered only by tests.
+  - tam-taos.
+
+HANDOFF
+
+  After Fred's trial, LG06 removes the copies in tam-last. To go back,
+  install libtam 0.42.0 (31bc7a9) and tam-atom 0.6.18 (6488fea).

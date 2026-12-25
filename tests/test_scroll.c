@@ -17,10 +17,13 @@
  * Most frames go through the window's own two-buffer path, with this file
  * standing in for the compositor: it picks the buffer, and copies to its
  * screen only what the window reports as damaged. */
+#include <errno.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <tam_wire.h>
+#include <tam_wire_protocol.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -35,7 +38,7 @@ void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
 void atom__test_axis(atom_widget *root, uint32_t axis, double value, int32_t v120);
 
 enum { UP_DOWN = 0, SIDEWAYS = 1 };   /* wheel axes */
-enum { SURFACE = 1, DAMAGE_BUFFER = 9 };
+enum { SURFACE = 2, DAMAGE_BUFFER = 9 };
 enum { NOTES = 24, QUICK_FRAMES = 150, SOAK_FRAMES = 1500, JOBS_MAX = 8 };
 
 static const unsigned scales[] = { 120, 150, 210, 240 };
@@ -59,6 +62,32 @@ struct scene {
 };
 
 static struct atom_wl_display display; /* only collects requests */
+static unsigned char requests[16384];
+static size_t requests_len;
+
+/* A socket that keeps what is written to it. */
+static long keep(int fd, const void *buf, size_t len, const int *fds, size_t nfds,
+	void *ctx, int *error)
+{
+	(void)fd, (void)fds, (void)nfds, (void)ctx;
+	if (len > sizeof(requests) - requests_len) {
+		*error = ENOBUFS;
+		return -1;
+	}
+	memcpy(requests + requests_len, buf, len);
+	requests_len += len;
+	return (long)len;
+}
+
+static long nothing(int fd, void *buf, size_t cap, int *fds, size_t fds_cap,
+	size_t *nfds, bool *truncated, void *ctx, int *error)
+{
+	(void)fd, (void)buf, (void)cap, (void)fds, (void)fds_cap, (void)ctx;
+	*nfds = 0;
+	*truncated = false;
+	*error = EAGAIN;
+	return -1;
+}
 
 static double now_ms(void)
 {
@@ -170,14 +199,15 @@ static bool equal(struct scene *s, const char *what, const uint32_t *got,
 /* The compositor: take from the buffer only what the window says changed. */
 static void show(struct scene *s, const struct atom_buffer *b)
 {
-	const struct atom_wire *wire = &display.wire;
 	struct atom_rect all = { 0, 0, b->width, b->height };
-	for (size_t at = 0; at + 8 <= wire->out_len; ) {
+	if (tam_wire_flush(display.wire, NULL) != 0)
+		s->bad = true;
+	for (size_t at = 0; at + 8 <= requests_len; ) {
 		uint32_t m[6];
-		memcpy(m, wire->out + at, 8);
+		memcpy(m, requests + at, 8);
 		size_t size = m[1] >> 16;
 		if (m[0] == SURFACE && (m[1] & 0xffff) == DAMAGE_BUFFER) {
-			memcpy(m, wire->out + at, sizeof(m));
+			memcpy(m, requests + at, sizeof(m));
 			struct atom_rect r = atom_rect_intersect(all,
 				(struct atom_rect){ (int)m[2], (int)m[3],
 					(int)m[4], (int)m[5] });
@@ -197,7 +227,13 @@ static void draw_live(struct scene *s)
 	static const char order[] = "ABAAABABBAAB";
 	int idx = order[s->frame % 12] - 'A';
 	struct atom_win *win = atom__win(s->win);
-	atom_wire_init(&display.wire, -1);
+	const struct tam_wire_io_ops ops = { .sendmsg = keep, .recvmsg = nothing };
+	requests_len = 0;
+	tam_wire_destroy(display.wire);
+	display.wire = tam_wire_create_with(-1, TAM_WIRE_CLIENT, &ops, NULL, NULL);
+	if (tam_wire_object_new(display.wire, &tam_wire_surface_interface, 6, NULL,
+			NULL) != SURFACE)
+		s->bad = true;
 	win->offscreen = false;
 	win->wl.dpy = &display;
 	win->wl.surface = SURFACE;

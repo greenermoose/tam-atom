@@ -1,7 +1,7 @@
 # P09: One stack (0.9.x–1.0)
 
 **Status:** in progress. Fred settled where the low-level code lives on
-2026-12-25. KB18, LG02 and LG03 are done.
+2026-12-25. KB18, LG02, LG03 and LG05 are done. LG05 waits for Fred's trial.
 
 ## Goal
 
@@ -29,9 +29,8 @@ whose API differs from their own codec.
   - **LG02** TrueType and filling from `libtam-font.a`. Done in 0.6.17
     ([W51](../work/W51-libtam-font)).
   - **LG05** `src/wl/conn.c` and `src/wl/proto.c` replaced by
-    `libtam-wire.a`. Needs LG04 in libtam. Before the old codec goes, tests
-    cover who closes a received descriptor, reuse of object ids, and buffer
-    release.
+    `libtam-wire.a`. Done in 0.6.19 ([W53](../work/W53-libtam-wire)):
+    `conn.c` is gone and `proto.c` only names the requests.
   - **LG03** keyboard state and layouts from libtam's `tam_kbd`. Done in
     0.6.18 ([W52](../work/W52-libtam-keyboard)).
 
@@ -88,7 +87,7 @@ next free one and keep the KB number.
 
 ## Dependencies
 
-tam-atom gains `libtam-font.a` and later `libtam-wire.a`. tam-last gains
+tam-atom gained `libtam-font.a` and `libtam-wire.a`. tam-last gains
 `libtam-wire.a`, and tam-atom if it takes the window code. All are static.
 
 ## Risks

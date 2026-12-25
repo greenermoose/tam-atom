@@ -13,7 +13,7 @@
 #
 # The only dependencies are the C library and libtam, linked statically
 # from LIBTAM_PREFIX (arch/dependencies.md). No pkg-config, no
-# wayland-scanner: the Wayland code is our own.
+# wayland-scanner: the Wayland messages are libtam's.
 
 PREFIX ?= $(HOME)/.local
 INCLUDEDIR ?= $(PREFIX)/include
@@ -45,9 +45,10 @@ override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla \
 # Compose and dead-key matching: libtam-keymap.a sits beside libtam.a.
 LIBTAM_KEYMAP ?= $(dir $(LIBTAM))libtam-keymap.a
 LDLIBS = $(LIBTAM_KEYMAP) $(LIBTAM) -lm
-# TrueType and filling: libatom.a carries these objects, so programs built on
-# tam-atom need not name the archive.
+# TrueType and filling, and Wayland messages: libatom.a carries these objects,
+# so programs built on tam-atom need not name the archives.
 LIBTAM_FONT ?= $(dir $(LIBTAM))libtam-font.a
+LIBTAM_WIRE ?= $(dir $(LIBTAM))libtam-wire.a
 
 # The layers, bottom up (arch/layers.md). One archive: static linking
 # takes only the objects a program uses.
@@ -56,7 +57,7 @@ SRCS = \
 	src/font/font.c src/font/text.c \
 	src/theme/theme.c src/theme/tamarack.c \
 	src/keys/names.c \
-	src/wl/conn.c src/wl/proto.c src/wl/shm.c src/wl/window.c \
+	src/wl/proto.c src/wl/shm.c src/wl/window.c \
 	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
 	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
@@ -118,11 +119,12 @@ $(B)/obj/%.o: src/%.c $(VERSION_H)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(B)/libatom.a: $(OBJS) $(LIBTAM_FONT)
-	rm -rf $@ $(B)/libtam-font
-	mkdir -p $(B)/libtam-font
+$(B)/libatom.a: $(OBJS) $(LIBTAM_FONT) $(LIBTAM_WIRE)
+	rm -rf $@ $(B)/libtam-font $(B)/libtam-wire
+	mkdir -p $(B)/libtam-font $(B)/libtam-wire
 	cd $(B)/libtam-font && $(AR) x $(abspath $(LIBTAM_FONT))
-	$(AR) rcs $@ $(OBJS) $(B)/libtam-font/*.o
+	cd $(B)/libtam-wire && $(AR) x $(abspath $(LIBTAM_WIRE))
+	$(AR) rcs $@ $(OBJS) $(B)/libtam-font/*.o $(B)/libtam-wire/*.o
 
 $(B)/tam-atom.pc: Makefile VERSION
 	@mkdir -p $(@D)
@@ -140,7 +142,7 @@ $(B)/layer-smoke: playpen/layer-smoke.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ playpen/layer-smoke.c $(B)/libatom.a \
 		$(LDLIBS)
 
-$(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM) tests/check.h
+$(B)/tests/test_%: tests/test_%.c $(B)/libatom.a $(LIBTAM_KEYMAP) $(LIBTAM) tests/check.h tests/peer.h
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -Itests -Isrc/ui $(LDFLAGS) -o $@ $< $(B)/libatom.a \
 		$(LDLIBS)
@@ -193,7 +195,7 @@ install:
 
 _install:
 	+@$(RUN_STAGE) "Build libatom" $(MAKE) --no-print-directory $(B)/libatom.a $(B)/tam-atom.pc $(VERSION_H)
-	@$(RUN_STAGE) "Install headers and library" sh -c 'install -d "$(DESTDIR)$(INCLUDEDIR)/atom" && install -m644 include/atom/*.h "$(VERSION_H)" "$(DESTDIR)$(INCLUDEDIR)/atom/" && rm -f "$(DESTDIR)$(INCLUDEDIR)/atom/ttf.h" "$(DESTDIR)$(INCLUDEDIR)/atom/raster.h" && install -Dm644 "$(B)/libatom.a" "$(DESTDIR)$(LIBDIR)/libatom.a" && install -Dm644 "$(B)/tam-atom.pc" "$(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc"'
+	@$(RUN_STAGE) "Install headers and library" sh -c 'install -d "$(DESTDIR)$(INCLUDEDIR)/atom" && install -m644 include/atom/*.h "$(VERSION_H)" "$(DESTDIR)$(INCLUDEDIR)/atom/" && rm -f "$(DESTDIR)$(INCLUDEDIR)/atom/ttf.h" "$(DESTDIR)$(INCLUDEDIR)/atom/raster.h" "$(DESTDIR)$(INCLUDEDIR)/atom/wire.h" && install -Dm644 "$(B)/libatom.a" "$(DESTDIR)$(LIBDIR)/libatom.a" && install -Dm644 "$(B)/tam-atom.pc" "$(DESTDIR)$(PKGCONFIGDIR)/tam-atom.pc"'
 
 uninstall:
 	+@$(RUN_SESSION) "tam-atom: uninstall" $(MAKE) --no-print-directory _uninstall

@@ -41,7 +41,7 @@ static int shm_anon(size_t size)
 	return -1;
 }
 
-static int buffer_create(struct atom_buffer *b, struct atom_wire *w, uint32_t shm,
+static int buffer_create(struct atom_buffer *b, struct tam_wire *w, uint32_t shm,
 	int width, int height, uint32_t format)
 {
 	static unsigned next_gen;
@@ -82,19 +82,19 @@ static int buffer_create(struct atom_buffer *b, struct atom_wire *w, uint32_t sh
 	return 0;
 }
 
-int atom_buffer_create(struct atom_buffer *b, struct atom_wire *w, uint32_t shm,
+int atom_buffer_create(struct atom_buffer *b, struct tam_wire *w, uint32_t shm,
 	int width, int height)
 {
 	return buffer_create(b, w, shm, width, height, ATOM_SHM_XRGB8888);
 }
 
-int atom_buffer_create_argb(struct atom_buffer *b, struct atom_wire *w,
+int atom_buffer_create_argb(struct atom_buffer *b, struct tam_wire *w,
 	uint32_t shm, int width, int height)
 {
 	return buffer_create(b, w, shm, width, height, ATOM_SHM_ARGB8888);
 }
 
-void atom_buffer_free(struct atom_buffer *b, struct atom_wire *w)
+void atom_buffer_free(struct atom_buffer *b, struct tam_wire *w)
 {
 	if (b->id != 0)
 		atom_buffer_destroy(w, b->id);

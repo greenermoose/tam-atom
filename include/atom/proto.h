@@ -1,11 +1,15 @@
-/* Hand-written Wayland requests for the interfaces tam-atom uses, from
- * the XML files in protocols/. Each function queues one request; the
- * ones that create an object return its new id, or 0 when it could not
- * be sent. Opcodes are named after the XML. */
+/* Wayland requests and event numbers for the interfaces tam-atom uses.
+ * Each function queues one request on a libtam-wire connection; the ones
+ * that create an object return its new id, or 0 when it could not be
+ * sent. The names are the protocol's. */
 #ifndef ATOM_PROTO_H
 #define ATOM_PROTO_H
 
-#include "atom/wire.h"
+#include <stdbool.h>
+#include <stdint.h>
+
+struct tam_wire;
+struct tam_wire_interface;
 
 /* Event opcodes. */
 enum {
@@ -65,147 +69,147 @@ enum {
 #define ATOM_TEXT_INPUT_HINT_NONE 0u
 #define ATOM_TEXT_INPUT_PURPOSE_TERMINAL 13u
 
-uint32_t atom_wl_display_sync(struct atom_wire *w, void *data);
-uint32_t atom_wl_display_get_registry(struct atom_wire *w, void *data);
-uint32_t atom_registry_bind(struct atom_wire *w, uint32_t registry,
-	uint32_t name, const char *iface_name, uint32_t version,
-	enum atom_iface iface, void *data);
-
-uint32_t atom_compositor_create_surface(struct atom_wire *w, uint32_t comp,
+uint32_t atom_wl_display_sync(struct tam_wire *w, void *data);
+uint32_t atom_wl_display_get_registry(struct tam_wire *w, void *data);
+uint32_t atom_registry_bind(struct tam_wire *w, uint32_t registry,
+	uint32_t name, const struct tam_wire_interface *iface, uint32_t version,
 	void *data);
-void atom_surface_destroy(struct atom_wire *w, uint32_t surface);
-void atom_surface_attach(struct atom_wire *w, uint32_t surface, uint32_t buffer);
-void atom_surface_damage_buffer(struct atom_wire *w, uint32_t surface,
-	int32_t x, int32_t y, int32_t width, int32_t height);
-void atom_surface_set_buffer_scale(struct atom_wire *w, uint32_t surface,
-	int32_t scale);
-uint32_t atom_surface_frame(struct atom_wire *w, uint32_t surface, void *data);
-void atom_surface_commit(struct atom_wire *w, uint32_t surface);
 
-uint32_t atom_shm_create_pool(struct atom_wire *w, uint32_t shm, int fd,
+uint32_t atom_compositor_create_surface(struct tam_wire *w, uint32_t comp,
+	void *data);
+void atom_surface_destroy(struct tam_wire *w, uint32_t surface);
+void atom_surface_attach(struct tam_wire *w, uint32_t surface, uint32_t buffer);
+void atom_surface_damage_buffer(struct tam_wire *w, uint32_t surface,
+	int32_t x, int32_t y, int32_t width, int32_t height);
+void atom_surface_set_buffer_scale(struct tam_wire *w, uint32_t surface,
+	int32_t scale);
+uint32_t atom_surface_frame(struct tam_wire *w, uint32_t surface, void *data);
+void atom_surface_commit(struct tam_wire *w, uint32_t surface);
+
+uint32_t atom_shm_create_pool(struct tam_wire *w, uint32_t shm, int fd,
 	int32_t size);
-uint32_t atom_shm_pool_create_buffer(struct atom_wire *w, uint32_t pool,
+uint32_t atom_shm_pool_create_buffer(struct tam_wire *w, uint32_t pool,
 	int32_t offset, int32_t width, int32_t height, int32_t stride,
 	uint32_t format, void *data);
-void atom_shm_pool_destroy(struct atom_wire *w, uint32_t pool);
-void atom_buffer_destroy(struct atom_wire *w, uint32_t buffer);
+void atom_shm_pool_destroy(struct tam_wire *w, uint32_t pool);
+void atom_buffer_destroy(struct tam_wire *w, uint32_t buffer);
 
-uint32_t atom_seat_get_pointer(struct atom_wire *w, uint32_t seat, void *data);
-void atom_pointer_release(struct atom_wire *w, uint32_t pointer);
-uint32_t atom_seat_get_keyboard(struct atom_wire *w, uint32_t seat, void *data);
-void atom_keyboard_release(struct atom_wire *w, uint32_t keyboard);
+uint32_t atom_seat_get_pointer(struct tam_wire *w, uint32_t seat, void *data);
+void atom_pointer_release(struct tam_wire *w, uint32_t pointer);
+uint32_t atom_seat_get_keyboard(struct tam_wire *w, uint32_t seat, void *data);
+void atom_keyboard_release(struct tam_wire *w, uint32_t keyboard);
 
 /* keyboard-shortcuts-inhibit-unstable-v1. */
-uint32_t atom_shortcuts_inhibit_create(struct atom_wire *w, uint32_t mgr,
+uint32_t atom_shortcuts_inhibit_create(struct tam_wire *w, uint32_t mgr,
 	uint32_t surface, uint32_t seat, void *data);
-void atom_shortcuts_inhibit_destroy(struct atom_wire *w, uint32_t inhibitor);
-void atom_shortcuts_inhibit_mgr_destroy(struct atom_wire *w, uint32_t mgr);
+void atom_shortcuts_inhibit_destroy(struct tam_wire *w, uint32_t inhibitor);
+void atom_shortcuts_inhibit_mgr_destroy(struct tam_wire *w, uint32_t mgr);
 
 /* cursor-shape-v1. */
-uint32_t atom_cursor_shape_get_pointer(struct atom_wire *w, uint32_t mgr,
+uint32_t atom_cursor_shape_get_pointer(struct tam_wire *w, uint32_t mgr,
 	uint32_t pointer, void *data);
-void atom_cursor_shape_set(struct atom_wire *w, uint32_t dev, uint32_t serial,
+void atom_cursor_shape_set(struct tam_wire *w, uint32_t dev, uint32_t serial,
 	uint32_t shape);
-void atom_cursor_shape_destroy(struct atom_wire *w, uint32_t dev);
+void atom_cursor_shape_destroy(struct tam_wire *w, uint32_t dev);
 
 /* wl_data_device_manager: clipboard. */
-uint32_t atom_data_mgr_create_source(struct atom_wire *w, uint32_t mgr, void *data);
-uint32_t atom_data_mgr_get_device(struct atom_wire *w, uint32_t mgr, uint32_t seat,
+uint32_t atom_data_mgr_create_source(struct tam_wire *w, uint32_t mgr, void *data);
+uint32_t atom_data_mgr_get_device(struct tam_wire *w, uint32_t mgr, uint32_t seat,
 	void *data);
-void atom_data_device_set_selection(struct atom_wire *w, uint32_t dev,
+void atom_data_device_set_selection(struct tam_wire *w, uint32_t dev,
 	uint32_t source, uint32_t serial);
-void atom_data_source_offer(struct atom_wire *w, uint32_t source, const char *mime);
-void atom_data_source_destroy(struct atom_wire *w, uint32_t source);
-void atom_data_offer_receive(struct atom_wire *w, uint32_t offer, const char *mime,
+void atom_data_source_offer(struct tam_wire *w, uint32_t source, const char *mime);
+void atom_data_source_destroy(struct tam_wire *w, uint32_t source);
+void atom_data_offer_receive(struct tam_wire *w, uint32_t offer, const char *mime,
 	int fd);
-void atom_data_offer_destroy(struct atom_wire *w, uint32_t offer);
+void atom_data_offer_destroy(struct tam_wire *w, uint32_t offer);
 
 /* zwp_primary_selection_device_manager_v1: primary selection. */
-uint32_t atom_primary_mgr_create_source(struct atom_wire *w, uint32_t mgr,
+uint32_t atom_primary_mgr_create_source(struct tam_wire *w, uint32_t mgr,
 	void *data);
-uint32_t atom_primary_mgr_get_device(struct atom_wire *w, uint32_t mgr,
+uint32_t atom_primary_mgr_get_device(struct tam_wire *w, uint32_t mgr,
 	uint32_t seat, void *data);
-void atom_primary_device_set_selection(struct atom_wire *w, uint32_t dev,
+void atom_primary_device_set_selection(struct tam_wire *w, uint32_t dev,
 	uint32_t source, uint32_t serial);
-void atom_primary_source_offer(struct atom_wire *w, uint32_t source,
+void atom_primary_source_offer(struct tam_wire *w, uint32_t source,
 	const char *mime);
-void atom_primary_source_destroy(struct atom_wire *w, uint32_t source);
-void atom_primary_offer_receive(struct atom_wire *w, uint32_t offer,
+void atom_primary_source_destroy(struct tam_wire *w, uint32_t source);
+void atom_primary_offer_receive(struct tam_wire *w, uint32_t offer,
 	const char *mime, int fd);
-void atom_primary_offer_destroy(struct atom_wire *w, uint32_t offer);
+void atom_primary_offer_destroy(struct tam_wire *w, uint32_t offer);
 
-void atom_wm_base_pong(struct atom_wire *w, uint32_t wm_base, uint32_t serial);
-uint32_t atom_wm_base_create_positioner(struct atom_wire *w, uint32_t wm);
-void atom_positioner_place(struct atom_wire *w, uint32_t id, int width, int height,
+void atom_wm_base_pong(struct tam_wire *w, uint32_t wm_base, uint32_t serial);
+uint32_t atom_wm_base_create_positioner(struct tam_wire *w, uint32_t wm);
+void atom_positioner_place(struct tam_wire *w, uint32_t id, int width, int height,
 	int x, int y, int anchor_width, int anchor_height);
-void atom_positioner_place_layer(struct atom_wire *w, uint32_t id, int width,
+void atom_positioner_place_layer(struct tam_wire *w, uint32_t id, int width,
 	int height, int x, int y, int anchor_width, int anchor_height, bool above);
-void atom_positioner_destroy(struct atom_wire *w, uint32_t id);
-uint32_t atom_xdg_surface_get_popup(struct atom_wire *w, uint32_t surface,
+void atom_positioner_destroy(struct tam_wire *w, uint32_t id);
+uint32_t atom_xdg_surface_get_popup(struct tam_wire *w, uint32_t surface,
 	uint32_t parent, uint32_t positioner, void *data);
-void atom_popup_grab(struct atom_wire *w, uint32_t id, uint32_t seat, uint32_t serial);
-void atom_popup_reposition(struct atom_wire *w, uint32_t id,
+void atom_popup_grab(struct tam_wire *w, uint32_t id, uint32_t seat, uint32_t serial);
+void atom_popup_reposition(struct tam_wire *w, uint32_t id,
 	uint32_t positioner, uint32_t token);
-void atom_popup_destroy(struct atom_wire *w, uint32_t id);
-bool atom_surface_input_empty(struct atom_wire *w, uint32_t compositor, uint32_t surface);
-uint32_t atom_wm_base_get_xdg_surface(struct atom_wire *w, uint32_t wm_base,
+void atom_popup_destroy(struct tam_wire *w, uint32_t id);
+bool atom_surface_input_empty(struct tam_wire *w, uint32_t compositor, uint32_t surface);
+uint32_t atom_wm_base_get_xdg_surface(struct tam_wire *w, uint32_t wm_base,
 	uint32_t surface, void *data);
-void atom_xdg_surface_destroy(struct atom_wire *w, uint32_t xdg_surface);
-uint32_t atom_xdg_surface_get_toplevel(struct atom_wire *w, uint32_t xdg_surface,
+void atom_xdg_surface_destroy(struct tam_wire *w, uint32_t xdg_surface);
+uint32_t atom_xdg_surface_get_toplevel(struct tam_wire *w, uint32_t xdg_surface,
 	void *data);
-void atom_xdg_surface_ack_configure(struct atom_wire *w, uint32_t xdg_surface,
+void atom_xdg_surface_ack_configure(struct tam_wire *w, uint32_t xdg_surface,
 	uint32_t serial);
-void atom_toplevel_destroy(struct atom_wire *w, uint32_t toplevel);
-void atom_toplevel_set_title(struct atom_wire *w, uint32_t toplevel,
+void atom_toplevel_destroy(struct tam_wire *w, uint32_t toplevel);
+void atom_toplevel_set_title(struct tam_wire *w, uint32_t toplevel,
 	const char *title);
-void atom_toplevel_set_app_id(struct atom_wire *w, uint32_t toplevel,
+void atom_toplevel_set_app_id(struct tam_wire *w, uint32_t toplevel,
 	const char *app_id);
 
 /* viewporter: draw a buffer at a size other than its own. */
-uint32_t atom_viewporter_get_viewport(struct atom_wire *w, uint32_t viewporter,
+uint32_t atom_viewporter_get_viewport(struct tam_wire *w, uint32_t viewporter,
 	uint32_t surface, void *data);
-void atom_viewport_destroy(struct atom_wire *w, uint32_t viewport);
-void atom_viewport_set_destination(struct atom_wire *w, uint32_t viewport,
+void atom_viewport_destroy(struct tam_wire *w, uint32_t viewport);
+void atom_viewport_set_destination(struct tam_wire *w, uint32_t viewport,
 	int32_t width, int32_t height);
 /* fractional-scale-v1: the compositor's preferred scale, in 120ths. */
-uint32_t atom_fractional_get(struct atom_wire *w, uint32_t manager,
+uint32_t atom_fractional_get(struct tam_wire *w, uint32_t manager,
 	uint32_t surface, void *data);
-void atom_fractional_destroy(struct atom_wire *w, uint32_t fractional);
+void atom_fractional_destroy(struct tam_wire *w, uint32_t fractional);
 
 /* text-input-unstable-v3: input methods. */
-uint32_t atom_text_input_mgr_get(struct atom_wire *w, uint32_t mgr,
+uint32_t atom_text_input_mgr_get(struct tam_wire *w, uint32_t mgr,
 	uint32_t seat, void *data);
-void atom_text_input_destroy(struct atom_wire *w, uint32_t ti);
-void atom_text_input_enable(struct atom_wire *w, uint32_t ti);
-void atom_text_input_disable(struct atom_wire *w, uint32_t ti);
-void atom_text_input_set_surrounding(struct atom_wire *w, uint32_t ti,
+void atom_text_input_destroy(struct tam_wire *w, uint32_t ti);
+void atom_text_input_enable(struct tam_wire *w, uint32_t ti);
+void atom_text_input_disable(struct tam_wire *w, uint32_t ti);
+void atom_text_input_set_surrounding(struct tam_wire *w, uint32_t ti,
 	const char *text, int32_t cursor, int32_t anchor);
-void atom_text_input_set_change_cause(struct atom_wire *w, uint32_t ti, bool from_ime);
-void atom_text_input_set_content_type(struct atom_wire *w, uint32_t ti,
+void atom_text_input_set_change_cause(struct tam_wire *w, uint32_t ti, bool from_ime);
+void atom_text_input_set_content_type(struct tam_wire *w, uint32_t ti,
 	uint32_t hint, uint32_t purpose);
-void atom_text_input_set_cursor_rectangle(struct atom_wire *w, uint32_t ti,
+void atom_text_input_set_cursor_rectangle(struct tam_wire *w, uint32_t ti,
 	int32_t x, int32_t y, int32_t width, int32_t height);
-void atom_text_input_commit(struct atom_wire *w, uint32_t ti);
+void atom_text_input_commit(struct tam_wire *w, uint32_t ti);
 
 /* wlr-layer-shell-unstable-v1: desktop layer surfaces. An output id of 0
  * means NULL, and lets the compositor choose the output. */
-uint32_t atom_layer_shell_get_layer_surface(struct atom_wire *w, uint32_t shell,
+uint32_t atom_layer_shell_get_layer_surface(struct tam_wire *w, uint32_t shell,
 	uint32_t surface, uint32_t output, uint32_t layer, const char *name,
 	void *data);
-void atom_layer_shell_destroy(struct atom_wire *w, uint32_t shell);
-void atom_layer_surface_set_size(struct atom_wire *w, uint32_t ls,
+void atom_layer_shell_destroy(struct tam_wire *w, uint32_t shell);
+void atom_layer_surface_set_size(struct tam_wire *w, uint32_t ls,
 	uint32_t width, uint32_t height);
-void atom_layer_surface_set_anchor(struct atom_wire *w, uint32_t ls,
+void atom_layer_surface_set_anchor(struct tam_wire *w, uint32_t ls,
 	uint32_t anchor);
-void atom_layer_surface_set_exclusive_zone(struct atom_wire *w, uint32_t ls,
+void atom_layer_surface_set_exclusive_zone(struct tam_wire *w, uint32_t ls,
 	int32_t zone);
-void atom_layer_surface_set_margin(struct atom_wire *w, uint32_t ls,
+void atom_layer_surface_set_margin(struct tam_wire *w, uint32_t ls,
 	int32_t top, int32_t right, int32_t bottom, int32_t left);
-void atom_layer_surface_set_keyboard_interactivity(struct atom_wire *w,
+void atom_layer_surface_set_keyboard_interactivity(struct tam_wire *w,
 	uint32_t ls, uint32_t value);
-bool atom_layer_surface_get_popup(struct atom_wire *w, uint32_t ls, uint32_t popup);
-void atom_layer_surface_ack_configure(struct atom_wire *w, uint32_t ls,
+bool atom_layer_surface_get_popup(struct tam_wire *w, uint32_t ls, uint32_t popup);
+void atom_layer_surface_ack_configure(struct tam_wire *w, uint32_t ls,
 	uint32_t serial);
-void atom_layer_surface_destroy(struct atom_wire *w, uint32_t ls);
+void atom_layer_surface_destroy(struct tam_wire *w, uint32_t ls);
 
 #endif

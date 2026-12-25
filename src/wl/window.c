@@ -14,6 +14,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <tam_wire.h>
+#include <tam_wire_cursor_shape_protocol.h>
+#include <tam_wire_fractional_protocol.h>
+#include <tam_wire_layer_shell_protocol.h>
+#include <tam_wire_primary_selection_protocol.h>
+#include <tam_wire_protocol.h>
+#include <tam_wire_shortcuts_inhibit_protocol.h>
+#include <tam_wire_text_input_protocol.h>
+#include <tam_wire_viewporter_protocol.h>
+#include <tam_wire_xdg_protocol.h>
 
 #include "atom/proto.h"
 
@@ -38,102 +48,66 @@ static void init_window(struct atom_wl_window *win, struct atom_wl_display *dpy,
 static struct atom_wl_window *surface_window(const struct atom_wl_display *dpy,
 	uint32_t surface_id)
 {
-	const struct atom_object *obj = atom_wire_object(&dpy->wire, surface_id);
-	if (obj == NULL || obj->iface != ATOM_IF_SURFACE)
-		return NULL;
-	return obj->data;
+	const struct tam_wire_object *obj = tam_wire_object_get(dpy->wire, surface_id);
+	return obj != NULL && obj->iface == &tam_wire_surface_interface ?
+		obj->data : NULL;
 }
 
-static void on_global(struct atom_wl_display *dpy, struct atom_wire_event *ev)
-{
-	uint32_t name = atom_ev_u32(ev);
-	const char *iface = atom_ev_str(ev);
-	uint32_t version = atom_ev_u32(ev);
-	struct atom_wire *w = &dpy->wire;
+/* The globals we bind once each, the newest version we know how to use,
+ * and where the bound id goes. */
+static const struct {
+	const struct tam_wire_interface *iface;
+	uint32_t version;
+	size_t id;
+} globals[] = {
+#define GLOBAL(table, version, field) \
+	{ &tam_wire_##table##_interface, version, offsetof(struct atom_wl_display, field) }
+	GLOBAL(compositor, 6, compositor),
+	GLOBAL(shm, 1, shm),
+	GLOBAL(seat, 8, seat),
+	GLOBAL(xdg_wm_base, 3, wm_base),
+	GLOBAL(zwlr_layer_shell_v1, 4, layer_shell),
+	GLOBAL(wp_viewporter, 1, viewporter),
+	GLOBAL(wp_fractional_scale_manager_v1, 1, fractional_manager),
+	GLOBAL(wp_cursor_shape_manager_v1, 1, cursor_shape_mgr),
+	GLOBAL(zwp_keyboard_shortcuts_inhibit_manager_v1, 1, shortcuts_inhibit_mgr),
+	GLOBAL(data_device_manager, 3, data_mgr),
+	GLOBAL(zwp_primary_selection_device_manager_v1, 1, primary_mgr),
+	GLOBAL(zwp_text_input_manager_v3, 1, text_input_mgr),
+#undef GLOBAL
+};
 
-	if (ev->bad || iface == NULL)
+static void on_global(struct atom_wl_display *dpy, uint32_t name,
+	const char *iface, uint32_t version)
+{
+	if (strcmp(iface, "wl_output") == 0) {
+		if (dpy->noutputs == ATOM_WL_OUTPUTS)
+			return;
+		uint32_t id = atom_registry_bind(dpy->wire, dpy->registry, name,
+			&tam_wire_output_interface, min_u32(version, 4), dpy);
+		if (id != 0)
+			dpy->outputs[dpy->noutputs++] = (struct atom_wl_output){
+				.global = name, .id = id, .scale = 1 };
 		return;
-	if (strcmp(iface, "wl_compositor") == 0 && dpy->compositor == 0) {
-		if (version >= 4) {
-			dpy->compositor_version = min_u32(version, 6);
-			dpy->compositor = atom_registry_bind(w, dpy->registry,
-				name, iface, dpy->compositor_version,
-				ATOM_IF_COMPOSITOR, dpy);
-		}
-	} else if (strcmp(iface, "wl_shm") == 0 && dpy->shm == 0) {
-		dpy->shm = atom_registry_bind(w, dpy->registry, name, iface, 1,
-			ATOM_IF_SHM, dpy);
-	} else if (strcmp(iface, "wl_seat") == 0 && dpy->seat == 0) {
-		dpy->seat_version = min_u32(version, 8);
-		dpy->seat = atom_registry_bind(w, dpy->registry, name, iface,
-			dpy->seat_version, ATOM_IF_SEAT, dpy);
-	} else if (strcmp(iface, "xdg_wm_base") == 0 && dpy->wm_base == 0) {
-		dpy->wm_base_version = min_u32(version, 3);
-		dpy->wm_base = atom_registry_bind(w, dpy->registry, name, iface,
-			dpy->wm_base_version, ATOM_IF_WM_BASE, dpy);
-	} else if (strcmp(iface, "zwlr_layer_shell_v1") == 0 &&
-		   dpy->layer_shell == 0) {
-		dpy->layer_shell = atom_registry_bind(w, dpy->registry, name,
-			iface, min_u32(version, 4), ATOM_IF_LAYER_SHELL, dpy);
-	} else if (strcmp(iface, "wl_output") == 0 &&
-		   dpy->noutputs < ATOM_WL_OUTPUTS) {
-		uint32_t id = atom_registry_bind(w, dpy->registry, name, iface,
-			min_u32(version, 4), ATOM_IF_OUTPUT, dpy);
-		if (id != 0) {
-			struct atom_wl_output *o =
-				&dpy->outputs[dpy->noutputs++];
-			memset(o, 0, sizeof(*o));
-			o->global = name;
-			o->id = id;
-			o->scale = 1;
-		}
-	} else if (strcmp(iface, "wp_viewporter") == 0 && dpy->viewporter == 0) {
-		dpy->viewporter = atom_registry_bind(w, dpy->registry, name,
-			iface, 1, ATOM_IF_VIEWPORTER, dpy);
-	} else if (strcmp(iface, "wp_fractional_scale_manager_v1") == 0 &&
-		   dpy->fractional_manager == 0) {
-		dpy->fractional_manager = atom_registry_bind(w, dpy->registry,
-			name, iface, 1, ATOM_IF_FRACTIONAL_MANAGER, dpy);
-	} else if (strcmp(iface, "wp_cursor_shape_manager_v1") == 0 &&
-		   dpy->cursor_shape_mgr == 0) {
-		dpy->cursor_shape_mgr = atom_registry_bind(w, dpy->registry, name,
-			iface, 1, ATOM_IF_CURSOR_SHAPE_MGR, dpy);
-	} else if (strcmp(iface, "zwp_keyboard_shortcuts_inhibit_manager_v1") == 0 &&
-		   dpy->shortcuts_inhibit_mgr == 0) {
-		dpy->shortcuts_inhibit_mgr = atom_registry_bind(w, dpy->registry,
-			name, iface, 1, ATOM_IF_SHORTCUTS_INHIBIT_MGR, dpy);
-	} else if (strcmp(iface, "wl_data_device_manager") == 0 &&
-		   dpy->data_mgr == 0) {
-		dpy->data_mgr = atom_registry_bind(w, dpy->registry, name, iface,
-			min_u32(version, 3), ATOM_IF_DATA_DEVICE_MGR, dpy);
-	} else if (strcmp(iface, "zwp_primary_selection_device_manager_v1") == 0 &&
-		   dpy->primary_mgr == 0) {
-		dpy->primary_mgr = atom_registry_bind(w, dpy->registry, name,
-			iface, 1, ATOM_IF_PRIMARY_MGR, dpy);
-	} else if (strcmp(iface, "zwp_text_input_manager_v3") == 0 &&
-		   dpy->text_input_mgr == 0) {
-		dpy->text_input_mgr = atom_registry_bind(w, dpy->registry, name,
-			iface, 1, ATOM_IF_TEXT_INPUT_MGR, dpy);
 	}
-}
-
-static int on_display(struct atom_wl_display *dpy, struct atom_wire_event *ev)
-{
-	if (ev->opcode == ATOM_DISPLAY_ERROR) {
-		uint32_t object = atom_ev_u32(ev);
-		uint32_t code = atom_ev_u32(ev);
-		const char *msg = atom_ev_str(ev);
-		snprintf(dpy->err, sizeof(dpy->err),
-			"compositor reported error %u on object %u: %s", code,
-			object, msg != NULL ? msg : "(no message)");
-		return -1;
+	for (size_t i = 0; i < sizeof(globals) / sizeof(globals[0]); i++) {
+		uint32_t *id = (uint32_t *)((char *)dpy + globals[i].id);
+		if (strcmp(iface, globals[i].iface->name) != 0)
+			continue;
+		version = min_u32(version, globals[i].version);
+		/* damage_buffer needs wl_compositor 4. */
+		if (*id != 0 || (id == &dpy->compositor && version < 4))
+			return;
+		*id = atom_registry_bind(dpy->wire, dpy->registry, name,
+			globals[i].iface, version, dpy);
+		if (id == &dpy->compositor)
+			dpy->compositor_version = version;
+		else if (id == &dpy->seat)
+			dpy->seat_version = version;
+		else if (id == &dpy->wm_base)
+			dpy->wm_base_version = version;
+		return;
 	}
-	if (ev->opcode == ATOM_DISPLAY_DELETE_ID) {
-		uint32_t id = atom_ev_u32(ev);
-		if (!ev->bad)
-			atom_wire_free_id(&dpy->wire, id);
-	}
-	return 0;
 }
 
 static void update_shortcuts_active(struct atom_wl_window *win)
@@ -196,26 +170,19 @@ static void take_keymap(struct atom_wl_display *dpy, uint32_t format, int fd,
 	dpy->keymap = km;
 }
 
-static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
+static void on_keyboard(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
 {
-	switch (ev->opcode) {
-	case ATOM_KEYBOARD_KEYMAP: {
-		uint32_t format = atom_ev_u32(ev);
-		int fd = atom_ev_fd(ev);
-		uint32_t size = atom_ev_u32(ev);
-		if (!ev->bad)
-			take_keymap(dpy, format, fd, size);
-		if (fd >= 0)
-			close(fd);
+	const union tam_wire_arg *a = c->args;
+	(void)data;
+	if (c->object_id != dpy->keyboard)
+		return;
+	switch (c->opcode) {
+	case ATOM_KEYBOARD_KEYMAP:
+		take_keymap(dpy, a[0].u, a[1].h, a[2].u);
 		break;
-	}
 	case ATOM_KEYBOARD_ENTER: {
-		size_t len;
-		(void)atom_ev_u32(ev); /* serial */
-		uint32_t surf = atom_ev_u32(ev);
-		const void *keys = atom_ev_array(ev, &len);
-		if (ev->bad)
-			break;
+		uint32_t surf = a[1].o;
 		struct atom_wl_window *win = surface_window(dpy, surf);
 		if (dpy->kbd_focus != win)
 			lose_keyboard_focus(dpy);
@@ -224,8 +191,9 @@ static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		if (win == NULL)
 			break;
 		uint32_t codes[64];
-		size_t n = len / 4 < 64 ? len / 4 : 64;
-		memcpy(codes, keys, n * 4);
+		size_t n = a[2].a.len / 4 < 64 ? a[2].a.len / 4 : 64;
+		if (n > 0)
+			memcpy(codes, a[2].a.data, n * 4);
 		if (win->ev->focus_in != NULL)
 			win->ev->focus_in(win->ud, codes, n);
 		win = surface_window(dpy, surf);
@@ -233,20 +201,13 @@ static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 			update_shortcuts_active(win);
 		break;
 	}
-	case ATOM_KEYBOARD_LEAVE: {
-		(void)atom_ev_u32(ev); /* serial */
-		(void)atom_ev_u32(ev); /* surface */
-		if (!ev->bad)
-			lose_keyboard_focus(dpy);
+	case ATOM_KEYBOARD_LEAVE:
+		lose_keyboard_focus(dpy);
 		break;
-	}
 	case ATOM_KEYBOARD_KEY: {
-		uint32_t serial = atom_ev_u32(ev);
-		(void)atom_ev_u32(ev); /* time */
-		uint32_t code = atom_ev_u32(ev);
-		uint32_t state = atom_ev_u32(ev);
+		uint32_t serial = a[0].u, code = a[2].u, state = a[3].u;
 		/* state 2 is "repeated" (wl_seat v10); we repeat ourselves. */
-		if (!ev->bad && state != 2) {
+		if (state != 2) {
 			if (state == 1)
 				dpy->last_serial = serial;
 			struct atom_wl_window *win = dpy->kbd_focus;
@@ -259,45 +220,35 @@ static void on_keyboard(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		break;
 	}
 	case ATOM_KEYBOARD_MODIFIERS: {
-		(void)atom_ev_u32(ev);
-		uint32_t depressed = atom_ev_u32(ev);
-		(void)atom_ev_u32(ev); /* latched */
-		uint32_t locked = atom_ev_u32(ev);
-		uint32_t group = atom_ev_u32(ev);
-		if (!ev->bad)
-			dpy->group = group;
+		dpy->group = a[4].u;
 		struct atom_wl_window *win = dpy->kbd_focus;
-		if (!ev->bad && win != NULL && win->ev->modifiers != NULL)
-			win->ev->modifiers(win->ud, depressed, locked);
+		if (win != NULL && win->ev->modifiers != NULL)
+			win->ev->modifiers(win->ud, a[1].u, a[3].u);
 		break;
 	}
 	case ATOM_KEYBOARD_REPEAT_INFO: {
-		int32_t rate = atom_ev_i32(ev);
-		int32_t delay = atom_ev_i32(ev);
-		if (!ev->bad) {
-			dpy->repeat_rate = rate > 1000 ? 1000 : rate;
-			dpy->repeat_delay = delay < 0 ? 0 : delay;
-			struct atom_wl_window *win = dpy->kbd_focus;
-			if (win != NULL && win->ev->repeat_info != NULL)
-				win->ev->repeat_info(win->ud, dpy->repeat_rate,
-					dpy->repeat_delay);
-		}
+		dpy->repeat_rate = a[0].i > 1000 ? 1000 : a[0].i;
+		dpy->repeat_delay = a[1].i < 0 ? 0 : a[1].i;
+		struct atom_wl_window *win = dpy->kbd_focus;
+		if (win != NULL && win->ev->repeat_info != NULL)
+			win->ev->repeat_info(win->ud, dpy->repeat_rate,
+				dpy->repeat_delay);
 		break;
 	}
 	}
 }
 
-static void on_pointer(struct atom_wl_display *dpy, struct atom_wire_event *ev)
+static void on_pointer(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
 {
-	switch (ev->opcode) {
+	const union tam_wire_arg *a = c->args;
+	(void)data;
+	if (c->object_id != dpy->pointer)
+		return;
+	switch (c->opcode) {
 	case ATOM_POINTER_ENTER: {
-		uint32_t serial = atom_ev_u32(ev);
-		uint32_t surf = atom_ev_u32(ev);
-		double x = (double)atom_ev_i32(ev) / 256.0;
-		double y = (double)atom_ev_i32(ev) / 256.0;
-		if (ev->bad)
-			break;
-		struct atom_wl_window *win = surface_window(dpy, surf);
+		uint32_t serial = a[0].u;
+		struct atom_wl_window *win = surface_window(dpy, a[1].o);
 		if (dpy->ptr_focus != NULL && dpy->ptr_focus != win &&
 		    dpy->ptr_focus->ev->pointer_leave != NULL)
 			dpy->ptr_focus->ev->pointer_leave(dpy->ptr_focus->ud);
@@ -306,57 +257,50 @@ static void on_pointer(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		if (win == NULL)
 			break;
 		if (dpy->cursor_shape_dev != 0 && win->cursor_shape != 0)
-			atom_cursor_shape_set(&dpy->wire, dpy->cursor_shape_dev,
+			atom_cursor_shape_set(dpy->wire, dpy->cursor_shape_dev,
 				serial, win->cursor_shape);
 		if (win->ev->pointer_enter != NULL)
-			win->ev->pointer_enter(win->ud, x, y);
+			win->ev->pointer_enter(win->ud,
+				tam_wire_fixed_to_double(a[2].f),
+				tam_wire_fixed_to_double(a[3].f));
 		break;
 	}
 	case ATOM_POINTER_LEAVE: {
-		(void)atom_ev_u32(ev); /* serial */
-		(void)atom_ev_u32(ev); /* surface */
 		struct atom_wl_window *win = dpy->ptr_focus;
 		dpy->ptr_focus = NULL;
 		dpy->pointer_enter_serial = 0;
 		dpy->axis_pending[0] = dpy->axis_pending[1] = false;
 		dpy->axis_val[0] = dpy->axis_val[1] = 0;
 		dpy->axis_v120[0] = dpy->axis_v120[1] = 0;
-		if (!ev->bad && win != NULL && win->ev->pointer_leave != NULL)
+		if (win != NULL && win->ev->pointer_leave != NULL)
 			win->ev->pointer_leave(win->ud);
 		break;
 	}
 	case ATOM_POINTER_MOTION: {
-		(void)atom_ev_u32(ev); /* time */
-		double x = (double)atom_ev_i32(ev) / 256.0;
-		double y = (double)atom_ev_i32(ev) / 256.0;
 		struct atom_wl_window *win = dpy->ptr_focus;
-		if (!ev->bad && win != NULL && win->ev->pointer_motion != NULL)
-			win->ev->pointer_motion(win->ud, x, y);
+		if (win != NULL && win->ev->pointer_motion != NULL)
+			win->ev->pointer_motion(win->ud,
+				tam_wire_fixed_to_double(a[1].f),
+				tam_wire_fixed_to_double(a[2].f));
 		break;
 	}
 	case ATOM_POINTER_BUTTON: {
-		uint32_t serial = atom_ev_u32(ev);
-		uint32_t time = atom_ev_u32(ev);
-		uint32_t button = atom_ev_u32(ev);
-		uint32_t state = atom_ev_u32(ev);
-		if (!ev->bad) {
-			if (state == 1)
-				dpy->last_serial = serial;
-			struct atom_wl_window *win = dpy->ptr_focus;
-			if (win != NULL && win->ev->pointer_button != NULL) {
-				dpy->input_serial = state == 1 ? serial : 0;
-				win->ev->pointer_button(win->ud, button,
-					state == 1, time);
-				dpy->input_serial = 0;
-			}
+		uint32_t serial = a[0].u;
+		bool pressed = a[3].u == 1;
+		if (pressed)
+			dpy->last_serial = serial;
+		struct atom_wl_window *win = dpy->ptr_focus;
+		if (win != NULL && win->ev->pointer_button != NULL) {
+			dpy->input_serial = pressed ? serial : 0;
+			win->ev->pointer_button(win->ud, a[2].u, pressed, a[1].u);
+			dpy->input_serial = 0;
 		}
 		break;
 	}
 	case ATOM_POINTER_AXIS: {
-		(void)atom_ev_u32(ev); /* time */
-		uint32_t axis = atom_ev_u32(ev);
-		double val = (double)atom_ev_i32(ev) / 256.0;
-		if (!ev->bad && axis < 2) {
+		uint32_t axis = a[1].u;
+		double val = tam_wire_fixed_to_double(a[2].f);
+		if (axis < 2) {
 			struct atom_wl_window *win = dpy->ptr_focus;
 			if (dpy->seat_version < 5) {
 				if (win != NULL && win->ev->pointer_axis != NULL)
@@ -369,20 +313,18 @@ static void on_pointer(struct atom_wl_display *dpy, struct atom_wire_event *ev)
 		break;
 	}
 	case ATOM_POINTER_AXIS_DISCRETE: {
-		uint32_t axis = atom_ev_u32(ev);
-		int32_t disc = atom_ev_i32(ev);
-		if (!ev->bad && axis < 2 && dpy->seat_version < 8) {
+		uint32_t axis = a[0].u;
+		if (axis < 2 && dpy->seat_version < 8) {
 			dpy->axis_pending[axis] = true;
-			dpy->axis_v120[axis] += disc * 120;
+			dpy->axis_v120[axis] += a[1].i * 120;
 		}
 		break;
 	}
 	case ATOM_POINTER_AXIS_VALUE120: {
-		uint32_t axis = atom_ev_u32(ev);
-		int32_t v120 = atom_ev_i32(ev);
-		if (!ev->bad && axis < 2) {
+		uint32_t axis = a[0].u;
+		if (axis < 2) {
 			dpy->axis_pending[axis] = true;
-			dpy->axis_v120[axis] += v120;
+			dpy->axis_v120[axis] += a[1].i;
 		}
 		break;
 	}
@@ -523,16 +465,17 @@ static void ti_reset_pending(struct atom_wl_display *dpy)
 	dpy->ti_before = dpy->ti_after = 0;
 }
 
-static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *ev)
+static void on_text_input(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
 {
-	struct atom_wire *w = &dpy->wire;
-
-	switch (ev->opcode) {
+	struct tam_wire *w = dpy->wire;
+	const union tam_wire_arg *a = c->args;
+	(void)data;
+	if (c->object_id != dpy->text_input)
+		return;
+	switch (c->opcode) {
 	case ATOM_TEXT_INPUT_ENTER: {
-		uint32_t surf = atom_ev_u32(ev);
-		if (ev->bad)
-			break;
-		struct atom_wl_window *win = surface_window(dpy, surf);
+		struct atom_wl_window *win = surface_window(dpy, a[0].o);
 		ti_reset_pending(dpy);
 		struct atom_wl_window *old = dpy->ti_focus;
 		if (old != NULL && old != win) {
@@ -569,9 +512,6 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 		break;
 	}
 	case ATOM_TEXT_INPUT_LEAVE: {
-		(void)atom_ev_u32(ev); /* surface */
-		if (ev->bad)
-			break;
 		ti_reset_pending(dpy);
 		struct atom_wl_window *win = dpy->ti_focus;
 		dpy->ti_focus = NULL;
@@ -586,41 +526,29 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 		break;
 	}
 	case ATOM_TEXT_INPUT_PREEDIT_STRING: {
-		const char *text = atom_ev_str(ev);
-		int32_t cbeg = atom_ev_i32(ev);
-		int32_t cend = atom_ev_i32(ev);
-		if (ev->bad)
-			break;
+		const char *text = a[0].s;
 		free(dpy->ti_pending_preedit);
 		dpy->ti_pending_preedit = (text != NULL && text[0] != '\0') ?
 			dup_text(text, strlen(text)) : NULL;
-		dpy->ti_pending_cursor_begin = cbeg;
-		dpy->ti_pending_cursor_end = cend;
+		dpy->ti_pending_cursor_begin = a[1].i;
+		dpy->ti_pending_cursor_end = a[2].i;
 		dpy->ti_has_pending_preedit = true;
 		break;
 	}
 	case ATOM_TEXT_INPUT_COMMIT_STRING: {
-		const char *text = atom_ev_str(ev);
-		if (ev->bad)
-			break;
+		const char *text = a[0].s;
 		free(dpy->ti_pending_commit);
 		dpy->ti_pending_commit = (text != NULL && text[0] != '\0') ?
 			dup_text(text, strlen(text)) : NULL;
 		dpy->ti_has_pending_commit = true;
 		break;
 	}
-	case ATOM_TEXT_INPUT_DELETE_SURROUNDING_TEXT: {
-		unsigned before = atom_ev_u32(ev), after = atom_ev_u32(ev);
-		if (!ev->bad) {
-			dpy->ti_before = before;
-			dpy->ti_after = after;
-		}
+	case ATOM_TEXT_INPUT_DELETE_SURROUNDING_TEXT:
+		dpy->ti_before = a[0].u;
+		dpy->ti_after = a[1].u;
 		break;
-	}
 	case ATOM_TEXT_INPUT_DONE: {
-		uint32_t serial = atom_ev_u32(ev);
-		if (ev->bad)
-			break;
+		uint32_t serial = a[0].u;
 		char *commit = dpy->ti_pending_commit;
 		bool has_commit = dpy->ti_has_pending_commit;
 		char *preedit = dpy->ti_pending_preedit;
@@ -680,81 +608,65 @@ static void on_text_input(struct atom_wl_display *dpy, struct atom_wire_event *e
 }
 
 /* wl_output state is informational: layer surfaces bind to the object id. */
-static void on_output(struct atom_wl_display *dpy, struct atom_wire_event *ev)
+static void on_output(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
 {
+	const union tam_wire_arg *a = c->args;
 	struct atom_wl_output *o = NULL;
-	for (size_t i = 0; i < dpy->noutputs; i++) {
-		if (dpy->outputs[i].id == ev->object) {
+	(void)data;
+	for (size_t i = 0; i < dpy->noutputs && o == NULL; i++)
+		if (dpy->outputs[i].id == c->object_id)
 			o = &dpy->outputs[i];
-			break;
-		}
-	}
 	if (o == NULL)
 		return;
-	switch (ev->opcode) {
+	switch (c->opcode) {
 	case ATOM_OUTPUT_GEOMETRY:
-		(void)atom_ev_i32(ev); /* x */
-		(void)atom_ev_i32(ev); /* y */
-		(void)atom_ev_i32(ev); /* physical width */
-		(void)atom_ev_i32(ev); /* physical height */
-		(void)atom_ev_u32(ev); /* subpixel */
-		(void)atom_ev_str(ev); /* make */
-		(void)atom_ev_str(ev); /* model */
-		int32_t transform = atom_ev_i32(ev);
-		if (!ev->bad)
-			o->transform = transform;
+		o->transform = a[7].i;
 		break;
-	case ATOM_OUTPUT_MODE: {
-		uint32_t flags = atom_ev_u32(ev);
-		int32_t width = atom_ev_i32(ev), height = atom_ev_i32(ev);
-		(void)atom_ev_i32(ev); /* refresh */
-		if (!ev->bad && width > 0 && height > 0 &&
-		    ((flags & 1) || o->width == 0)) {
-			o->width = width;
-			o->height = height;
+	case ATOM_OUTPUT_MODE: /* flags (1 is current), width, height, refresh */
+		if (a[1].i > 0 && a[2].i > 0 && ((a[0].u & 1) || o->width == 0)) {
+			o->width = a[1].i;
+			o->height = a[2].i;
 		}
 		break;
-	}
-	case ATOM_OUTPUT_SCALE: {
-		int32_t scale = atom_ev_i32(ev);
-		if (!ev->bad && scale >= 1 && scale <= 8)
-			o->scale = scale;
+	case ATOM_OUTPUT_SCALE:
+		if (a[0].i >= 1 && a[0].i <= 8)
+			o->scale = a[0].i;
 		break;
-	}
-	case ATOM_OUTPUT_NAME: {
-		const char *name = atom_ev_str(ev);
-		if (!ev->bad && name != NULL)
-			snprintf(o->name, sizeof(o->name), "%s", name);
-		break;
-	}
-	case ATOM_OUTPUT_DESCRIPTION:
-		(void)atom_ev_str(ev);
+	case ATOM_OUTPUT_NAME:
+		snprintf(o->name, sizeof(o->name), "%s", a[0].s);
 		break;
 	default:
 		break;
 	}
 }
 
+/* The window bound to a removed monitor, if one is left. */
+static struct atom_wl_window *layer_on(const struct atom_wl_display *dpy,
+	uint32_t output)
+{
+	struct atom_wl_window *win = dpy->layers;
+	while (win != NULL && win->output != output)
+		win = win->next_layer;
+	return win;
+}
+
 /* The compositor removed a monitor. Tell layers bound to it to go away,
  * then drop it from the advertised list. */
 static void remove_output(struct atom_wl_display *dpy, uint32_t global)
 {
-	struct atom_wire *w = &dpy->wire;
 	for (size_t i = 0; i < dpy->noutputs; i++) {
 		if (dpy->outputs[i].global != global)
 			continue;
 		uint32_t id = dpy->outputs[i].id;
-		for (uint32_t oid = 2; oid < ATOM_WIRE_OBJECTS; oid++) {
-			const struct atom_object *obj = atom_wire_object(w, oid);
-			if (obj == NULL || obj->iface != ATOM_IF_LAYER_SURFACE ||
-			    obj->data == NULL)
-				continue;
-			struct atom_wl_window *win = obj->data;
-			if (win->output == id && win->ev != NULL &&
-			    win->ev->close != NULL)
+		struct atom_wl_window *win;
+		/* A close callback may free any window, so look again each time. */
+		while ((win = layer_on(dpy, id)) != NULL) {
+			win->output = 0;
+			if (win->ev != NULL && win->ev->close != NULL)
 				win->ev->close(win->ud);
 		}
-		atom_wire_zombie(w, id);
+		tam_wire_object_remove(dpy->wire, id);
 		memmove(&dpy->outputs[i], &dpy->outputs[i + 1],
 			(dpy->noutputs - i - 1) * sizeof(dpy->outputs[0]));
 		dpy->noutputs--;
@@ -762,396 +674,403 @@ static void remove_output(struct atom_wl_display *dpy, uint32_t global)
 	}
 }
 
-static int dispatch_one(struct atom_wl_display *dpy, struct atom_wire_event *ev)
+static void on_registry(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
 {
-	const struct atom_object *obj = atom_wire_object(&dpy->wire, ev->object);
-	struct atom_wire *w = &dpy->wire;
+	(void)data;
+	if (c->opcode == ATOM_REGISTRY_GLOBAL)
+		on_global(dpy, c->args[0].u, c->args[1].s, c->args[2].u);
+	else if (c->opcode == ATOM_REGISTRY_GLOBAL_REMOVE)
+		remove_output(dpy, c->args[0].u);
+}
 
-	if (obj == NULL)
-		return 0;
-	switch (obj->iface) {
-	case ATOM_IF_DISPLAY:
-		return on_display(dpy, ev);
-	case ATOM_IF_REGISTRY:
-		if (ev->opcode == ATOM_REGISTRY_GLOBAL)
-			on_global(dpy, ev);
-		else if (ev->opcode == 1) { /* global_remove */
-			uint32_t name = atom_ev_u32(ev);
-			if (!ev->bad)
-				remove_output(dpy, name);
-		}
-		break;
-	case ATOM_IF_OUTPUT:
-		on_output(dpy, ev);
-		break;
-	case ATOM_IF_CALLBACK:
-		if (ev->object == dpy->sync_cb) {
-			dpy->sync_cb = 0;
-			dpy->synced = true;
-		} else if (obj->data != NULL) {
-			struct atom_wl_window *win = obj->data;
-			if (ev->object == win->frame_cb) {
-				win->frame_cb = 0;
-				if (win->ev->frame != NULL)
-					win->ev->frame(win->ud);
-			}
-		}
-		break;
-	case ATOM_IF_BUFFER:
-		if (ev->opcode == ATOM_BUFFER_RELEASE && obj->data != NULL) {
-			struct atom_buffer *buffer = obj->data;
-			buffer->busy = false;
-			if (buffer->released != NULL)
-				buffer->released(buffer->release_data);
-		}
-		break;
-	case ATOM_IF_SEAT:
-		if (ev->opcode == ATOM_SEAT_CAPABILITIES) {
-			uint32_t caps = atom_ev_u32(ev);
-			if (ev->bad)
-				break;
-			if ((caps & ATOM_SEAT_CAP_POINTER) && dpy->pointer == 0) {
-				dpy->pointer = atom_seat_get_pointer(w, dpy->seat,
-					dpy);
-				if (dpy->pointer != 0 &&
-				    dpy->cursor_shape_mgr != 0)
-					dpy->cursor_shape_dev =
-						atom_cursor_shape_get_pointer(w,
-							dpy->cursor_shape_mgr,
-							dpy->pointer, dpy);
-			} else if (!(caps & ATOM_SEAT_CAP_POINTER) &&
-				   dpy->pointer != 0) {
-				if (dpy->cursor_shape_dev != 0) {
-					atom_cursor_shape_destroy(w,
-						dpy->cursor_shape_dev);
-					dpy->cursor_shape_dev = 0;
-				}
-				if (dpy->seat_version >= 3)
-					atom_pointer_release(w, dpy->pointer);
-				dpy->pointer = 0;
-				dpy->ptr_focus = NULL;
-			}
-			if ((caps & ATOM_SEAT_CAP_KEYBOARD) && dpy->keyboard == 0) {
-				dpy->keyboard = atom_seat_get_keyboard(w,
-					dpy->seat, dpy);
-			} else if (!(caps & ATOM_SEAT_CAP_KEYBOARD) &&
-				   dpy->keyboard != 0) {
-				if (dpy->seat_version >= 3)
-					atom_keyboard_release(w, dpy->keyboard);
-				dpy->keyboard = 0;
-				dpy->repeat_rate = 0;
-				dpy->repeat_delay = 0;
-				lose_keyboard_focus(dpy);
-			}
-		}
-		break;
-	case ATOM_IF_SHORTCUTS_INHIBITOR: {
-		struct atom_wl_window *win = obj->data;
-		if (win != NULL && ev->object == win->shortcuts_inhibitor &&
-		    (ev->opcode == ATOM_SHORTCUTS_INHIBITOR_ACTIVE ||
-		     ev->opcode == ATOM_SHORTCUTS_INHIBITOR_INACTIVE)) {
-			win->shortcuts_confirmed = ev->opcode == ATOM_SHORTCUTS_INHIBITOR_ACTIVE &&
-				dpy->keyboard != 0;
-			update_shortcuts_active(win);
-		}
-		break;
+static void on_callback(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	struct atom_wl_window *win = data;
+	if (c->object_id == dpy->sync_cb) {
+		dpy->sync_cb = 0;
+		dpy->synced = true;
+	} else if (win != NULL && c->object_id == win->frame_cb) {
+		win->frame_cb = 0;
+		if (win->ev->frame != NULL)
+			win->ev->frame(win->ud);
 	}
-	case ATOM_IF_POINTER:
-		if (ev->object == dpy->pointer)
-			on_pointer(dpy, ev);
-		break;
-	case ATOM_IF_DATA_DEVICE:
-		if (ev->opcode == ATOM_DATA_DEVICE_DATA_OFFER) {
-			uint32_t id = atom_ev_u32(ev);
-			if (!ev->bad && id != 0) {
-				if (dpy->pending_clip_offer != 0)
-					atom_data_offer_destroy(w,
-						dpy->pending_clip_offer);
-				atom_wire_server_id(w, id, ATOM_IF_DATA_OFFER, dpy);
-				dpy->pending_clip_offer = id;
-				dpy->pending_clip_mime[0] = '\0';
-			}
-		} else if (ev->opcode == ATOM_DATA_DEVICE_SELECTION) {
-			uint32_t id = atom_ev_u32(ev);
-			if (ev->bad)
-				break;
-			if (dpy->clip_offer != 0 && dpy->clip_offer != id)
-				atom_data_offer_destroy(w, dpy->clip_offer);
-			if (id != 0 && id == dpy->pending_clip_offer) {
-				dpy->clip_offer = id;
-				memcpy(dpy->clip_mime, dpy->pending_clip_mime,
-					sizeof(dpy->clip_mime));
-				dpy->pending_clip_offer = 0;
-			} else {
-				dpy->clip_offer = 0;
-				dpy->clip_mime[0] = '\0';
-				if (id != 0)
-					atom_data_offer_destroy(w, id);
-			}
+}
+
+static void on_buffer(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)dpy;
+	struct atom_buffer *buffer = data;
+	if (c->opcode != ATOM_BUFFER_RELEASE || buffer == NULL)
+		return;
+	buffer->busy = false;
+	if (buffer->released != NULL)
+		buffer->released(buffer->release_data);
+}
+
+static void on_seat(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)data;
+	struct tam_wire *w = dpy->wire;
+	if (c->opcode != ATOM_SEAT_CAPABILITIES)
+		return;
+	uint32_t caps = c->args[0].u;
+	if ((caps & ATOM_SEAT_CAP_POINTER) && dpy->pointer == 0) {
+		dpy->pointer = atom_seat_get_pointer(w, dpy->seat, dpy);
+		if (dpy->pointer != 0 && dpy->cursor_shape_mgr != 0)
+			dpy->cursor_shape_dev = atom_cursor_shape_get_pointer(w,
+				dpy->cursor_shape_mgr, dpy->pointer, dpy);
+	} else if (!(caps & ATOM_SEAT_CAP_POINTER) && dpy->pointer != 0) {
+		if (dpy->cursor_shape_dev != 0) {
+			atom_cursor_shape_destroy(w, dpy->cursor_shape_dev);
+			dpy->cursor_shape_dev = 0;
 		}
-		break;
-	case ATOM_IF_DATA_OFFER:
-		if (ev->opcode == ATOM_DATA_OFFER_OFFER) {
-			const char *mime = atom_ev_str(ev);
-			if (!ev->bad && ev->object == dpy->pending_clip_offer)
-				pick_mime(dpy->pending_clip_mime, mime);
-		}
-		break;
-	case ATOM_IF_DATA_SOURCE:
-		if (ev->opcode == ATOM_DATA_SOURCE_SEND) {
-			(void)atom_ev_str(ev);
-			int fd = atom_ev_fd(ev);
-			if (fd >= 0) {
-				if (!ev->bad && ev->object == dpy->clip_source &&
-				    dpy->clip_text != NULL)
-					write_selection_fd(fd, dpy->clip_text,
-						dpy->clip_len);
-				else
-					close(fd);
-			}
-		} else if (ev->opcode == ATOM_DATA_SOURCE_CANCELLED) {
-			if (ev->object == dpy->clip_source) {
-				atom_data_source_destroy(w, dpy->clip_source);
-				dpy->clip_source = 0;
-				free(dpy->clip_text);
-				dpy->clip_text = NULL;
-				dpy->clip_len = 0;
-			}
-		}
-		break;
-	case ATOM_IF_PRIMARY_DEVICE:
-		if (ev->opcode == ATOM_PRIMARY_DEVICE_DATA_OFFER) {
-			uint32_t id = atom_ev_u32(ev);
-			if (!ev->bad && id != 0) {
-				if (dpy->pending_prim_offer != 0)
-					atom_primary_offer_destroy(w,
-						dpy->pending_prim_offer);
-				atom_wire_server_id(w, id, ATOM_IF_PRIMARY_OFFER,
-					dpy);
-				dpy->pending_prim_offer = id;
-				dpy->pending_prim_mime[0] = '\0';
-			}
-		} else if (ev->opcode == ATOM_PRIMARY_DEVICE_SELECTION) {
-			uint32_t id = atom_ev_u32(ev);
-			if (ev->bad)
-				break;
-			if (dpy->prim_offer != 0 && dpy->prim_offer != id)
-				atom_primary_offer_destroy(w, dpy->prim_offer);
-			if (id != 0 && id == dpy->pending_prim_offer) {
-				dpy->prim_offer = id;
-				memcpy(dpy->prim_mime, dpy->pending_prim_mime,
-					sizeof(dpy->prim_mime));
-				dpy->pending_prim_offer = 0;
-			} else {
-				dpy->prim_offer = 0;
-				dpy->prim_mime[0] = '\0';
-				if (id != 0)
-					atom_primary_offer_destroy(w, id);
-			}
-		}
-		break;
-	case ATOM_IF_PRIMARY_OFFER:
-		if (ev->opcode == ATOM_PRIMARY_OFFER_OFFER) {
-			const char *mime = atom_ev_str(ev);
-			if (!ev->bad && ev->object == dpy->pending_prim_offer)
-				pick_mime(dpy->pending_prim_mime, mime);
-		}
-		break;
-	case ATOM_IF_PRIMARY_SOURCE:
-		if (ev->opcode == ATOM_PRIMARY_SOURCE_SEND) {
-			(void)atom_ev_str(ev);
-			int fd = atom_ev_fd(ev);
-			if (fd >= 0) {
-				if (!ev->bad && ev->object == dpy->prim_source &&
-				    dpy->prim_text != NULL)
-					write_selection_fd(fd, dpy->prim_text,
-						dpy->prim_len);
-				else
-					close(fd);
-			}
-		} else if (ev->opcode == ATOM_PRIMARY_SOURCE_CANCELLED) {
-			if (ev->object == dpy->prim_source) {
-				atom_primary_source_destroy(w, dpy->prim_source);
-				dpy->prim_source = 0;
-				free(dpy->prim_text);
-				dpy->prim_text = NULL;
-				dpy->prim_len = 0;
-			}
-		}
-		break;
-	case ATOM_IF_KEYBOARD:
-		if (ev->object == dpy->keyboard)
-			on_keyboard(dpy, ev);
-		else if (ev->opcode == ATOM_KEYBOARD_KEYMAP) {
-			/* An old keyboard's keymap still carries an fd. */
-			(void)atom_ev_u32(ev);
-			int fd = atom_ev_fd(ev);
-			if (fd >= 0)
-				close(fd);
-		}
-		break;
-	case ATOM_IF_TEXT_INPUT:
-		if (ev->object == dpy->text_input)
-			on_text_input(dpy, ev);
-		break;
-	case ATOM_IF_WM_BASE:
-		if (ev->opcode == ATOM_WM_BASE_PING) {
-			uint32_t serial = atom_ev_u32(ev);
-			if (!ev->bad)
-				atom_wm_base_pong(w, dpy->wm_base, serial);
-		}
-		break;
-	case ATOM_IF_XDG_SURFACE:
-		if (ev->opcode == ATOM_XDG_SURFACE_CONFIGURE &&
-		    obj->data != NULL) {
-			struct atom_wl_window *win = obj->data;
-			uint32_t serial = atom_ev_u32(ev);
-			if (ev->bad)
-				break;
-			atom_xdg_surface_ack_configure(w, win->xdg_surface,
-				serial);
-			win->configured = true;
-			if (win->ev->configure != NULL)
-				win->ev->configure(win->ud, win->pending_w,
-					win->pending_h);
-		}
-		break;
-	case ATOM_IF_SURFACE:
-		if (ev->opcode == ATOM_SURFACE_PREFERRED_BUFFER_SCALE &&
-		    obj->data != NULL) {
-			struct atom_wl_window *win = obj->data;
-			int32_t factor = atom_ev_i32(ev);
-			if (!ev->bad && factor >= 1 && factor <= 8 &&
-			    (win->viewport == 0 || win->fractional == 0)) {
-				win->buffer_scale = factor;
-				if (win->ev->scale != NULL)
-					win->ev->scale(win->ud,
-						(uint32_t)factor * 120u);
-			}
-		}
-		break;
-	case ATOM_IF_FRACTIONAL_SCALE:
-		if (ev->opcode == ATOM_FRACTIONAL_PREFERRED_SCALE &&
-		    obj->data != NULL) {
-			struct atom_wl_window *win = obj->data;
-			uint32_t scale = atom_ev_u32(ev);
-			if (!ev->bad && scale >= 120 && scale <= 120 * 8 &&
-			    win->ev->scale != NULL)
-				win->ev->scale(win->ud, scale);
-		}
-		break;
-	case ATOM_IF_XDG_POPUP: {
-		struct atom_wl_window *win = obj->data;
-		if (win == NULL)
-			break;
-		if (ev->opcode == ATOM_POPUP_CONFIGURE) {
-			(void)atom_ev_i32(ev); /* x and y are relative to the parent */
-			(void)atom_ev_i32(ev);
-			int width = atom_ev_i32(ev), height = atom_ev_i32(ev);
-			if (!ev->bad && width > 0 && height > 0) {
-				win->pending_w = width;
-				win->pending_h = height;
-			}
-		} else if (ev->opcode == ATOM_POPUP_DONE && win->ev->close != NULL) {
-			win->ev->close(win->ud);
-		}
-		break;
+		if (dpy->seat_version >= 3)
+			atom_pointer_release(w, dpy->pointer);
+		dpy->pointer = 0;
+		dpy->ptr_focus = NULL;
 	}
-	case ATOM_IF_XDG_TOPLEVEL:
-		if (obj->data == NULL)
-			break;
-		if (ev->opcode == ATOM_TOPLEVEL_CONFIGURE) {
-			struct atom_wl_window *win = obj->data;
-			int32_t width = atom_ev_i32(ev);
-			int32_t height = atom_ev_i32(ev);
-			size_t len;
-			(void)atom_ev_array(ev, &len); /* states */
-			if (!ev->bad && width >= 0 && height >= 0) {
-				win->pending_w = width;
-				win->pending_h = height;
-			}
-		} else if (ev->opcode == ATOM_TOPLEVEL_CLOSE) {
-			struct atom_wl_window *win = obj->data;
-			if (win->ev->close != NULL)
-				win->ev->close(win->ud);
-		}
-		break;
-	case ATOM_IF_LAYER_SURFACE: {
-		struct atom_wl_window *win = obj->data;
-		if (win == NULL)
-			break;
-		if (ev->opcode == ATOM_LAYER_SURFACE_CONFIGURE) {
-			uint32_t serial = atom_ev_u32(ev);
-			uint32_t width = atom_ev_u32(ev), height = atom_ev_u32(ev);
-			if (!ev->bad) {
-				atom_layer_surface_ack_configure(w, win->layer_surface,
-					serial);
-				win->configured = true;
-				win->pending_w = width > INT_MAX ? 0 : (int)width;
-				win->pending_h = height > INT_MAX ? 0 : (int)height;
-				if (win->ev->configure != NULL)
-					win->ev->configure(win->ud, win->pending_w,
-						win->pending_h);
-			}
-		} else if (ev->opcode == ATOM_LAYER_SURFACE_CLOSED &&
-			   win->ev->close != NULL) {
-			win->ev->close(win->ud);
-		}
-		break;
+	if ((caps & ATOM_SEAT_CAP_KEYBOARD) && dpy->keyboard == 0) {
+		dpy->keyboard = atom_seat_get_keyboard(w, dpy->seat, dpy);
+	} else if (!(caps & ATOM_SEAT_CAP_KEYBOARD) && dpy->keyboard != 0) {
+		if (dpy->seat_version >= 3)
+			atom_keyboard_release(w, dpy->keyboard);
+		dpy->keyboard = 0;
+		dpy->repeat_rate = 0;
+		dpy->repeat_delay = 0;
+		lose_keyboard_focus(dpy);
 	}
-	default:
-		/* Surfaces, shm formats, zombies: nothing to do. */
-		break;
+}
+
+static void on_shortcuts_inhibitor(struct atom_wl_display *dpy,
+	struct tam_wire_closure *c, void *data)
+{
+	struct atom_wl_window *win = data;
+	if (win == NULL || c->object_id != win->shortcuts_inhibitor)
+		return;
+	win->shortcuts_confirmed = c->opcode == ATOM_SHORTCUTS_INHIBITOR_ACTIVE &&
+		dpy->keyboard != 0;
+	update_shortcuts_active(win);
+}
+
+static void on_data_device(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)data;
+	struct tam_wire *w = dpy->wire;
+	if (c->opcode == ATOM_DATA_DEVICE_DATA_OFFER) {
+		if (dpy->pending_clip_offer != 0)
+			atom_data_offer_destroy(w, dpy->pending_clip_offer);
+		dpy->pending_clip_offer = c->args[0].n;
+		dpy->pending_clip_mime[0] = '\0';
+	} else if (c->opcode == ATOM_DATA_DEVICE_SELECTION) {
+		uint32_t id = c->args[0].o;
+		if (dpy->clip_offer != 0 && dpy->clip_offer != id)
+			atom_data_offer_destroy(w, dpy->clip_offer);
+		if (id != 0 && id == dpy->pending_clip_offer) {
+			dpy->clip_offer = id;
+			memcpy(dpy->clip_mime, dpy->pending_clip_mime,
+				sizeof(dpy->clip_mime));
+			dpy->pending_clip_offer = 0;
+		} else {
+			dpy->clip_offer = 0;
+			dpy->clip_mime[0] = '\0';
+			if (id != 0)
+				atom_data_offer_destroy(w, id);
+		}
 	}
-	if (ev->bad) {
+}
+
+static void on_data_offer(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)data;
+	if (c->opcode == ATOM_DATA_OFFER_OFFER &&
+	    c->object_id == dpy->pending_clip_offer)
+		pick_mime(dpy->pending_clip_mime, c->args[0].s);
+}
+
+static void on_data_source(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)data;
+	if (c->object_id != dpy->clip_source)
+		return;
+	if (c->opcode == ATOM_DATA_SOURCE_SEND) {
+		if (dpy->clip_text != NULL)
+			write_selection_fd(tam_wire_closure_take_fd(c, 1),
+				dpy->clip_text, dpy->clip_len);
+	} else if (c->opcode == ATOM_DATA_SOURCE_CANCELLED) {
+		atom_data_source_destroy(dpy->wire, dpy->clip_source);
+		dpy->clip_source = 0;
+		free(dpy->clip_text);
+		dpy->clip_text = NULL;
+		dpy->clip_len = 0;
+	}
+}
+
+static void on_primary_device(struct atom_wl_display *dpy,
+	struct tam_wire_closure *c, void *data)
+{
+	(void)data;
+	struct tam_wire *w = dpy->wire;
+	if (c->opcode == ATOM_PRIMARY_DEVICE_DATA_OFFER) {
+		if (dpy->pending_prim_offer != 0)
+			atom_primary_offer_destroy(w, dpy->pending_prim_offer);
+		dpy->pending_prim_offer = c->args[0].n;
+		dpy->pending_prim_mime[0] = '\0';
+	} else if (c->opcode == ATOM_PRIMARY_DEVICE_SELECTION) {
+		uint32_t id = c->args[0].o;
+		if (dpy->prim_offer != 0 && dpy->prim_offer != id)
+			atom_primary_offer_destroy(w, dpy->prim_offer);
+		if (id != 0 && id == dpy->pending_prim_offer) {
+			dpy->prim_offer = id;
+			memcpy(dpy->prim_mime, dpy->pending_prim_mime,
+				sizeof(dpy->prim_mime));
+			dpy->pending_prim_offer = 0;
+		} else {
+			dpy->prim_offer = 0;
+			dpy->prim_mime[0] = '\0';
+			if (id != 0)
+				atom_primary_offer_destroy(w, id);
+		}
+	}
+}
+
+static void on_primary_offer(struct atom_wl_display *dpy,
+	struct tam_wire_closure *c, void *data)
+{
+	(void)data;
+	if (c->opcode == ATOM_PRIMARY_OFFER_OFFER &&
+	    c->object_id == dpy->pending_prim_offer)
+		pick_mime(dpy->pending_prim_mime, c->args[0].s);
+}
+
+static void on_primary_source(struct atom_wl_display *dpy,
+	struct tam_wire_closure *c, void *data)
+{
+	(void)data;
+	if (c->object_id != dpy->prim_source)
+		return;
+	if (c->opcode == ATOM_PRIMARY_SOURCE_SEND) {
+		if (dpy->prim_text != NULL)
+			write_selection_fd(tam_wire_closure_take_fd(c, 1),
+				dpy->prim_text, dpy->prim_len);
+	} else if (c->opcode == ATOM_PRIMARY_SOURCE_CANCELLED) {
+		atom_primary_source_destroy(dpy->wire, dpy->prim_source);
+		dpy->prim_source = 0;
+		free(dpy->prim_text);
+		dpy->prim_text = NULL;
+		dpy->prim_len = 0;
+	}
+}
+
+static void on_wm_base(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)data;
+	if (c->opcode == ATOM_WM_BASE_PING)
+		atom_wm_base_pong(dpy->wire, dpy->wm_base, c->args[0].u);
+}
+
+static void on_xdg_surface(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	struct atom_wl_window *win = data;
+	if (c->opcode != ATOM_XDG_SURFACE_CONFIGURE || win == NULL)
+		return;
+	atom_xdg_surface_ack_configure(dpy->wire, win->xdg_surface, c->args[0].u);
+	win->configured = true;
+	if (win->ev->configure != NULL)
+		win->ev->configure(win->ud, win->pending_w, win->pending_h);
+}
+
+static void on_surface(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)dpy;
+	struct atom_wl_window *win = data;
+	if (c->opcode != ATOM_SURFACE_PREFERRED_BUFFER_SCALE || win == NULL)
+		return;
+	int32_t factor = c->args[0].i;
+	if (factor >= 1 && factor <= 8 &&
+	    (win->viewport == 0 || win->fractional == 0)) {
+		win->buffer_scale = factor;
+		if (win->ev->scale != NULL)
+			win->ev->scale(win->ud, (uint32_t)factor * 120u);
+	}
+}
+
+static void on_fractional_scale(struct atom_wl_display *dpy,
+	struct tam_wire_closure *c, void *data)
+{
+	(void)dpy;
+	struct atom_wl_window *win = data;
+	if (c->opcode != ATOM_FRACTIONAL_PREFERRED_SCALE || win == NULL)
+		return;
+	uint32_t scale = c->args[0].u;
+	if (scale >= 120 && scale <= 120 * 8 && win->ev->scale != NULL)
+		win->ev->scale(win->ud, scale);
+}
+
+static void on_popup(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)dpy;
+	struct atom_wl_window *win = data;
+	if (win == NULL)
+		return;
+	if (c->opcode == ATOM_POPUP_CONFIGURE) {
+		/* The first two are x and y, relative to the parent. */
+		if (c->args[2].i > 0 && c->args[3].i > 0) {
+			win->pending_w = c->args[2].i;
+			win->pending_h = c->args[3].i;
+		}
+	} else if (c->opcode == ATOM_POPUP_DONE && win->ev->close != NULL) {
+		win->ev->close(win->ud);
+	}
+}
+
+static void on_toplevel(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+	void *data)
+{
+	(void)dpy;
+	struct atom_wl_window *win = data;
+	if (win == NULL)
+		return;
+	if (c->opcode == ATOM_TOPLEVEL_CONFIGURE) {
+		if (c->args[0].i >= 0 && c->args[1].i >= 0) {
+			win->pending_w = c->args[0].i;
+			win->pending_h = c->args[1].i;
+		}
+	} else if (c->opcode == ATOM_TOPLEVEL_CLOSE && win->ev->close != NULL) {
+		win->ev->close(win->ud);
+	}
+}
+
+static void on_layer_surface(struct atom_wl_display *dpy,
+	struct tam_wire_closure *c, void *data)
+{
+	struct atom_wl_window *win = data;
+	if (win == NULL)
+		return;
+	if (c->opcode == ATOM_LAYER_SURFACE_CONFIGURE) {
+		uint32_t width = c->args[1].u, height = c->args[2].u;
+		atom_layer_surface_ack_configure(dpy->wire, win->layer_surface,
+			c->args[0].u);
+		win->configured = true;
+		win->pending_w = width > INT_MAX ? 0 : (int)width;
+		win->pending_h = height > INT_MAX ? 0 : (int)height;
+		if (win->ev->configure != NULL)
+			win->ev->configure(win->ud, win->pending_w, win->pending_h);
+	} else if (c->opcode == ATOM_LAYER_SURFACE_CLOSED &&
+		   win->ev->close != NULL) {
+		win->ev->close(win->ud);
+	}
+}
+
+/* Who handles the events of each interface. data is what the object was
+ * created with. Interfaces not listed send nothing we need. */
+static const struct {
+	const struct tam_wire_interface *iface;
+	void (*handle)(struct atom_wl_display *dpy, struct tam_wire_closure *c,
+		void *data);
+} handlers[] = {
+	{ &tam_wire_pointer_interface, on_pointer },
+	{ &tam_wire_keyboard_interface, on_keyboard },
+	{ &tam_wire_callback_interface, on_callback },
+	{ &tam_wire_buffer_interface, on_buffer },
+	{ &tam_wire_surface_interface, on_surface },
+	{ &tam_wire_xdg_wm_base_interface, on_wm_base },
+	{ &tam_wire_xdg_surface_interface, on_xdg_surface },
+	{ &tam_wire_xdg_toplevel_interface, on_toplevel },
+	{ &tam_wire_xdg_popup_interface, on_popup },
+	{ &tam_wire_zwlr_layer_surface_v1_interface, on_layer_surface },
+	{ &tam_wire_wp_fractional_scale_v1_interface, on_fractional_scale },
+	{ &tam_wire_zwp_text_input_v3_interface, on_text_input },
+	{ &tam_wire_data_device_interface, on_data_device },
+	{ &tam_wire_data_offer_interface, on_data_offer },
+	{ &tam_wire_data_source_interface, on_data_source },
+	{ &tam_wire_zwp_primary_selection_device_v1_interface, on_primary_device },
+	{ &tam_wire_zwp_primary_selection_offer_v1_interface, on_primary_offer },
+	{ &tam_wire_zwp_primary_selection_source_v1_interface, on_primary_source },
+	{ &tam_wire_zwp_keyboard_shortcuts_inhibitor_v1_interface,
+		on_shortcuts_inhibitor },
+	{ &tam_wire_seat_interface, on_seat },
+	{ &tam_wire_output_interface, on_output },
+	{ &tam_wire_registry_interface, on_registry },
+};
+
+static int dispatch_one(struct atom_wl_display *dpy, struct tam_wire_closure *c)
+{
+	const struct tam_wire_interface *iface = c->object->iface;
+
+	if (iface == &tam_wire_display_interface) {
+		/* libtam-wire has already freed the id of a delete_id. */
+		if (c->opcode != ATOM_DISPLAY_ERROR)
+			return 0;
 		snprintf(dpy->err, sizeof(dpy->err),
-			"malformed message from the compositor (object %u, "
-			"opcode %u)", ev->object, ev->opcode);
+			"compositor reported error %u on object %u: %s",
+			c->args[1].u, c->args[0].o, c->args[2].s);
 		return -1;
 	}
+	for (size_t i = 0; i < sizeof(handlers) / sizeof(handlers[0]); i++) {
+		if (handlers[i].iface == iface) {
+			/* c->object may move when a handler creates an object, so
+			 * handlers get what they need from it here. */
+			handlers[i].handle(dpy, c, c->object->data);
+			break;
+		}
+	}
 	return 0;
+}
+
+static int connection_lost(struct atom_wl_display *dpy, const char *what,
+	const struct tam_wire_error *err)
+{
+	dpy->closed = err->code == TAM_WIRE_DISCONNECTED;
+	if (dpy->closed)
+		snprintf(dpy->err, sizeof(dpy->err),
+			"the compositor closed the connection");
+	else
+		snprintf(dpy->err, sizeof(dpy->err), "%s: %s", what, err->message);
+	return -1;
 }
 
 int atom_wl_display_dispatch(struct atom_wl_display *dpy)
 {
+	struct tam_wire_error err = {0};
 	for (;;) {
-		long got = atom_wire_read(&dpy->wire);
-		/* A close with our requests still unread arrives as a reset. */
-		if (got == 0 || (got < 0 && errno == ECONNRESET)) {
-			dpy->closed = true;
-			snprintf(dpy->err, sizeof(dpy->err),
-				"the compositor closed the connection");
-			return -1;
-		}
-		if (got < 0) {
-			if (errno == EAGAIN || errno == EWOULDBLOCK)
-				break;
-			snprintf(dpy->err, sizeof(dpy->err),
-				"reading from the compositor: %s",
-				strerror(errno));
-			return -1;
-		}
-		struct atom_wire_event ev;
+		long got = tam_wire_read(dpy->wire, &err);
+		if (got == -2) /* nothing more to read */
+			return 0;
+		if (got <= 0)
+			return connection_lost(dpy, "reading from the compositor",
+				&err);
+		struct tam_wire_closure c;
 		int r;
-		while ((r = atom_wire_next(&dpy->wire, &ev)) == 1) {
-			if (dispatch_one(dpy, &ev) != 0)
+		while ((r = tam_wire_next(dpy->wire, &c, &err)) == 1) {
+			int stop = dispatch_one(dpy, &c);
+			tam_wire_closure_release(&c);
+			if (stop != 0)
 				return -1;
 		}
-		if (r < 0 || dpy->wire.failed) {
-			snprintf(dpy->err, sizeof(dpy->err),
-				"broken message stream from the compositor");
-			return -1;
-		}
+		if (r < 0)
+			return connection_lost(dpy,
+				"malformed message from the compositor", &err);
 	}
-	return 0;
 }
 
 int atom_wl_display_flush(struct atom_wl_display *dpy)
 {
-	int r = atom_wire_flush(&dpy->wire);
+	struct tam_wire_error err = {0};
+	int r = tam_wire_flush(dpy->wire, &err);
 	if (r < 0)
 		snprintf(dpy->err, sizeof(dpy->err),
-			"writing to the compositor: %s", strerror(errno));
+			"writing to the compositor: %s", err.message);
 	return r;
 }
 
@@ -1159,14 +1078,14 @@ int atom_wl_display_flush(struct atom_wl_display *dpy)
 static int roundtrip(struct atom_wl_display *dpy)
 {
 	dpy->synced = false;
-	dpy->sync_cb = atom_wl_display_sync(&dpy->wire, NULL);
+	dpy->sync_cb = atom_wl_display_sync(dpy->wire, NULL);
 	if (dpy->sync_cb == 0)
 		return -1;
 	while (!dpy->synced) {
 		int f = atom_wl_display_flush(dpy);
 		if (f < 0)
 			return -1;
-		struct pollfd p = { dpy->wire.fd, POLLIN, 0 };
+		struct pollfd p = { tam_wire_fd(dpy->wire), POLLIN, 0 };
 		if (f > 0)
 			p.events |= POLLOUT;
 		if (poll(&p, 1, 5000) <= 0) {
@@ -1190,11 +1109,19 @@ static int roundtrip(struct atom_wl_display *dpy)
 int atom_wl_display_open(struct atom_wl_display *dpy)
 {
 	memset(dpy, 0, sizeof(*dpy));
-	dpy->wire.fd = -1;
-	if (atom_wire_connect(&dpy->wire, dpy->err, sizeof(dpy->err)) != 0)
+	struct tam_wire_error err = {0};
+	int fd = tam_wire_connect(&err);
+	if (fd >= 0) {
+		dpy->wire = tam_wire_create(fd, TAM_WIRE_CLIENT, &err);
+		if (dpy->wire == NULL)
+			close(fd);
+	}
+	if (dpy->wire == NULL) {
+		snprintf(dpy->err, sizeof(dpy->err), "%s", err.message);
 		return -1;
+	}
 
-	struct atom_wire *w = &dpy->wire;
+	struct tam_wire *w = dpy->wire;
 	dpy->registry = atom_wl_display_get_registry(w, dpy);
 	if (dpy->registry == 0 || roundtrip(dpy) != 0) {
 		atom_wl_display_close(dpy);
@@ -1228,24 +1155,24 @@ int atom_wl_display_open(struct atom_wl_display *dpy)
 void atom_wl_display_close(struct atom_wl_display *dpy)
 {
 	ti_reset_pending(dpy);
-	if (dpy->text_input != 0 && dpy->wire.fd >= 0) {
-		atom_text_input_destroy(&dpy->wire, dpy->text_input);
-		dpy->text_input = 0;
-	}
 	free(dpy->clip_text);
 	free(dpy->prim_text);
 	dpy->clip_text = dpy->prim_text = NULL;
-	if (dpy->wire.fd >= 0) {
-		if (dpy->shortcuts_inhibit_mgr != 0)
-			atom_shortcuts_inhibit_mgr_destroy(&dpy->wire, dpy->shortcuts_inhibit_mgr);
-		(void)atom_wire_flush(&dpy->wire);
-		atom_wire_close(&dpy->wire);
-	}
+	if (dpy->wire == NULL)
+		return;
+	if (dpy->text_input != 0)
+		atom_text_input_destroy(dpy->wire, dpy->text_input);
+	dpy->text_input = 0;
+	if (dpy->shortcuts_inhibit_mgr != 0)
+		atom_shortcuts_inhibit_mgr_destroy(dpy->wire, dpy->shortcuts_inhibit_mgr);
+	(void)tam_wire_flush(dpy->wire, NULL);
+	tam_wire_destroy(dpy->wire);
+	dpy->wire = NULL;
 }
 
 int atom_wl_display_fd(const struct atom_wl_display *dpy)
 {
-	return dpy->wire.fd;
+	return tam_wire_fd(dpy->wire);
 }
 
 void atom_wl_display_repeat_info(const struct atom_wl_display *dpy, int32_t *rate,
@@ -1269,7 +1196,7 @@ int atom_wl_window_open_on(struct atom_wl_window *win, struct atom_wl_display *d
 		return -1;
 	}
 
-	struct atom_wire *w = &dpy->wire;
+	struct tam_wire *w = dpy->wire;
 	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);
 	if (win->surface == 0) {
 		snprintf(dpy->err, sizeof(dpy->err), "cannot create surface");
@@ -1319,7 +1246,7 @@ int atom_wl_popup_open_on(struct atom_wl_window *win, struct atom_wl_window *par
 	    (serial != 0 && (dpy->seat == 0 || (serial != dpy->input_serial &&
 	    serial != dpy->pointer_enter_serial))))
 		return -1;
-	struct atom_wire *w = &dpy->wire;
+	struct tam_wire *w = dpy->wire;
 	uint32_t pos = atom_wm_base_create_positioner(w, dpy->wm_base);
 	if (pos == 0)
 		return -1;
@@ -1370,7 +1297,7 @@ int atom_wl_popup_reposition(struct atom_wl_window *win,
 	    win->dpy->wm_base_version < 3 || width <= 0 || height <= 0 ||
 	    anchor.w <= 0 || anchor.h <= 0)
 		return -1;
-	struct atom_wire *w = &win->dpy->wire;
+	struct tam_wire *w = win->dpy->wire;
 	uint32_t pos = atom_wm_base_create_positioner(w, win->dpy->wm_base);
 	if (pos == 0)
 		return -1;
@@ -1419,7 +1346,7 @@ int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dp
 	win->output = output;
 	win->layer_anchor = anchor;
 
-	struct atom_wire *w = &dpy->wire;
+	struct tam_wire *w = dpy->wire;
 	win->surface = atom_compositor_create_surface(w, dpy->compositor, win);
 	if (win->surface == 0) {
 		snprintf(dpy->err, sizeof(dpy->err), "cannot create surface");
@@ -1447,6 +1374,8 @@ int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dp
 			win->surface, win);
 	}
 	win->layer_unsent = true;
+	win->next_layer = dpy->layers;
+	dpy->layers = win;
 	return 0;
 }
 
@@ -1456,14 +1385,14 @@ void atom_wl_layer_commit(struct atom_wl_window *win)
 		return;
 	/* The first commit, with no buffer, asks for the first configure. */
 	win->layer_unsent = false;
-	atom_surface_commit(&win->dpy->wire, win->surface);
+	atom_surface_commit(win->dpy->wire, win->surface);
 }
 
 void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone)
 {
 	if (win == NULL || win->dpy == NULL || win->layer_surface == 0)
 		return;
-	atom_layer_surface_set_exclusive_zone(&win->dpy->wire,
+	atom_layer_surface_set_exclusive_zone(win->dpy->wire,
 		win->layer_surface, zone);
 }
 
@@ -1471,7 +1400,7 @@ void atom_wl_layer_set_keyboard(struct atom_wl_window *win, bool exclusive)
 {
 	if (win == NULL || win->dpy == NULL || win->layer_surface == 0)
 		return;
-	atom_layer_surface_set_keyboard_interactivity(&win->dpy->wire,
+	atom_layer_surface_set_keyboard_interactivity(win->dpy->wire,
 		win->layer_surface, exclusive ? 1 : 0);
 }
 
@@ -1480,7 +1409,7 @@ void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,
 {
 	if (win == NULL || win->dpy == NULL || win->layer_surface == 0)
 		return;
-	atom_layer_surface_set_margin(&win->dpy->wire, win->layer_surface,
+	atom_layer_surface_set_margin(win->dpy->wire, win->layer_surface,
 		top, right, bottom, left);
 }
 
@@ -1489,8 +1418,15 @@ void atom_wl_window_close(struct atom_wl_window *win)
 	struct atom_wl_display *dpy = win->dpy;
 	if (dpy == NULL)
 		return;
-	struct atom_wire *w = &dpy->wire;
+	struct tam_wire *w = dpy->wire;
 
+	for (struct atom_wl_window **at = &dpy->layers; *at != NULL;
+	     at = &(*at)->next_layer) {
+		if (*at == win) {
+			*at = win->next_layer;
+			break;
+		}
+	}
 	if (dpy->kbd_focus == win)
 		dpy->kbd_focus = NULL;
 	if (dpy->ptr_focus == win) {
@@ -1499,7 +1435,7 @@ void atom_wl_window_close(struct atom_wl_window *win)
 	}
 	if (dpy->ti_focus == win) {
 		ti_reset_pending(dpy);
-		if (dpy->text_input != 0 && dpy->ti_enabled && w->fd >= 0) {
+		if (dpy->text_input != 0 && dpy->ti_enabled && w != NULL) {
 			atom_text_input_disable(w, dpy->text_input);
 			atom_text_input_commit(w, dpy->text_input);
 			dpy->ti_commit_serial++;
@@ -1510,10 +1446,10 @@ void atom_wl_window_close(struct atom_wl_window *win)
 	for (int i = 0; i < 2; i++)
 		atom_buffer_free(&win->bufs[i], w);
 	if (win->frame_cb != 0) {
-		atom_wire_zombie(w, win->frame_cb);
+		tam_wire_object_remove(w, win->frame_cb);
 		win->frame_cb = 0;
 	}
-	if (w->fd >= 0) {
+	if (w != NULL) {
 		if (win->shortcuts_inhibitor != 0)
 			atom_shortcuts_inhibit_destroy(w, win->shortcuts_inhibitor);
 		if (win->fractional != 0)
@@ -1550,10 +1486,10 @@ struct atom_buffer *atom_wl_window_buffer(struct atom_wl_window *win, int width,
 		struct atom_buffer *b = &win->bufs[i];
 		if (b->id == 0 || !b->busy || b->width != width ||
 		    b->height != height) {
-			atom_buffer_free(b, &dpy->wire);
-			int (*create)(struct atom_buffer *, struct atom_wire *, uint32_t, int, int) =
+			atom_buffer_free(b, dpy->wire);
+			int (*create)(struct atom_buffer *, struct tam_wire *, uint32_t, int, int) =
 				win->argb ? atom_buffer_create_argb : atom_buffer_create;
-			if (create(b, &dpy->wire, dpy->shm, width, height) != 0)
+			if (create(b, dpy->wire, dpy->shm, width, height) != 0)
 				return NULL;
 			return b;
 		}
@@ -1570,7 +1506,7 @@ bool atom_wl_window_can_scale(const struct atom_wl_window *win)
 void atom_wl_window_present_damage(struct atom_wl_window *win, struct atom_buffer *b,
 	int width, int height, const struct atom_wl_rect *rects, size_t nrects)
 {
-	struct atom_wire *w = &win->dpy->wire;
+	struct tam_wire *w = win->dpy->wire;
 	if (win->viewport != 0) {
 		if (width != win->dest_w || height != win->dest_h) {
 			atom_viewport_set_destination(w, win->viewport, width,
@@ -1612,7 +1548,7 @@ void atom_wl_window_set_title(struct atom_wl_window *win, const char *title)
 {
 	if (win->dpy == NULL || win->toplevel == 0 || title == NULL)
 		return;
-	atom_toplevel_set_title(&win->dpy->wire, win->toplevel, title);
+	atom_toplevel_set_title(win->dpy->wire, win->toplevel, title);
 }
 
 void atom_wl_window_set_cursor(struct atom_wl_window *win, uint32_t shape)
@@ -1623,14 +1559,14 @@ void atom_wl_window_set_cursor(struct atom_wl_window *win, uint32_t shape)
 	struct atom_wl_display *dpy = win->dpy;
 	if (dpy != NULL && dpy->ptr_focus == win &&
 	    dpy->cursor_shape_dev != 0 && dpy->pointer_enter_serial != 0)
-		atom_cursor_shape_set(&dpy->wire, dpy->cursor_shape_dev,
+		atom_cursor_shape_set(dpy->wire, dpy->cursor_shape_dev,
 			dpy->pointer_enter_serial, shape);
 }
 
 bool atom_wl_window_shortcuts_inhibit_available(const struct atom_wl_window *win)
 {
 	const struct atom_wl_display *dpy = win->dpy;
-	return dpy != NULL && dpy->wire.fd >= 0 && dpy->seat != 0 &&
+	return dpy != NULL && dpy->wire != NULL && dpy->seat != 0 &&
 		dpy->shortcuts_inhibit_mgr != 0 && win->toplevel != 0;
 }
 
@@ -1646,12 +1582,12 @@ bool atom_wl_window_inhibit_shortcuts(struct atom_wl_window *win, bool enabled)
 		if (!atom_wl_window_shortcuts_inhibit_available(win))
 			return false;
 		if (win->shortcuts_inhibitor == 0)
-			win->shortcuts_inhibitor = atom_shortcuts_inhibit_create(&dpy->wire,
+			win->shortcuts_inhibitor = atom_shortcuts_inhibit_create(dpy->wire,
 				dpy->shortcuts_inhibit_mgr, win->surface, dpy->seat, win);
 		return win->shortcuts_inhibitor != 0;
 	}
 	if (win->shortcuts_inhibitor != 0) {
-		atom_shortcuts_inhibit_destroy(&dpy->wire, win->shortcuts_inhibitor);
+		atom_shortcuts_inhibit_destroy(dpy->wire, win->shortcuts_inhibitor);
 		win->shortcuts_inhibitor = 0;
 		win->shortcuts_confirmed = false;
 		update_shortcuts_active(win);
@@ -1669,23 +1605,23 @@ bool atom_wl_window_set_clipboard(struct atom_wl_window *win, const char *text,
 	char *copy = dup_text(text, len);
 	if (copy == NULL)
 		return false;
-	uint32_t source = atom_data_mgr_create_source(&dpy->wire, dpy->data_mgr, dpy);
+	uint32_t source = atom_data_mgr_create_source(dpy->wire, dpy->data_mgr, dpy);
 	if (source == 0) {
 		free(copy);
 		return false;
 	}
 	if (dpy->clip_source != 0)
-		atom_data_source_destroy(&dpy->wire, dpy->clip_source);
+		atom_data_source_destroy(dpy->wire, dpy->clip_source);
 	free(dpy->clip_text);
 	dpy->clip_text = copy;
 	dpy->clip_len = len;
 	dpy->clip_source = source;
-	atom_data_source_offer(&dpy->wire, source, "text/plain;charset=utf-8");
-	atom_data_source_offer(&dpy->wire, source, "text/plain");
-	atom_data_source_offer(&dpy->wire, source, "UTF8_STRING");
-	atom_data_device_set_selection(&dpy->wire, dpy->data_device,
+	atom_data_source_offer(dpy->wire, source, "text/plain;charset=utf-8");
+	atom_data_source_offer(dpy->wire, source, "text/plain");
+	atom_data_source_offer(dpy->wire, source, "UTF8_STRING");
+	atom_data_device_set_selection(dpy->wire, dpy->data_device,
 		source, dpy->last_serial);
-	return !dpy->wire.failed;
+	return !tam_wire_failed(dpy->wire);
 }
 
 void atom_wl_window_set_primary(struct atom_wl_window *win, const char *text, size_t len)
@@ -1697,24 +1633,24 @@ void atom_wl_window_set_primary(struct atom_wl_window *win, const char *text, si
 	char *copy = dup_text(text, len);
 	if (copy == NULL)
 		return;
-	uint32_t source = atom_primary_mgr_create_source(&dpy->wire, dpy->primary_mgr, dpy);
+	uint32_t source = atom_primary_mgr_create_source(dpy->wire, dpy->primary_mgr, dpy);
 	if (source == 0) {
 		free(copy);
 		return;
 	}
 	if (dpy->prim_source != 0) {
-		atom_primary_source_destroy(&dpy->wire, dpy->prim_source);
+		atom_primary_source_destroy(dpy->wire, dpy->prim_source);
 		dpy->prim_source = 0;
 	}
 	free(dpy->prim_text);
 	dpy->prim_text = copy;
 	dpy->prim_len = len;
 	dpy->prim_source = source;
-	atom_primary_source_offer(&dpy->wire, dpy->prim_source,
+	atom_primary_source_offer(dpy->wire, dpy->prim_source,
 		"text/plain;charset=utf-8");
-	atom_primary_source_offer(&dpy->wire, dpy->prim_source, "text/plain");
-	atom_primary_source_offer(&dpy->wire, dpy->prim_source, "UTF8_STRING");
-	atom_primary_device_set_selection(&dpy->wire, dpy->primary_device,
+	atom_primary_source_offer(dpy->wire, dpy->prim_source, "text/plain");
+	atom_primary_source_offer(dpy->wire, dpy->prim_source, "UTF8_STRING");
+	atom_primary_device_set_selection(dpy->wire, dpy->primary_device,
 		dpy->prim_source, dpy->last_serial);
 }
 
@@ -1738,9 +1674,9 @@ int atom_wl_window_paste(struct atom_wl_window *win, bool primary)
 		return -1;
 	}
 	if (primary)
-		atom_primary_offer_receive(&dpy->wire, offer, mime, p[1]);
+		atom_primary_offer_receive(dpy->wire, offer, mime, p[1]);
 	else
-		atom_data_offer_receive(&dpy->wire, offer, mime, p[1]);
+		atom_data_offer_receive(dpy->wire, offer, mime, p[1]);
 	close(p[1]);
 	return p[0];
 }
@@ -1766,9 +1702,9 @@ void atom_wl_window_set_cursor_rect(struct atom_wl_window *win, int32_t x, int32
 	win->ti_rect_valid = true;
 	win->ti_rect_sent = false;
 	if (dpy->text_input != 0 && dpy->ti_focus == win && dpy->ti_enabled) {
-		atom_text_input_set_cursor_rectangle(&dpy->wire, dpy->text_input,
+		atom_text_input_set_cursor_rectangle(dpy->wire, dpy->text_input,
 			x, y, width, height);
-		atom_text_input_commit(&dpy->wire, dpy->text_input);
+		atom_text_input_commit(dpy->wire, dpy->text_input);
 		dpy->ti_commit_serial++;
 		win->ti_rect_sent = true;
 	}
@@ -1780,8 +1716,8 @@ void atom_wl_window_text_input_disable(struct atom_wl_window *win)
 	if (dpy == NULL || dpy->ti_focus != win || !dpy->ti_enabled)
 		return;
 	ti_reset_pending(dpy);
-	atom_text_input_disable(&dpy->wire, dpy->text_input);
-	atom_text_input_commit(&dpy->wire, dpy->text_input);
+	atom_text_input_disable(dpy->wire, dpy->text_input);
+	atom_text_input_commit(dpy->wire, dpy->text_input);
 	dpy->ti_commit_serial++;
 	dpy->ti_enabled = dpy->ti_wait_for_done = false;
 	win->ti_rect_sent = win->ti_surrounding_sent = false;
@@ -1794,7 +1730,7 @@ void atom_wl_window_text_input_state(struct atom_wl_window *win, const char *tex
 	if (dpy == NULL || dpy->ti_focus != win || dpy->ti_wait_for_done ||
 	    strlen(text) > 4000)
 		return;
-	struct atom_wire *wire = &dpy->wire;
+	struct tam_wire *wire = dpy->wire;
 	uint32_t ti = dpy->text_input;
 	bool enable = !dpy->ti_enabled;
 	bool surrounding = enable || !win->ti_surrounding_sent ||

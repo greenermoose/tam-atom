@@ -18,6 +18,7 @@ libtam's P11 have the slices that move them.
 | `tam_utf8_decode` (`tam_uni.h`) | every string tam-atom measures or draws |
 | `tam_kbd_*` (`tam_kbd.h`) | keys held, modifiers, layouts, what a key types |
 | `tam_ttf_*`, `tam_raster*` (`tam_font.h`) | glyph outlines, kerning, filling |
+| `tam_wire_*` (`tam_wire.h`) | Wayland messages, object ids, descriptors, protocol tables |
 | `tam_log_warn`, `tam_log_error` | messages about themes and the display |
 
 Apps built on tam-atom use the rest of libtam directly: `tam_str_*`,
@@ -27,8 +28,8 @@ never duplicates them.
 ## What stays in tam-atom
 
 Drawing, choosing fonts, laying out text, themes, windows and widgets.
-The names of keys in shortcuts (`src/keys/names.c`) stay too. The Wayland
-codec (`src/wl/conn.c`, `src/wl/proto.c`) is still here and moves later.
+The names of keys in shortcuts (`src/keys/names.c`) stay too, and so do
+the Wayland requests by name (`src/wl/proto.c`).
 
 ## Loop and wire ownership
 
@@ -36,9 +37,11 @@ The API in `include/atom/loop.h` wraps libtam's `tam_loop`. The window
 owns its redraw job and cancels it before freeing the root. The loop owns
 dispatch and cancellation, including jobs in the running batch.
 
-The toolkit still uses its own client codec in `src/wl/conn.c`. It moves
-to the experimental libtam-wire archive in P09. The move needs
-equivalent tests for descriptor ownership, id reuse and buffer release.
+libtam-wire owns the socket, the object ids and the queued descriptors.
+A descriptor in an event is closed after its handler returns, unless the
+handler takes it. An object we destroy keeps its id until the compositor
+confirms, and its late events are dropped. `src/wl/window.c` has one
+handler for each interface.
 
 ## Linking
 
@@ -49,7 +52,8 @@ cc app.c -I$HOME/.local/include $HOME/.local/lib/libatom.a \
 
 or `pkg-config --cflags --libs tam-atom libtam-keymap libtam`. Order matters for
 static archives: `libatom.a`, `libtam-keymap.a`, `libtam.a`, `-lm` last.
-`libatom.a` carries the libtam-font objects, so that archive is not named.
+`libatom.a` carries the libtam-font and libtam-wire objects, so those
+archives are not named.
 
 ## Compose and widget editing
 

@@ -156,7 +156,7 @@ the next work slice for tam-atom" to continue.
 |---|---|---|
 | 0.6.17 | TrueType and filling come from libtam-font (LG02) | Done (2026-12-25) |
 | 0.6.18 | Keyboard state and layouts come from libtam's `tam_kbd` (LG03) | Done (2026-12-25) |
-| next | Wayland requests go through libtam-wire (LG05) | Planned |
+| 0.6.19 | Wayland requests go through libtam-wire (LG05) | Done (2026-12-25), not yet tried on screen |
 | 0.9.0 | tam-last has no copies of shared layers (LG06) | Planned |
 | 0.9.1 | API review, man pages, examples | Planned |
 | 1.0.0 | API frozen; ready for the tam-gooee consolidation (D269) | Planned |

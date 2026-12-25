@@ -9,6 +9,10 @@
 #include "check.h"
 #include "atom/atom.h"
 #include "atom/proto.h"
+#include "peer.h"
+#include <tam_wire_primary_selection_protocol.h>
+#include <tam_wire_protocol.h>
+#include <tam_wire_text_input_protocol.h>
 #include "win.h"
 #include "scroll.h"
 
@@ -602,19 +606,19 @@ static void test_entry(unsigned scale)
 	settle();
 }
 
-static int receive_request(struct atom_wire *server, struct atom_wl_display *dpy,
+static int receive_request(struct peer *server, struct atom_wl_display *dpy,
 	uint32_t offer, bool primary)
 {
 	CHECK(atom_wl_display_flush(dpy) == 0);
-	CHECK(atom_wire_read(server) > 0);
-	struct atom_wire_event event;
-	if (atom_wire_next(server, &event) != 1) {
+	CHECK(peer_read(server) > 0);
+	struct peer_event event;
+	if (peer_next(server, &event) != 1) {
 		CHECK(false);
 		return -1;
 	}
 	CHECK(event.object == offer && event.opcode == (primary ? 0 : 1));
-	CHECK(strcmp(atom_ev_str(&event), "text/plain") == 0);
-	return atom_ev_fd(&event);
+	CHECK(strcmp(ev_str(&event), "text/plain") == 0);
+	return ev_fd(&event);
 }
 
 /* Enter ends a pending dead key: the next letter is plain. */
@@ -723,12 +727,17 @@ static void test_entry_paste(void)
 		CHECK(false);
 		return;
 	}
-	struct atom_wire server;
-	atom_wire_init(&server, sockets[1]);
+	struct peer server;
+	peer_init(&server, sockets[1]);
 	struct atom_wl_display dpy = {0};
-	atom_wire_init(&dpy.wire, sockets[0]);
-	dpy.clip_offer = ATOM_WIRE_SERVER_ID_START;
+	dpy.wire = tam_wire_create(sockets[0], TAM_WIRE_CLIENT, NULL);
+	dpy.clip_offer = TAM_WIRE_SERVER_ID_MIN;
 	dpy.prim_offer = dpy.clip_offer + 1;
+	CHECK(tam_wire_object_add(dpy.wire, dpy.clip_offer,
+		&tam_wire_data_offer_interface, 3, NULL, NULL) == 0);
+	CHECK(tam_wire_object_add(dpy.wire, dpy.prim_offer,
+		&tam_wire_zwp_primary_selection_offer_v1_interface, 1, NULL,
+		NULL) == 0);
 	strcpy(dpy.clip_mime, "text/plain");
 	strcpy(dpy.prim_mime, "text/plain");
 	atom_widget *win = atom_win_offscreen(250, 150, 120);
@@ -781,8 +790,8 @@ static void test_entry_paste(void)
 	CHECK(!atom_focused(other) && strcmp(atom_entry_text_get(other), "focus") == 0);
 	atom_del(win);
 	settle();
-	atom_wire_close(&server);
-	atom_wire_close(&dpy.wire);
+	peer_close(&server);
+	tam_wire_destroy(dpy.wire);
 }
 
 /* A compositor that goes away is told apart from one that breaks the
@@ -796,7 +805,7 @@ static void test_display_closed(void)
 			return;
 		}
 		struct atom_wl_display dpy = {0};
-		atom_wire_init(&dpy.wire, sockets[0]);
+		dpy.wire = tam_wire_create(sockets[0], TAM_WIRE_CLIENT, NULL);
 		if (round == 1)
 			CHECK(write(sockets[0], "unread", 6) == 6);
 		if (round == 2) {
@@ -806,7 +815,7 @@ static void test_display_closed(void)
 		close(sockets[1]);
 		CHECK(atom_wl_display_dispatch(&dpy) == -1);
 		CHECK(dpy.closed == (round != 2));
-		atom_wire_close(&dpy.wire);
+		tam_wire_destroy(dpy.wire);
 	}
 }
 
@@ -1582,7 +1591,7 @@ static void test_entry_session_keymap(void)
 	CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
 	struct atom_wl_display dpy;
 	memset(&dpy, 0, sizeof(dpy));
-	atom_wire_init(&dpy.wire, sv[0]);
+	dpy.wire = tam_wire_create(sv[0], TAM_WIRE_CLIENT, NULL);
 	const struct tam_keymap_spec spec = { .layouts = "us,de",
 		.options = "compose:menu,compose:caps" };
 	CHECK(tam_keymap_compile(&dpy.keymap, &spec, NULL) == TAM_KEYMAP_OK);
@@ -1625,13 +1634,13 @@ static void test_entry_session_keymap(void)
 	CHECK(strcmp(atom_entry_text_get(field), "z") == 0);
 
 	/* A password entry sends the input method no surrounding text. */
-	dpy.text_input = atom_wire_new_id(&dpy.wire, ATOM_IF_TEXT_INPUT, &dpy);
+	dpy.text_input = object(&dpy, &tam_wire_zwp_text_input_v3_interface, &dpy);
 	dpy.ti_focus = &atom__win(win)->wl;
 	atom__win(win)->keyboard_inside = true;
 	CHECK(atom_win_render(win) != NULL);
 	CHECK(atom_wl_display_flush(&dpy) == 0);
 	atom__entry_ime_sync(field);
-	CHECK(dpy.ti_enabled && atom_wire_pending(&dpy.wire));
+	CHECK(dpy.ti_enabled && tam_wire_wants_write(dpy.wire));
 	atom_focus(secret);
 	CHECK(atom_entry_text_set(secret, "hunter2") == 0);
 	CHECK(atom_wl_display_flush(&dpy) == 0);
@@ -1639,14 +1648,14 @@ static void test_entry_session_keymap(void)
 	CHECK(!dpy.ti_enabled);
 	CHECK(atom_wl_display_flush(&dpy) == 0);
 	atom__entry_ime_sync(secret);
-	CHECK(!atom_wire_pending(&dpy.wire));
+	CHECK(!tam_wire_wants_write(dpy.wire));
 	atom__entry_ime_batch(secret, 0, 0, "x", NULL, 0);
 	CHECK(strcmp(atom_entry_text_get(secret), "hunter2") == 0);
 
 	atom__win(win)->wl.dpy = NULL;
 	atom_del(win);
 	settle();
-	atom_wire_close(&dpy.wire);
+	tam_wire_destroy(dpy.wire);
 	close(sv[1]);
 }
 

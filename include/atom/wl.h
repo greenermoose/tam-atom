@@ -1,5 +1,5 @@
 /* Shared Wayland display connection (globals, seat, clipboard, IME) and
- * per-window xdg-shell toplevels on our own Wayland wire code. */
+ * per-window xdg-shell toplevels, on libtam-wire. */
 #ifndef ATOM_WINDOW_H
 #define ATOM_WINDOW_H
 
@@ -10,9 +10,9 @@
 #include <stdint.h>
 
 #include "atom/shm.h"
-#include "atom/wire.h"
 
 struct atom_wl_window;
+struct tam_wire;
 
 /* Outputs the compositor advertised. The global name is used to notice
  * removal; the bound object id is what a layer surface attaches to. */
@@ -62,11 +62,12 @@ struct atom_wl_window_events {
 
 /* One Wayland connection shared by 0..N windows in the process. */
 struct atom_wl_display {
-	struct atom_wire wire;
+	struct tam_wire *wire; /* NULL when closed */
 	uint32_t registry, compositor, shm, seat, wm_base;
 	uint32_t layer_shell;
 	struct atom_wl_output outputs[ATOM_WL_OUTPUTS];
 	size_t noutputs;
+	struct atom_wl_window *layers; /* open layer surfaces, by next_layer */
 	uint32_t viewporter, fractional_manager;
 	uint32_t cursor_shape_mgr, cursor_shape_dev;
 	uint32_t shortcuts_inhibit_mgr;
@@ -123,6 +124,7 @@ struct atom_wl_window {
 	struct atom_wl_display *dpy;
 	uint32_t surface, xdg_surface, toplevel, popup;
 	uint32_t layer_surface, output, layer_anchor;
+	struct atom_wl_window *next_layer;
 	uint32_t viewport, fractional;
 	uint32_t frame_cb;
 	int dest_w, dest_h; /* the viewport destination last set */

@@ -13,6 +13,9 @@ An idea taken without its code goes in `ideas/`, not here.
   `protocols/*.xml`, at tam-last 0.2.5 (commit 673777d)
 - **Here:** `src/wl/conn.c`, `src/wl/proto.c`, `src/wl/shm.c`,
   `src/wl/window.c`, `include/atom/{wire,proto,shm,wl}.h`, `protocols/`
+- **Moved:** 2026-12-25, the message format and object ids (`conn.c`,
+  `wire.h`) and `protocols/` to libtam 0.43.1 (`libtam-wire.a`).
+  `proto.c` was rewritten on it, and so was event decoding in `window.c`.
 - **Changes:** the `tl_` prefix became `atom_` (`atom_wl_` for the
   display, window and rectangle types, so they do not collide with
   widgets); `struct tl_event` became `struct atom_wire_event`; the
@@ -69,20 +72,6 @@ An idea taken without its code goes in `ideas/`, not here.
 - **Here:** `tests/check.h`, `tests/test_wire.c`; `tests/headless.sh`
   was rewritten for atom-demo
 - **Changes:** renamed as above.
-- **Taken:** 2026-11-28
-
-## wlroots layer-shell protocol file
-
-- **Project:** tam-pane, the Tamlinux compositor,
-  https://github.com/greenermoose/tam-pane
-- **License:** the permissive notice in the file's `<copyright>` block
-  (Copyright © 2017 Drew DeVault), not GPL
-- **Source:** `protocols/wlr-layer-shell-unstable-v1.xml` at commit
-  `d840afb9`; tam-pane took it unchanged from MangoWM `protocols/`
-  commit `5ba74a95`, which took it from upstream `wlr-protocols`
-- **Here:** `protocols/wlr-layer-shell-unstable-v1.xml`
-- **Changes:** copied unchanged. It documents the opcodes and argument
-  order checked by `tests/test_wire.c`; no generated code is used.
 - **Taken:** 2026-11-28
 
 Until P09 leaves one copy of these layers, a fix in either copy is

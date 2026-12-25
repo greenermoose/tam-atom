@@ -12,8 +12,7 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
 
 - **The C library** (glibc on Arch; musl must work too)
   - **Why:** system calls and standard C, with X/Open 7 interfaces
-    (`-D_XOPEN_SOURCE=700`: `shm_open`, `strdup`, `mmap`), plus
-    `_DEFAULT_SOURCE` in `src/wl/conn.c` for the `CMSG_*` macros.
+    (`-D_XOPEN_SOURCE=700`: `shm_open`, `strdup`, `mmap`).
   - **Planned exit:** none; it is the goal.
 - **libm**
   - **Why:** `roundf`, `floorf`, `ceilf`, `sqrtf` in the font
@@ -27,7 +26,9 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
     it also holds the layouts and reads the compositor's keymap, which
     needs libtam 0.34.0 or later. From 0.6.17, `libtam-font.a` (libtam
     0.41.0 or later) parses and fills TrueType; `libatom.a` carries it. From 0.6.18 the
-    keyboard state is libtam's `tam_kbd` (libtam 0.42.0 or later).
+    keyboard state is libtam's `tam_kbd` (libtam 0.42.0 or later). From
+    0.6.19 `libtam-wire.a` (libtam 0.43.1 or later) speaks the Wayland
+    protocol; `libatom.a` carries it too.
   - **Planned exit:** none; it is the goal.
 
 ## Build-time only
@@ -49,7 +50,7 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
 
 | They use | tam-atom has instead |
 |---|---|
-| libwayland-client, wayland-scanner | `src/wl/` (lifted from tam-last) |
+| libwayland-client, wayland-scanner | `src/wl/` and libtam-wire |
 | FreeType, fontconfig | `src/font/` and a short font list |
 | HarfBuzz, FriBidi | simple left-to-right text; horizontal pair kerning; complex scripts are an open point (P07) |
 | xkbcommon | `src/keys/` and libtam-keymap |

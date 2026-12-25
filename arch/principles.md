@@ -28,7 +28,7 @@ written here.
 
 ## Untrusted input stays harmless
 
-- **Compositor messages:** bounds-checked in `src/wl/conn.c`; a
+- **Compositor messages:** checked by libtam-wire against the protocol tables; a
   malformed message ends the connection with a clear error.
 - **Font files:** every table offset checked; glyph size, outline size
   and cache size limited; fuzzed in the tests.

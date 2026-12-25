@@ -3,7 +3,7 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-25, with W52
+Updated: 2026-12-25, with W53
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
@@ -11,13 +11,18 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
 
+  W53 on dev (0.6.19): Wayland messages go through libtam-wire (libtam
+  0.43.1, LG05). It changes how every window talks to the compositor, and
+  Fred has not tried it. Next for P09 is LG06, in tam-last, after that
+  trial.
+
   W52 on dev (0.6.18): keyboard state, layouts and Compose symbols come
   from libtam's tam_kbd (libtam 0.42.0, LG03).
 
   W51 on dev (0.6.17): TrueType, kerning and filling come from libtam-font
-  (LG02). P09 is settled: low-level code goes to libtam. Next for that
-  plan is LG04 in libtam, then LG05 here.
-  0.6.18 is installed in ~/.local on bosgame (2026-12-25).
+  (LG02). P09 is settled: low-level code goes to libtam.
+  Fred tried 0.6.18 in tam-keys on 2026-12-25. Text looks right, and typing
+  in the search box works.
 
   W49 on dev (0.6.14, 0.6.16): any scroller moves its drawn pixels, also
   sideways and inside another scroller (SP05). An up and down step takes

@@ -3,9 +3,10 @@
 #define ATOM_SHM_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
-#include "atom/wire.h"
+struct tam_wire;
 
 struct atom_buffer {
 	uint32_t id;      /* wl_buffer, 0 when unused */
@@ -19,10 +20,10 @@ struct atom_buffer {
 };
 
 /* Create a width x height buffer. Returns 0, or -1 on failure. */
-int atom_buffer_create(struct atom_buffer *b, struct atom_wire *w, uint32_t shm,
+int atom_buffer_create(struct atom_buffer *b, struct tam_wire *w, uint32_t shm,
 	int width, int height);
-int atom_buffer_create_argb(struct atom_buffer *b, struct atom_wire *w,
+int atom_buffer_create_argb(struct atom_buffer *b, struct tam_wire *w,
 	uint32_t shm, int width, int height);
-void atom_buffer_free(struct atom_buffer *b, struct atom_wire *w);
+void atom_buffer_free(struct atom_buffer *b, struct tam_wire *w);
 
 #endif
