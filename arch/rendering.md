@@ -52,6 +52,11 @@ rectangle's rows are solid spans apart from its corner squares, and a
 border never visits the inside that it leaves uncoloured
 (`src/draw/draw.c`).
 
+On x86-64, the long runs of fills, blends and glyph masks are drawn four
+pixels at a time with SSE2 (`src/draw/simd.h`). The plain loops finish
+each row and do all of it on other processors. Both give the same
+pixels; `make plain` builds and tests without SSE2.
+
 ## Damage list
 
 `struct atom_damage` holds up to 16 rectangles. A new rectangle merges

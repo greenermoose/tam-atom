@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "atom/raster.h"
+#include "simd.h"
 
 #define ATOM_PI 3.14159265358979f
 
@@ -106,10 +107,11 @@ static void span(uint32_t *row, int x0, int x1, atom_color c, bool argb)
 {
 	if (ATOM_ALPHA(c) == 255) {
 		uint32_t v = 0xff000000u | (c & 0xffffffu);
-		for (int x = x0; x < x1; x++)
+		for (int x = x0 + simd_fill(row + x0, x1 - x0, v); x < x1; x++)
 			row[x] = v;
-	} else {
-		for (int x = x0; x < x1; x++)
+	} else if (ATOM_ALPHA(c) != 0) {
+		for (int x = x0 + simd_blend(row + x0, x1 - x0, c, argb);
+		    x < x1; x++)
 			row[x] = blend(row[x], c, 255, argb);
 	}
 }
@@ -270,7 +272,8 @@ void atom_draw_mask(struct atom_surface *s, int x, int y, const uint8_t *mask,
 	for (int py = v.y; py < v.y + v.h; py++) {
 		uint32_t *row = s->px + (size_t)py * (size_t)s->stride;
 		const uint8_t *m = mask + (size_t)(py - y) * (size_t)mstride;
-		for (int px = v.x; px < v.x + v.w; px++) {
+		int done = simd_mask(row + v.x, m + (v.x - x), v.w, c, s->argb);
+		for (int px = v.x + done; px < v.x + v.w; px++) {
 			unsigned a = m[px - x];
 			if (a)
 				row[px] = blend(row[px], c, a, s->argb);

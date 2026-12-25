@@ -4,6 +4,7 @@
 #   make playpen    build the runnable programs under playpen/
 #   make test       unit tests, the dependency check, then the headless check
 #   make sanitize   build in build/sanitize with ASan and UBSan, run the tests
+#   make plain      build in build/plain without SSE2, run the tests
 #   make bench      time drawing offscreen (perf/README-perf)
 #   make install    install headers, library and .pc to PREFIX ($HOME/.local)
 #   make uninstall  remove what install put there
@@ -166,6 +167,13 @@ _sanitize:
 		CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
 		LDFLAGS='-fsanitize=address,undefined' _test
 
+plain:
+	+@$(RUN_SESSION) "tam-atom: plain" $(MAKE) --no-print-directory _plain
+
+_plain:
+	+@$(MAKE) --no-print-directory B=build/plain \
+		CFLAGS='-O2 -g -DATOM_NO_SIMD' _test
+
 install:
 	+@$(RUN_SESSION) "tam-atom: install" $(MAKE) --no-print-directory _install
 
@@ -185,6 +193,6 @@ clean:
 _clean:
 	@$(RUN_STAGE) "Remove build output" rm -rf build $(PLAYPEN_BINS)
 
-.PHONY: all _all playpen _playpen bench _bench test _test sanitize _sanitize install _install uninstall _uninstall clean _clean
+.PHONY: all _all playpen _playpen bench _bench test _test sanitize _sanitize plain _plain install _install uninstall _uninstall clean _clean
 
 -include $(shell find $(B) -name '*.d' 2>/dev/null)

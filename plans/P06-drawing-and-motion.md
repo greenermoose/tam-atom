@@ -83,7 +83,7 @@ a list scroll step again.
 
 ### SP03 — Draw several pixels at once (0.6.12)
 
-- **Status:** todo
+- **Status:** done (2026-12-24, 0.6.12, [W47](../work/W47-several-pixels))
 - **Who:** agent
 - **Needs:** SP02
 - **Claim:** src/draw/, tests/, perf/, arch/
@@ -95,6 +95,9 @@ a list scroll step again.
   plain C version too.
 - **Done when:** Both versions give the same pixels and the gain is
   recorded.
+- **Result:** A whole window draws 24 to 27% faster than 0.6.11
+  ([PR03](../perf/PR03-several-pixels.md)). Against 0.6.9 it takes 47 to
+  49% less time, just short of the halving target.
 
 ### SP04 — Scroll a list by moving its pixels (0.6.13)
 

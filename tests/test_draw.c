@@ -2,6 +2,7 @@
 /* Drawing: fills, clipping, rounded corners, borders, mask blits,
  * colours and the damage list. */
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "check.h"
@@ -153,6 +154,117 @@ static void compare_shapes(int rounds)
 			fprintf(stderr, "differs: round %d, %dx%d at %d,%d, radius %d, "
 				"width %d, colour %08x\n", i, r.w, r.h, r.x, r.y, radius,
 				width, (unsigned)c);
+	}
+	CHECK(differ == 0);
+}
+
+/* Long runs are drawn several pixels at once (src/draw/simd.h). They must
+ * match the one-pixel formula in old_blend. */
+
+/* Every colour alpha over every destination value and channel value. */
+static void compare_blends(void)
+{
+	static uint32_t got[256], want[256];
+	int differ = 0;
+	for (int argb = 0; argb < 2; argb++) {
+		for (unsigned a = 0; a < 256; a++) {
+			for (unsigned v = 0; v < 256; v++) {
+				atom_color c = (a << 24) | (v << 16) |
+					((255 - v) << 8) | (v ^ 0x5au);
+				for (unsigned k = 0; k < 256; k++) {
+					got[k] = k * 0x01010101u;
+					want[k] = old_blend(got[k], c, 255,
+						argb != 0);
+				}
+				struct atom_surface d;
+				atom_surface_init(&d, got, 256, 1, 256);
+				d.argb = argb != 0;
+				atom_draw_fill(&d,
+					(struct atom_rect){ 0, 0, 256, 1 }, c);
+				differ += memcmp(got, want, sizeof(got)) != 0;
+			}
+		}
+	}
+	CHECK(differ == 0);
+}
+
+/* Every coverage with every colour alpha, through a mask. */
+static void compare_coverage(void)
+{
+	static uint32_t got[256], want[256];
+	static uint8_t mask[256];
+	int differ = 0;
+	for (int argb = 0; argb < 2; argb++) {
+		for (unsigned a = 0; a < 256; a++) {
+			for (int round = 0; round < 32; round++) {
+				atom_color c = (a << 24) | (rnd() & 0xffffffu);
+				/* Rising, falling, then runs of four alike. */
+				for (unsigned k = 0; k < 256; k++) {
+					mask[k] = (uint8_t)(round == 0 ? k :
+						round == 1 ? 255 - k :
+						round == 2 ? (k / 4) % 2 * 255 :
+						rnd());
+					got[k] = rnd();
+					want[k] = old_blend(got[k], c, mask[k],
+						argb != 0);
+				}
+				struct atom_surface d;
+				atom_surface_init(&d, got, 256, 1, 256);
+				d.argb = argb != 0;
+				atom_draw_mask(&d, 0, 0, mask, 256, 1, 256, c);
+				differ += memcmp(got, want, sizeof(got)) != 0;
+			}
+		}
+	}
+	CHECK(differ == 0);
+}
+
+/* Every row start within 16 bytes and every short width, for fills and
+ * masks, with the pixels around the run left alone. The mask is allocated
+ * to size, so make sanitize sees a read past it. */
+static void compare_runs(void)
+{
+	enum { LEN = 64 };
+	static uint32_t got[LEN], want[LEN];
+	int differ = 0;
+	for (int argb = 0; argb < 2; argb++) {
+		for (int start = 0; start < 8; start++) {
+			for (int n = 1; n <= 40; n++) {
+				uint8_t *mask = malloc((size_t)n);
+				CHECK(mask != NULL);
+				if (mask == NULL)
+					return;
+				for (int kind = 0; kind < 4; kind++) {
+					atom_color c = rnd();
+					if (kind & 1)
+						c |= 0xff000000u;
+					for (int k = 0; k < LEN; k++)
+						got[k] = want[k] = rnd();
+					for (int k = 0; k < n; k++) {
+						uint32_t r = rnd() % 4;
+						mask[k] = (uint8_t)(r == 0 ? 0 :
+							r == 1 ? 255 : rnd());
+						want[start + k] = old_blend(
+							want[start + k], c,
+							kind < 2 ? 255 : mask[k],
+							argb != 0);
+					}
+					struct atom_surface d;
+					atom_surface_init(&d, got, LEN, 1, LEN);
+					d.argb = argb != 0;
+					if (kind < 2)
+						atom_draw_fill(&d,
+							(struct atom_rect){ start,
+								0, n, 1 }, c);
+					else
+						atom_draw_mask(&d, start, 0, mask,
+							n, 1, n, c);
+					differ += memcmp(got, want,
+						sizeof(got)) != 0;
+				}
+				free(mask);
+			}
+		}
 	}
 	CHECK(differ == 0);
 }
@@ -312,6 +424,9 @@ int main(void)
 	CHECK(d.full && atom_damage_rects(&d, &r) == 1 && r[0].w == 100);
 
 	compare_shapes(200000);
+	compare_blends();
+	compare_coverage();
+	compare_runs();
 
 	CHECK_DONE("test_draw");
 }
