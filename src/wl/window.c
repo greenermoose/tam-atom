@@ -1372,9 +1372,10 @@ int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dp
 	init_window(win, dpy, ev, ud);
 	/* An omitted dimension must be anchored to both opposite edges. */
 	if (width <= 0)
-		anchor |= 4 | 8;
+		win->layer_stretch |= 4 | 8;
 	if (height <= 0)
-		anchor |= 1 | 2;
+		win->layer_stretch |= 1 | 2;
+	anchor |= win->layer_stretch;
 	win->output = output;
 	win->layer_anchor = anchor;
 
@@ -1418,6 +1419,16 @@ void atom_wl_layer_commit(struct atom_wl_window *win)
 	/* The first commit, with no buffer, asks for the first configure. */
 	win->layer_unsent = false;
 	atom_surface_commit(win->dpy->wire, win->surface);
+}
+
+void atom_wl_layer_set_anchor(struct atom_wl_window *win, uint32_t anchor)
+{
+	if (win == NULL || win->dpy == NULL || win->layer_surface == 0 ||
+	    anchor > 15)
+		return;
+	win->layer_anchor = anchor | win->layer_stretch;
+	atom_layer_surface_set_anchor(win->dpy->wire, win->layer_surface,
+		win->layer_anchor);
 }
 
 void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone)

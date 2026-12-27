@@ -1280,6 +1280,16 @@ void atom_win_press_set(atom_widget *root, atom_surface_press_cb cb, void *data)
 	win->press_data = data;
 }
 
+void atom_layer_anchor_set(atom_widget *root, unsigned anchor)
+{
+	if (!valid_window(root))
+		return;
+	struct atom_win *win = atom__win(root);
+	atom_wl_layer_set_anchor(&win->wl, anchor);
+	atom_damage_all(&win->damage);
+	schedule(root);
+}
+
 void atom_layer_exclusive_zone_set(atom_widget *root, int zone)
 {
 	if (!valid_window(root))

@@ -127,6 +127,7 @@ struct atom_wl_window {
 	struct atom_wl_display *dpy;
 	uint32_t surface, xdg_surface, toplevel, popup;
 	uint32_t layer_surface, output, layer_anchor;
+	uint32_t layer_stretch; /* anchor bits an omitted size needs */
 	struct atom_wl_window *next_layer;
 	uint32_t viewport, fractional;
 	uint32_t frame_cb;
@@ -192,6 +193,8 @@ int atom_wl_popup_reposition(struct atom_wl_window *win,
 int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dpy,
 	const char *namespace, uint32_t output, uint32_t layer, uint32_t anchor,
 	int width, int height, const struct atom_wl_window_events *ev, void *ud);
+/* Move the surface to other edges; popups opened later follow it. */
+void atom_wl_layer_set_anchor(struct atom_wl_window *win, uint32_t anchor);
 void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone);
 void atom_wl_layer_set_keyboard(struct atom_wl_window *win, bool exclusive);
 void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,

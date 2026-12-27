@@ -783,6 +783,26 @@ static void test_layer_wire(void)
 	}
 	CHECK(zone == -1 && commits == 1);
 
+	/* An open surface can move to another edge. */
+	atom_wl_layer_set_anchor(&win, ATOM_ANCHOR_BOTTOM);
+	atom_wl_layer_set_anchor(&win, 16); /* not an edge: ignored */
+	CHECK(win.layer_anchor == ATOM_ANCHOR_BOTTOM);
+	CHECK(tam_wire_flush(dpy.wire, NULL) == 0);
+	CHECK(peer_read(&srv) > 0);
+	CHECK(peer_next(&srv, &ev) == 1);
+	CHECK(ev.object == win.layer_surface && ev.opcode == 1);
+	CHECK(ev_u32(&ev) == ATOM_ANCHOR_BOTTOM);
+	CHECK(peer_next(&srv, &ev) == 0);
+	/* A surface with no width of its own keeps both side anchors. */
+	win.layer_stretch = ATOM_ANCHOR_LEFT | ATOM_ANCHOR_RIGHT;
+	atom_wl_layer_set_anchor(&win, ATOM_ANCHOR_TOP);
+	CHECK(tam_wire_flush(dpy.wire, NULL) == 0);
+	CHECK(peer_read(&srv) > 0);
+	CHECK(peer_next(&srv, &ev) == 1);
+	CHECK(ev_u32(&ev) == (ATOM_ANCHOR_TOP | ATOM_ANCHOR_LEFT |
+		ATOM_ANCHOR_RIGHT));
+	win.layer_stretch = 0;
+
 	/* A configure is acked and forwarded to the widget root. */
 	struct peer_msg m;
 	msg_init(&m);

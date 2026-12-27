@@ -58,6 +58,8 @@ atom_widget *bar = atom_layer_add("org.tamlinux.bar", n ? outs[0].id : 0,
 atom_layer_exclusive_zone_set(bar, 32);      /* reserve 32 px from the
                                                anchored edges */
 atom_layer_margin_set(bar, 0, 0, 8, 0);
+atom_layer_anchor_set(bar, ATOM_ANCHOR_BOTTOM); /* move an open bar; the
+                                               reserved space follows */
 ```
 
 `ATOM_LAYER_BACKGROUND`, `BOTTOM`, `TOP` and `OVERLAY` set the stacking

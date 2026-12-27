@@ -111,6 +111,10 @@ size_t atom_outputs(struct atom_output_info *out, size_t cap);
  * arguments are invalid. */
 atom_widget *atom_layer_add(const char *namespace, uint32_t output,
 	enum atom_layer layer, unsigned anchor, int w, int h);
+/* Move an open layer surface to other edges in one step, at the next
+ * commit. The exclusive zone moves with it. Close its popups first: they
+ * keep opening away from the old edge. */
+void atom_layer_anchor_set(atom_widget *win, unsigned anchor);
 /* Reserve space from the anchored edge (0 follows other panels, -1 does
  * not). Margins shift the surface from its anchor. Both apply at the next
  * commit. */
