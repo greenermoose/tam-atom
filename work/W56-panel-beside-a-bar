@@ -18,6 +18,10 @@ DONE
   - atom_wl_layer_set_size and atom_wl_layer_set_keyboard_on_demand send the
     two requests this needs.
 
+  - 0.6.24: a panel is measured after the display's scale is known. Before,
+    its first frame on a scaled display had the wrong size.
+  - 0.6.24: gap keeps the panel off a bar that does not reserve its space.
+
 CHECKED
 
   - tests/test_wire.c checks the requests. make test passes.

@@ -270,10 +270,7 @@ void atom__win_update(void *data)
 	win->scheduled = false;
 	if (root->dead)
 		return;
-	/* Not in atom_layer_add: the caller's settings go out with this, and a
-	 * panel's content is there to measure. */
-	if (!win->configured)
-		panel_fit(root);
+	/* Not in atom_layer_add: the caller's settings go out with this. */
 	atom_wl_layer_commit(&win->wl);
 	/* Without fractional scaling the integer buffer scale applies. */
 	if (!win->offscreen && win->wl_open && win->wl.viewport == 0) {
@@ -914,6 +911,15 @@ static void on_configure(void *ud, int width, int height)
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
 	int nw, nh;
+	/* The scale of the display came with this first answer. Measure a
+	 * panel now and ask for that size before drawing anything. */
+	if (win->panel.edge != 0 && !win->panel_measured) {
+		win->panel_measured = true;
+		panel_fit(root);
+		win->wl.layer_unsent = true;
+		atom_wl_layer_commit(&win->wl);
+		return;
+	}
 	if (width <= 0 || height <= 0)
 		natural_size(root, &nw, &nh);
 	if (width <= 0)
@@ -1255,12 +1261,12 @@ static void panel_fit(atom_widget *root)
 	win->req_w = w;
 	win->req_h = h;
 	atom_wl_layer_set_size(&win->wl, w, h);
-	if (win->panel.x >= 0) {
-		int x = win->panel.x;
-		if (output_w > 0 && x > output_w - w)
-			x = output_w - w;
-		atom_wl_layer_set_margin(&win->wl, 0, 0, 0, x);
-	}
+	int x = win->panel.x > 0 ? win->panel.x : 0;
+	if (output_w > 0 && x > output_w - w)
+		x = output_w - w;
+	const int gap = win->panel.gap;
+	const bool top = win->panel.edge == ATOM_ANCHOR_TOP;
+	atom_wl_layer_set_margin(&win->wl, top ? gap : 0, 0, top ? 0 : gap, x);
 }
 
 atom_widget *atom_layer_panel_add(const struct atom_layer_panel *options)
@@ -1268,7 +1274,7 @@ atom_widget *atom_layer_panel_add(const struct atom_layer_panel *options)
 	if (options == NULL || (options->edge != ATOM_ANCHOR_TOP &&
 	    options->edge != ATOM_ANCHOR_BOTTOM))
 		return NULL;
-	/* The size is a placeholder until the first update measures. */
+	/* The size is a placeholder until on_configure measures. */
 	atom_widget *root = atom_layer_add(options->name, options->output,
 		ATOM_LAYER_TOP, options->edge |
 		(options->x >= 0 ? ATOM_ANCHOR_LEFT : 0u), 1, 1);

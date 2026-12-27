@@ -161,6 +161,7 @@ the next work slice for tam-atom" to continue.
 | 0.6.21 | Make runs without the timer when it cannot start, rewrites tam-atom.pc on each install, and runs tests side by side | Done (2026-12-26) |
 | 0.6.22 | An open layer surface can move to another edge, for the dock drag | Done (2026-12-27) |
 | 0.6.23 | A panel beside another program's bar, for the dock's applets | Done (2026-12-27) |
+| 0.6.24 | The panel opens at its final size on a scaled display, and leaves room for a bar that does not reserve its space | Done (2026-12-27) |
 | 0.9.0 | tam-last has no copies of shared layers (LG06) | Done early, in tam-last 0.3.27 (2026-12-25) |
 | 0.9.1 | API review, man pages, examples | Planned |
 | 1.0.0 | API frozen; ready for the tam-gooee consolidation (D269) | Planned |

@@ -11,8 +11,8 @@ repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
 
-  W56 on dev (0.6.23): atom_layer_panel_add opens a panel beside another
-  program's bar. tam-lets needs it, with tam-pane 0.9.7. Not installed.
+  W56 on dev (0.6.23, 0.6.24): atom_layer_panel_add opens a panel beside another
+  program's bar. tam-lets needs it, with tam-pane 0.9.8. Not installed.
 
   W55 on dev (0.6.22): atom_layer_anchor_set moves an open bar to another
   edge. tam-dock 0.4.65 needs it. Not installed.

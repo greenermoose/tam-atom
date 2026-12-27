@@ -133,6 +133,7 @@ struct atom_layer_panel {
 	unsigned edge;     /* ATOM_ANCHOR_TOP or ATOM_ANCHOR_BOTTOM */
 	int x;             /* left side, logical; below 0 centers the panel */
 	int bar;           /* height the bar takes at that edge, logical */
+	int gap;           /* bar again when it does not reserve its space, or 0 */
 	int min_width;
 	void (*lost)(atom_widget *panel, void *data);
 	void *data;
