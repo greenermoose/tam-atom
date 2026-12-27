@@ -122,6 +122,24 @@ void atom_layer_exclusive_zone_set(atom_widget *win, int zone);
 void atom_layer_margin_set(atom_widget *win, int top, int right, int bottom,
 	int left);
 
+/* A panel beside a bar that belongs to another program, which therefore
+ * cannot be a popup of it. It fits its content as atom_layer_popup_fit does
+ * and stays on its output. It takes the keyboard when it opens and keeps it
+ * until the user turns to something else; lost is then called once, and also
+ * when the compositor closes the panel. Delete the panel there or later. */
+struct atom_layer_panel {
+	const char *name;  /* names the surface to the compositor */
+	uint32_t output;
+	unsigned edge;     /* ATOM_ANCHOR_TOP or ATOM_ANCHOR_BOTTOM */
+	int x;             /* left side, logical; below 0 centers the panel */
+	int bar;           /* height the bar takes at that edge, logical */
+	int min_width;
+	void (*lost)(atom_widget *panel, void *data);
+	void *data;
+};
+/* NULL as for atom_layer_add. The options are copied; name need not last. */
+atom_widget *atom_layer_panel_add(const struct atom_layer_panel *options);
+
 /* Request exclusive keyboard focus for a transient layer surface.
  * Ordinary layer surfaces leave this off. */
 void atom_layer_keyboard_set(atom_widget *win, bool exclusive);

@@ -136,6 +136,8 @@ static void set_device_size(atom_widget *root)
 	win->need_layout = true;
 }
 
+static void panel_fit(atom_widget *root);
+
 static void layout(atom_widget *root)
 {
 	struct atom_win *win = root->priv;
@@ -152,6 +154,7 @@ static void layout(atom_widget *root)
 		else
 			atom_layer_popup_fit(root, win->fit_min_w);
 	}
+	panel_fit(root);
 	if (win->reveal_focus && win->focus != NULL)
 		atom__scroll_reveal_focus(win->focus);
 	win->reveal_focus = false;
@@ -267,7 +270,10 @@ void atom__win_update(void *data)
 	win->scheduled = false;
 	if (root->dead)
 		return;
-	/* Not in atom_layer_add: the caller's settings go out with this. */
+	/* Not in atom_layer_add: the caller's settings go out with this, and a
+	 * panel's content is there to measure. */
+	if (!win->configured)
+		panel_fit(root);
 	atom_wl_layer_commit(&win->wl);
 	/* Without fractional scaling the integer buffer scale applies. */
 	if (!win->offscreen && win->wl_open && win->wl.viewport == 0) {
@@ -855,8 +861,22 @@ static void on_focus_in(void *ud, const uint32_t *codes, size_t n)
 	sync_layout(win);
 	tam_kbd_enter(&win->kbd, codes, n);
 	win->keyboard_inside = true;
+	if (win->panel.edge != 0) {
+		atom_wl_layer_set_keyboard_on_demand(&win->wl);
+		atom_damage_all(&win->damage);
+		schedule(root);
+	}
 	if (atom__entry_is(win->focus))
 		atom__damage(win->focus);
+}
+
+static void panel_lost(atom_widget *root)
+{
+	struct atom_win *win = root->priv;
+	void (*lost)(atom_widget *, void *) = win->panel.lost;
+	win->panel.lost = NULL;
+	if (lost != NULL && !root->dead)
+		lost(root, win->panel.data);
 }
 
 static void on_focus_out(void *ud)
@@ -868,6 +888,7 @@ static void on_focus_out(void *ud)
 	win->keyboard_inside = false;
 	atom__entry_blur(win->focus);
 	atom_wl_window_text_input_disable(&win->wl);
+	panel_lost(root);
 }
 
 static void on_modifiers(void *ud, uint32_t depressed, uint32_t locked)
@@ -920,6 +941,7 @@ static void on_configure(void *ud, int width, int height)
 static void on_close(void *ud)
 {
 	atom_emit(ud, ATOM_CLOSE);
+	panel_lost(ud);
 }
 
 static void on_frame(void *ud)
@@ -1169,6 +1191,96 @@ int atom_widget_content_height(atom_widget *widget, int width)
 	return height;
 }
 
+/* The room for a popup or panel on output beside a bar, logical pixels; zero
+ * when the output is not known. */
+static void fit_limits(const struct atom_wl_display *dpy, uint32_t output,
+	unsigned scale120, int bar, int *output_w, int *max_w, int *max_h)
+{
+	*output_w = *max_w = *max_h = 0;
+	for (size_t i = 0; dpy != NULL && i < dpy->noutputs; i++) {
+		const struct atom_wl_output *out = &dpy->outputs[i];
+		if (out->id != output || out->width <= 0 || out->height <= 0)
+			continue;
+		int mode_w = out->transform & 1 ? out->height : out->width;
+		int mode_h = out->transform & 1 ? out->width : out->height;
+		int full_w = (int)((long)mode_w * 120 / scale120);
+		int full_h = (int)((long)mode_h * 120 / scale120) - bar;
+		*output_w = full_w;
+		*max_w = full_w > 32 ? full_w - 16 : full_w;
+		*max_h = full_h > 80 ? full_h - 16 : full_h;
+		return;
+	}
+}
+
+/* The logical size that shows root's content, between the least width and
+ * the limits. */
+static void fit_content(atom_widget *root, int min_width, int max_w, int max_h,
+	int *w, int *h)
+{
+	struct atom_win *win = root->priv;
+	unsigned scale = win->scale120 ? win->scale120 : 120;
+	int minimum, natural;
+	win->measuring_fit = true;
+	atom__measure(root, ATOM_HORIZONTAL, -1, &minimum, &natural);
+	win->measuring_fit = false;
+	*w = (int)(((long)natural * 120 + scale - 1) / scale) + 2;
+	*w = *w < min_width ? min_width : *w;
+	*w = max_w > 0 && *w > max_w ? max_w : *w;
+	*w = *w < 1 ? 1 : *w;
+	int height = atom_widget_content_height(root,
+		(int)(((long)*w * scale + 60) / 120));
+	*h = (int)(((long)height * 120 + scale - 1) / scale) + 2;
+	*h = max_h > 0 && *h > max_h ? max_h : *h;
+	*h = *h < 1 ? 1 : *h;
+}
+
+/* Give a panel the size its content needs. It only grows, so buttons do not
+ * move away from the pointer, and moves left when it would leave the output. */
+static void panel_fit(atom_widget *root)
+{
+	struct atom_win *win = root->priv;
+	if (win->panel.edge == 0)
+		return;
+	int output_w, max_w, max_h, w, h;
+	fit_limits(win->wl.dpy, win->wl.output, win->scale120, win->panel.bar,
+		&output_w, &max_w, &max_h);
+	fit_content(root, win->panel.min_width, max_w, max_h, &w, &h);
+	w = w < win->req_w ? win->req_w : w;
+	h = h < win->req_h ? win->req_h : h;
+	/* The display can have become smaller, or its scale larger. */
+	w = max_w > 0 && w > max_w ? max_w : w;
+	h = max_h > 0 && h > max_h ? max_h : h;
+	if (w == win->req_w && h == win->req_h)
+		return;
+	win->req_w = w;
+	win->req_h = h;
+	atom_wl_layer_set_size(&win->wl, w, h);
+	if (win->panel.x >= 0) {
+		int x = win->panel.x;
+		if (output_w > 0 && x > output_w - w)
+			x = output_w - w;
+		atom_wl_layer_set_margin(&win->wl, 0, 0, 0, x);
+	}
+}
+
+atom_widget *atom_layer_panel_add(const struct atom_layer_panel *options)
+{
+	if (options == NULL || (options->edge != ATOM_ANCHOR_TOP &&
+	    options->edge != ATOM_ANCHOR_BOTTOM))
+		return NULL;
+	/* The size is a placeholder until the first update measures. */
+	atom_widget *root = atom_layer_add(options->name, options->output,
+		ATOM_LAYER_TOP, options->edge |
+		(options->x >= 0 ? ATOM_ANCHOR_LEFT : 0u), 1, 1);
+	if (root == NULL)
+		return NULL;
+	struct atom_win *win = root->priv;
+	win->panel = *options;
+	win->panel.name = NULL;
+	atom_wl_layer_set_keyboard(&win->wl, true);
+	return root;
+}
+
 static void layer_popup_fit(atom_widget *root, int min_width, bool height_only)
 {
 	if (root == NULL || root != layer_popup || layer_anchor == NULL ||
@@ -1184,48 +1296,26 @@ static void layer_popup_fit(atom_widget *root, int min_width, bool height_only)
 	win->fit_min_w = min_width > 0 ? min_width : 0;
 	if (height_only && !win->configured)
 		return;
-	int max_w = 0, max_h = 0;
-	struct atom_wl_display *dpy = parent->wl.dpy;
-	for (size_t i = 0; dpy != NULL && i < dpy->noutputs; i++) {
-		const struct atom_wl_output *out = &dpy->outputs[i];
-		if (out->id != parent->wl.output || out->width <= 0 || out->height <= 0)
-			continue;
-		int mode_w = out->transform & 1 ? out->height : out->width;
-		int mode_h = out->transform & 1 ? out->width : out->height;
-		int full_w = (int)((long)mode_w * 120 / parent->scale120);
-		int full_h = (int)((long)mode_h * 120 / parent->scale120) - parent->lh;
-		max_w = full_w > 32 ? full_w - 16 : full_w;
-		max_h = full_h > 80 ? full_h - 16 : full_h;
-		break;
-	}
+	int output_w, max_w, max_h, target_w = win->req_w, target_h;
+	fit_limits(parent->wl.dpy, parent->wl.output, parent->scale120,
+		parent->lh, &output_w, &max_w, &max_h);
 	if (height_only && max_h <= win->req_h)
 		return;
-	unsigned scale = win->scale120 ? win->scale120 : 120;
-	int target_w = win->req_w;
-	if (!height_only) {
-		int minimum, natural;
-		win->measuring_fit = true;
-		atom__measure(root, ATOM_HORIZONTAL, -1, &minimum, &natural);
-		win->measuring_fit = false;
-		target_w = (int)(((long)natural * 120 + scale - 1) / scale) + 2;
-		if (min_width > 0 && target_w < min_width)
-			target_w = min_width;
-		if (was_fit && target_w < win->req_w)
-			target_w = win->req_w;
-		if (max_w > 0 && target_w > max_w)
-			target_w = max_w;
-		if (target_w < 1)
-			target_w = 1;
+	if (height_only) {
+		unsigned scale = win->scale120 ? win->scale120 : 120;
+		int height = atom_widget_content_height(root,
+			(int)(((long)target_w * scale + 60) / 120));
+		target_h = (int)(((long)height * 120 + scale - 1) / scale) + 2;
+		target_h = max_h > 0 && target_h > max_h ? max_h : target_h;
+	} else {
+		/* A popup already fitted never becomes narrower. */
+		int least = was_fit && win->req_w > min_width ? win->req_w : min_width;
+		fit_content(root, least, max_w, max_h, &target_w, &target_h);
 	}
-	int for_w = (int)(((long)target_w * scale + 60) / 120);
-	int height = atom_widget_content_height(root, for_w);
-	int target_h = (int)(((long)height * 120 + scale - 1) / scale) + 2;
 	if ((was_fit || height_only) && target_h < win->req_h)
 		target_h = win->req_h;
 	if (max_h > 0 && target_h > max_h)
 		target_h = max_h;
-	if (target_h < 1)
-		target_h = 1;
 	if (height_only && target_h <= win->req_h)
 		return;
 	if (target_w == win->req_w && target_h == win->req_h)

@@ -197,6 +197,9 @@ int atom_wl_layer_open_on(struct atom_wl_window *win, struct atom_wl_display *dp
 void atom_wl_layer_set_anchor(struct atom_wl_window *win, uint32_t anchor);
 void atom_wl_layer_set_exclusive_zone(struct atom_wl_window *win, int zone);
 void atom_wl_layer_set_keyboard(struct atom_wl_window *win, bool exclusive);
+/* Focus only when the user turns to the surface. */
+void atom_wl_layer_set_keyboard_on_demand(struct atom_wl_window *win);
+void atom_wl_layer_set_size(struct atom_wl_window *win, int width, int height);
 void atom_wl_layer_set_margin(struct atom_wl_window *win, int top, int right,
 	int bottom, int left);
 /* Ask for the first configure. Does nothing after the first call. */

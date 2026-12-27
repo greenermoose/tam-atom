@@ -1,0 +1,28 @@
+W56 A PANEL BESIDE ANOTHER PROGRAM'S BAR (0.6.23)
+
+Date: 2026-12-27
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+Continues: W55
+
+GUIDANCE
+
+  Fred: "Approved, create the tam-lets repo and start with tides"
+
+DONE
+
+  - atom_layer_panel_add opens a layer surface at the edge of a bar, at a
+    left position or centered. It takes the size its content needs and grows
+    when the content does, as a fitted popup does; both now share the code.
+  - It reports once when it has lost the keyboard or was closed.
+  - atom_wl_layer_set_size and atom_wl_layer_set_keyboard_on_demand send the
+    two requests this needs.
+
+CHECKED
+
+  - tests/test_wire.c checks the requests. make test passes.
+  - tam-lets tests the whole panel on both edges under tam-pane.
+
+NOT TRIED
+
+  - Not installed.

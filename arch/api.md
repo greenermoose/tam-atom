@@ -77,6 +77,14 @@ reports the hit widget with logical coordinates. A caller that needs to
 change the widget tree defers that work until the callback returns.
 `playpen/layer-smoke.c` shows a non-focusing layer surface.
 
+A popup needs its parent in the same program. `atom_layer_panel_add()` opens
+a panel beside a bar that belongs to another program, as tam-dock's applets
+do. It fits its content, only grows, and stays on its output. It takes the
+keyboard when it opens, then asks for it on demand, so a press elsewhere
+takes it back; `lost` is then called once. This needs tam-pane 0.9.7: an
+older one takes the keyboard back at the first pointer movement when focus
+follows the pointer.
+
 ## Layout
 
 Layout follows GTK 4's protocol with EFL's arithmetic (`ideas/gtk.md`,

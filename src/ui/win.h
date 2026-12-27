@@ -38,6 +38,7 @@ struct atom_win {
 	bool fit_height_only;
 	bool auto_fit;
 	int fit_min_w;
+	struct atom_layer_panel panel; /* edge 0: not a panel */
 	atom_prepare_layout_cb prepare_layout;
 	void *prepare_layout_data;
 	struct atom_damage damage;    /* to draw in the next frame */

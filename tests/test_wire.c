@@ -803,6 +803,19 @@ static void test_layer_wire(void)
 		ATOM_ANCHOR_RIGHT));
 	win.layer_stretch = 0;
 
+	/* A panel grows, and stops asking for the keyboard alone. */
+	atom_wl_layer_set_size(&win, 300, 200);
+	atom_wl_layer_set_size(&win, 0, 200); /* no size of its own: ignored */
+	atom_wl_layer_set_keyboard(&win, true);
+	atom_wl_layer_set_keyboard_on_demand(&win);
+	CHECK(tam_wire_flush(dpy.wire, NULL) == 0);
+	CHECK(peer_read(&srv) > 0);
+	CHECK(peer_next(&srv, &ev) == 1 && ev.opcode == 0);
+	CHECK(ev_u32(&ev) == 300 && ev_u32(&ev) == 200);
+	CHECK(peer_next(&srv, &ev) == 1 && ev.opcode == 4 && ev_u32(&ev) == 1);
+	CHECK(peer_next(&srv, &ev) == 1 && ev.opcode == 4 && ev_u32(&ev) == 2);
+	CHECK(peer_next(&srv, &ev) == 0);
+
 	/* A configure is acked and forwarded to the widget root. */
 	struct peer_msg m;
 	msg_init(&m);
