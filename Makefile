@@ -130,7 +130,9 @@ $(VERSION_H): VERSION
 		'#ifndef ATOM_VERSION_H' '#define ATOM_VERSION_H' \
 		'#define ATOM_VERSION_STRING "$(VERSION)"' '#endif' > $@
 
-$(B)/obj/%.o: src/%.c $(VERSION_H)
+# The compiler records which objects include the version header. It must
+# exist before the first compile.
+$(B)/obj/%.o: src/%.c Makefile | $(VERSION_H)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
