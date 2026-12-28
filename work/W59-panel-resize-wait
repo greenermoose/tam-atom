@@ -1,0 +1,22 @@
+W59 A PANEL WAITS FOR ITS NEW SIZE (0.6.27)
+
+Date: 2026-12-28
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+Commits: This record accompanies the change.
+
+GUIDANCE
+
+  Fred: "Plan: Coordinate with the other claude session working on
+  tam-lets. Do the next available work slice for tam-lets."
+
+DONE
+
+  - panel_fit asks for the new size at once and holds drawing until the
+    configure arrives, as atom_layer_popup_fit does.
+
+CHECKED
+
+  - make test passes.
+  - tam-pane's input test counts one frame when a tab widens the Agents
+    panel; before this it counted two.

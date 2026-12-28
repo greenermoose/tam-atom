@@ -1303,6 +1303,13 @@ static void panel_fit(atom_widget *root)
 	const int gap = win->panel.gap;
 	const bool top = win->panel.edge == ATOM_ANCHOR_TOP;
 	atom_wl_layer_set_margin(&win->wl, top ? gap : 0, 0, top ? 0 : gap, x);
+	/* As a popup does: ask now, and keep the old frame until the size
+	 * arrives, so new content is never drawn at the old size. */
+	if (win->configured) {
+		win->wl.layer_unsent = true;
+		atom_wl_layer_commit(&win->wl);
+		win->waiting_resize = true;
+	}
 }
 
 atom_widget *atom_layer_panel_add(const struct atom_layer_panel *options)

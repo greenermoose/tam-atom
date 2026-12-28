@@ -3,13 +3,17 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-27, with W58
+Updated: 2026-12-28, with W59
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
 repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
+
+  W59 on dev (0.6.27): a layer panel that grows keeps its old frame until
+  the new size arrives, as a popup does. Without it an applet's panel drew
+  twice. Not installed on its own; tam-lets 0.2.1 is built with it.
 
   W58 on dev (0.6.26) keeps the hovered control through a panel resize.
   Needs libtam 0.51.2 and uses tam-pane 0.9.14 when present. Not installed.
