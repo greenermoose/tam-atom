@@ -1,0 +1,34 @@
+W61 A PANEL STAYS OPEN UNDER ITS OWN LIST (0.6.29)
+
+Date: 2026-12-28
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+Commits: This record accompanies the change.
+
+GUIDANCE
+
+  Fred: "Plan: do the next work slice of tam-lets" then "Start the plan".
+
+DONE
+
+  - Opening a dropdown in a layer panel moves the keyboard to the list.
+    The panel read that as being left and called its lost callback, so
+    the Monitors applet closed when its saved layouts list opened. A
+    panel now ignores the loss while its own list is open.
+
+CHECKED
+
+  - make test.
+  - The monitor proof of tam-pane 0.9.22: the list opens and the panel
+    stays.
+
+FAILED
+
+  - Nothing.
+
+NOT DONE
+
+  - No unit test here covers it; the proof is in tam-pane.
+  - Leaving a panel with its list open takes two Escapes or two clicks:
+    the first closes only the list. The dock's popups close on one.
+  - Fred has not tried it.

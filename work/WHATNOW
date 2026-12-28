@@ -3,13 +3,17 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-28, with W60
+Updated: 2026-12-28, with W61
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
 repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
+
+  W61 on dev (0.6.29): a layer panel stays open while its own dropdown
+  list has the keyboard. tam-lets 0.3.1 (the Monitors applet) is built
+  with it.
 
   W60 on dev (0.6.28): text falls back to Noto Sans Symbols 2 last, so the
   symbols in window titles draw. Fonts take one more face; rebuild anything

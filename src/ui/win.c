@@ -917,6 +917,9 @@ static void on_focus_out(void *ud)
 	win->keyboard_inside = false;
 	atom__entry_blur(win->focus);
 	atom_wl_window_text_input_disable(&win->wl);
+	/* The keyboard going to the panel's own list is not leaving the panel. */
+	if (win->popup.menu && win->popup.wl.dpy != NULL)
+		return;
 	panel_lost(root);
 }
 
