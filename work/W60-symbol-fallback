@@ -28,3 +28,5 @@ CHECKED
 
   - make test passes. It checks that both symbols come from a fallback
     face where the font is installed.
+  - Fred, 2026-12-28, on bosgame with tam-dock 0.4.76 (tam-twig 1d91082)
+    built with this version: the title symbols show in the tag hover.
