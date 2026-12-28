@@ -432,6 +432,16 @@ static bool open_popup(atom_widget *w, const char *tip, bool test, bool explicit
 	char *copy = tip ? strdup(tip) : NULL;
 	if (tip && !copy)
 		return false;
+	if (!menu && p->anchor == w && !p->menu &&
+	    p->width == width && p->height == height &&
+	    anchor.x == p->anchor_device.x && anchor.y == p->anchor_device.y &&
+	    anchor.w == p->anchor_device.w && anchor.h == p->anchor_device.h) {
+		free(p->tip_text);
+		p->tip_text = copy;
+		p->explicit_tip = explicit_tip;
+		repaint(root);
+		return true;
+	}
 	atom__popup_close(root);
 	p->anchor = w;
 	p->tip_text = copy;
@@ -522,13 +532,18 @@ int atom_tooltip_set(atom_widget *w, const char *text)
 			return -1;
 	}
 	struct atom_popup_state *p = &atom__win(w)->popup;
-	bool refresh = p->tip_target == w || (p->anchor == w && !p->menu && !p->explicit_tip);
-	if (refresh)
-		atom__tooltip_cancel(w->root);
+	bool shown = p->anchor == w && !p->menu && !p->explicit_tip;
+	bool pending = p->tip_target == w;
 	free(w->tooltip);
 	w->tooltip = copy;
-	if (refresh)
-		atom__popup_hover(w->root, atom__win(w)->hover);
+	if (shown) {
+		if (copy != NULL)
+			open_popup(w, copy, false, false);
+		else
+			atom__tooltip_cancel(w->root);
+	} else if (pending && copy == NULL) {
+		atom__tooltip_cancel(w->root);
+	}
 	return 0;
 }
 

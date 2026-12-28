@@ -936,12 +936,11 @@ static void test_transients(unsigned scale)
 	/* Re-setting identical tooltip text must not cancel or blink an open tooltip. */
 	CHECK(atom_tooltip_set(owner, "A hover hint") == 0);
 	CHECK(state->popup.timer == 0 && state->popup.anchor == owner);
-	/* Changing the tooltip text refreshes the tooltip. */
+	/* Changing the tooltip text refreshes the open tooltip in place without blinking. */
 	CHECK(atom_tooltip_set(owner, "Updated hover hint") == 0);
-	CHECK(state->popup.anchor == NULL && state->popup.timer > 0);
-	for (unsigned attempt = 0; state->popup.timer > 0 && attempt < 10; attempt++)
-		atom_loop_iterate(atom_main_loop(), 650);
 	CHECK(state->popup.timer == 0 && state->popup.anchor == owner && state->popup.local);
+	CHECK(state->popup.tip_text != NULL &&
+		strcmp(state->popup.tip_text, "Updated hover hint") == 0);
 	tap(win, ATOM_KEY_LEFTSHIFT);
 	CHECK(state->popup.anchor == NULL);
 
