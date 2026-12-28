@@ -26,9 +26,9 @@ static int write_fixture(const char *dir, const char *name, char *out,
 }
 
 /* Text faces fall back to our icons, then the Nerd Font symbols, then the
- * mono face, each file once: with the plain font set every role gets its
- * own file; with only the full Nerd Font, the symbol and mono roles share
- * one file, which loads once. */
+ * mono face, then the shapes font, each file once: with the plain fonts set
+ * every role gets its own file; with only the full Nerd Font, the symbol and
+ * mono roles share one file, which loads once. */
 static void test_role_fallbacks(void)
 {
 	const char *tmp = getenv("TMPDIR");
@@ -39,46 +39,50 @@ static void test_role_fallbacks(void)
 		CHECK(0);
 		return;
 	}
-	char sans[256], icons[256], symbols[256], mono[256];
+	char sans[256], icons[256], symbols[256], mono[256], shapes[256];
 	CHECK(write_fixture(dir, "sans.ttf", sans, sizeof(sans)) == 0);
 	CHECK(write_fixture(dir, "icons.ttf", icons, sizeof(icons)) == 0);
 	CHECK(write_fixture(dir, "symbols.ttf", symbols, sizeof(symbols)) == 0);
 	CHECK(write_fixture(dir, "mono.ttf", mono, sizeof(mono)) == 0);
+	CHECK(write_fixture(dir, "shapes.ttf", shapes, sizeof(shapes)) == 0);
 	setenv("ATOM_FONT_ICONS", icons, 1);
 	setenv("ATOM_FONT_SYMBOLS", symbols, 1);
 	setenv("ATOM_FONT_MONO", mono, 1);
+	setenv("ATOM_FONT_SHAPES", shapes, 1);
 	CHECK(strcmp(atom_font_find(ATOM_FONT_SYMBOLS), symbols) == 0);
 
 	struct atom_font f;
 	char err[160];
 	/* Plain JetBrains Mono plus the symbols font. */
 	CHECK(atom_font_open(&f, sans, 10.0f, err, sizeof(err)) == 0);
-	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_SANS, sans) == 3);
-	CHECK(f.nfallback == 3);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_SANS, sans) == 4);
+	CHECK(f.nfallback == 4);
 	atom_font_close(&f);
 	CHECK(atom_font_open(&f, mono, 10.0f, err, sizeof(err)) == 0);
-	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_MONO, mono) == 2);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_MONO, mono) == 3);
 	atom_font_close(&f);
 	CHECK(atom_font_open(&f, icons, 10.0f, err, sizeof(err)) == 0);
-	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_ICONS, icons) == 2);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_ICONS, icons) == 3);
 	atom_font_close(&f);
 
 	/* The full Nerd Font alone serves both symbols and mono. */
 	setenv("ATOM_FONT_SYMBOLS", mono, 1);
 	CHECK(atom_font_open(&f, sans, 10.0f, err, sizeof(err)) == 0);
-	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_SANS, sans) == 2);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_SANS, sans) == 3);
 	atom_font_close(&f);
 	CHECK(atom_font_open(&f, mono, 10.0f, err, sizeof(err)) == 0);
-	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_MONO, mono) == 1);
+	CHECK(atom_font_add_role_fallbacks(&f, ATOM_FONT_MONO, mono) == 2);
 	atom_font_close(&f);
 
 	unsetenv("ATOM_FONT_ICONS");
 	unsetenv("ATOM_FONT_SYMBOLS");
 	unsetenv("ATOM_FONT_MONO");
+	unsetenv("ATOM_FONT_SHAPES");
 	unlink(sans);
 	unlink(icons);
 	unlink(symbols);
 	unlink(mono);
+	unlink(shapes);
 	rmdir(dir);
 }
 
@@ -120,6 +124,8 @@ static void test_distribution_folders(void)
 		"/usr/share/fonts/TTF/DejaVuSansMono.ttf"));
 	CHECK(is_candidate(ATOM_FONT_MONO,
 		"/usr/share/fonts/noto/NotoSansMono-Regular.ttf"));
+	CHECK(is_candidate(ATOM_FONT_SHAPES,
+		"/usr/share/fonts/noto/NotoSansSymbols2-Regular.ttf"));
 	CHECK(atom_font_candidate(ATOM_FONT_ROLES, 0) == NULL);
 	CHECK(atom_font_candidate(ATOM_FONT_SANS, -1) == NULL);
 	CHECK(atom_font_candidate(ATOM_FONT_SANS, 1000) == NULL);
@@ -240,6 +246,15 @@ int main(void)
 		if (icons != NULL)
 			CHECK(atom_font_add_fallback(&f, icons) == 0);
 		atom_font_close(&f);
+		/* Claude Code starts its window titles with these. */
+		const char *shapes = atom_font_find(ATOM_FONT_SHAPES);
+		if (shapes != NULL && strstr(shapes, "NotoSansSymbols2") != NULL) {
+			CHECK(atom_font_open(&f, sans, 14.0f, err, sizeof(err)) == 0);
+			atom_font_add_role_fallbacks(&f, ATOM_FONT_SANS, sans);
+			CHECK(atom_font_glyph(&f, 0x2733, 0)->face_index != 0);
+			CHECK(atom_font_glyph(&f, 0x25d0, 0)->face_index != 0);
+			atom_font_close(&f);
+		}
 	} else {
 		printf("test_text: no UI font installed; real-font checks skipped\n");
 	}

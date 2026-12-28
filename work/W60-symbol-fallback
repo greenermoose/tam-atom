@@ -1,0 +1,30 @@
+W60 A FALLBACK FONT FOR SHAPES AND DINGBATS (0.6.28)
+
+Date: 2026-12-28
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+Commits: This record accompanies the change.
+
+GUIDANCE
+
+  Fred: "Why is there tofu in the hover panel?" then "yes, add Noto Sans
+  Symbols 2 as a fallback font in tam-atom, then rebuild the dock and
+  install it to ~/.local/bin".
+
+DONE
+
+  - A new font role, ATOM_FONT_SHAPES: Noto Sans
+    Symbols 2, else DejaVu Sans. It is tried last, so text that drew
+    before looks the same.
+  - ATOM_FONT_FALLBACKS is 4, which makes struct atom_font larger.
+
+FAILED
+
+  - Claude Code starts its window titles with U+2733 or U+25D0. Noto Sans,
+    Tamlinux Icons, Symbols Nerd Font Mono and JetBrains Mono have neither,
+    so the dock's tag hover drew empty boxes.
+
+CHECKED
+
+  - make test passes. It checks that both symbols come from a fallback
+    face where the font is installed.

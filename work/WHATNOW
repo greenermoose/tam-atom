@@ -3,13 +3,17 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-28, with W59
+Updated: 2026-12-28, with W60
 
 W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
 synthesis.md rewritten with built/planned/proposal status, and sources
 repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
 
 STATE
+
+  W60 on dev (0.6.28): text falls back to Noto Sans Symbols 2 last, so the
+  symbols in window titles draw. Fonts take one more face; rebuild anything
+  that links the library. It goes into tam-dock 0.4.76 on bosgame.
 
   W59 on dev (0.6.27): a layer panel that grows keeps its old frame until
   the new size arrives, as a popup does. Without it an applet's panel drew

@@ -58,11 +58,18 @@ static const char *const candidates[ATOM_FONT_ROLES][8] = {
 		"/usr/share/fonts/symbols-nerd-font/SymbolsNerdFontMono-Regular.ttf",
 		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
 		NULL },
+	/* Shapes, dingbats and Braille that window titles use. */
+	[ATOM_FONT_SHAPES] = {
+		"/usr/share/fonts/noto/NotoSansSymbols2-Regular.ttf",
+		"/usr/share/fonts/TTF/NotoSansSymbols2-Regular.ttf",
+		"/usr/share/fonts/TTF/DejaVuSans.ttf",
+		"/usr/share/fonts/dejavu/DejaVuSans.ttf",
+		NULL },
 };
 
 static const char *const role_env[ATOM_FONT_ROLES] = {
 	"ATOM_FONT_SANS", "ATOM_FONT_SANS_BOLD", "ATOM_FONT_MONO",
-	"ATOM_FONT_ICONS", "ATOM_FONT_SYMBOLS"
+	"ATOM_FONT_ICONS", "ATOM_FONT_SYMBOLS", "ATOM_FONT_SHAPES"
 };
 
 const char *atom_font_candidate(enum atom_font_role role, int i)
@@ -237,7 +244,8 @@ int atom_font_add_role_fallbacks(struct atom_font *f,
 	enum atom_font_role role, const char *path)
 {
 	static const enum atom_font_role order[] = {
-		ATOM_FONT_ICONS, ATOM_FONT_SYMBOLS, ATOM_FONT_MONO
+		ATOM_FONT_ICONS, ATOM_FONT_SYMBOLS, ATOM_FONT_MONO,
+		ATOM_FONT_SHAPES
 	};
 	const char *added[1 + ATOM_FONT_FALLBACKS];
 	int nadded = 0, n = 0;
