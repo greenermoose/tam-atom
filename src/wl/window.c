@@ -19,6 +19,7 @@
 #include <tam_wire_cursor_shape_protocol.h>
 #include <tam_wire_fractional_protocol.h>
 #include <tam_wire_layer_shell_protocol.h>
+#include <tam_wire_panel_hover_protocol.h>
 #include <tam_wire_primary_selection_protocol.h>
 #include <tam_wire_protocol.h>
 #include <tam_wire_shortcuts_inhibit_protocol.h>
@@ -95,6 +96,7 @@ static const struct {
 	GLOBAL(wp_viewporter, 1, viewporter),
 	GLOBAL(wp_fractional_scale_manager_v1, 1, fractional_manager),
 	GLOBAL(wp_cursor_shape_manager_v1, 1, cursor_shape_mgr),
+	GLOBAL(tam_panel_hover_v1, 1, panel_hover),
 	GLOBAL(zwp_keyboard_shortcuts_inhibit_manager_v1, 1, shortcuts_inhibit_mgr),
 	GLOBAL(data_device_manager, 3, data_mgr),
 	GLOBAL(zwp_primary_selection_device_manager_v1, 1, primary_mgr),
@@ -1572,6 +1574,31 @@ bool atom_wl_window_can_scale(const struct atom_wl_window *win)
 {
 	return (win->viewport != 0 && win->fractional != 0) ||
 		(win->dpy != NULL && win->dpy->compositor_version >= 6);
+}
+
+void atom_wl_preserve_hover(struct atom_wl_window *win,
+	struct atom_wl_rect before, struct atom_wl_rect after, unsigned scale120)
+{
+	struct atom_wl_display *dpy = win->dpy;
+	if (!dpy || !dpy->panel_hover || dpy->ptr_focus != win || !scale120)
+		return;
+	union tam_wire_arg args[10] = {{.o = win->surface}, {.u = dpy->pointer_enter_serial}};
+	/* Round both edges up so the first included subpixel hits the control
+	 * and the last stays inside it, including at fractional scales. */
+	struct atom_wl_rect boxes[] = {before, after};
+	for (int i = 0; i < 2; ++i) {
+		struct atom_wl_rect r = boxes[i];
+		if (r.x < 0 || r.y < 0 || r.w <= 0 || r.h <= 0)
+			return;
+		int64_t edges[] = {r.x, r.y, (int64_t)r.x + r.w, (int64_t)r.y + r.h};
+		for (int j = 0; j < 4; ++j) {
+			edges[j] = (edges[j] * 120 * 256 + scale120 - 1) / scale120;
+			if (edges[j] > INT32_MAX)
+				return;
+			args[2 + i * 4 + j].f = (int32_t)(j < 2 ? edges[j] : edges[j] - edges[j - 2]);
+		}
+	}
+	(void)tam_wire_send(dpy->wire, dpy->panel_hover, 1, args, 10, NULL);
 }
 
 void atom_wl_window_present_damage(struct atom_wl_window *win, struct atom_buffer *b,

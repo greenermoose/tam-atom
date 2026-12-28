@@ -10,6 +10,7 @@
 #include <tam_wire_cursor_shape_protocol.h>
 #include <tam_wire_fractional_protocol.h>
 #include <tam_wire_layer_shell_protocol.h>
+#include <tam_wire_panel_hover_protocol.h>
 #include <tam_wire_primary_selection_protocol.h>
 #include <tam_wire_protocol.h>
 #include <tam_wire_shortcuts_inhibit_protocol.h>
@@ -588,6 +589,36 @@ static void capture_changed(void *data)
 {
 	int *changes = data;
 	(*changes)++;
+}
+
+static void test_panel_hover(void)
+{
+	int fd[2];
+	CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, fd) == 0);
+	struct peer peer;
+	peer_init(&peer, fd[1]);
+	struct atom_wl_display dpy = {.wire = tam_wire_create(fd[0], TAM_WIRE_CLIENT, NULL)};
+	struct atom_wl_window win = {.dpy = &dpy};
+	win.surface = object(&dpy, &tam_wire_surface_interface, &win);
+	struct atom_wl_rect a = {1, 5, 24, 25}, b = {50, 10, 75, 50};
+	atom_wl_preserve_hover(&win, a, b, 150);
+	dpy.panel_hover = object(&dpy, &tam_wire_tam_panel_hover_v1_interface, &dpy);
+	atom_wl_preserve_hover(&win, a, b, 150);
+	CHECK(!tam_wire_wants_write(dpy.wire));
+	dpy.ptr_focus = &win;
+	dpy.pointer_enter_serial = 42;
+	atom_wl_preserve_hover(&win, a, b, 150);
+	CHECK(atom_wl_display_flush(&dpy) == 0 && peer_read(&peer) > 0);
+	struct peer_event ev;
+	CHECK(peer_next(&peer, &ev) == 1 && ev.object == dpy.panel_hover && ev.opcode == 1);
+	CHECK(ev_u32(&ev) == win.surface && ev_u32(&ev) == 42);
+	CHECK(ev_u32(&ev) == 205 && ev_u32(&ev) == 4 * 256);
+	CHECK(ev_u32(&ev) == 20 * 256 - 205 && ev_u32(&ev) == 20 * 256);
+	CHECK(ev_u32(&ev) == 40 * 256 && ev_u32(&ev) == 8 * 256);
+	CHECK(ev_u32(&ev) == 60 * 256 && ev_u32(&ev) == 40 * 256);
+	CHECK(peer_next(&peer, &ev) == 0);
+	atom_wl_display_close(&dpy);
+	peer_close(&peer);
 }
 
 static void test_inhibitor_and_cursor(void)
@@ -1388,6 +1419,7 @@ int main(void)
 	test_managed_ime();
 	test_popup_wire();
 	test_inhibitor_and_cursor();
+	test_panel_hover();
 	test_selection_send();
 	test_multi_window_routing();
 	test_layer_wire();

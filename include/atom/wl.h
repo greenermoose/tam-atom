@@ -73,6 +73,7 @@ struct atom_wl_display {
 	struct atom_wl_window *layers; /* open layer surfaces, by next_layer */
 	uint32_t viewporter, fractional_manager;
 	uint32_t cursor_shape_mgr, cursor_shape_dev;
+	uint32_t panel_hover;
 	uint32_t shortcuts_inhibit_mgr;
 	uint32_t data_mgr, data_device;
 	uint32_t primary_mgr, primary_device;
@@ -219,6 +220,9 @@ void atom_wl_window_present_damage(struct atom_wl_window *win, struct atom_buffe
 	int width, int height, const struct atom_wl_rect *rects, size_t nrects);
 bool atom_wl_window_can_scale(const struct atom_wl_window *win);
 bool atom_wl_window_frame_pending(const struct atom_wl_window *win);
+/* One commit only. Both control rectangles are in device pixels. */
+void atom_wl_preserve_hover(struct atom_wl_window *win,
+	struct atom_wl_rect before, struct atom_wl_rect after, unsigned scale120);
 
 void atom_wl_window_set_title(struct atom_wl_window *win, const char *title);
 void atom_wl_window_set_cursor(struct atom_wl_window *win, uint32_t shape);

@@ -263,6 +263,13 @@ bool atom__win_shift(atom_widget *w, struct atom_rect view, int64_t dx,
 	return true;
 }
 
+static bool hover_control(const struct atom_win *win)
+{
+	return win->pointer_inside && !win->grab && win->hover &&
+		win->hover->focusable && win->hover->visible && !atom_disabled_get(win->hover) &&
+		win->wl.dpy && win->wl.dpy->panel_hover && win->wl.dpy->ptr_focus == &win->wl;
+}
+
 void atom__win_update(void *data)
 {
 	atom_widget *root = data;
@@ -290,7 +297,16 @@ void atom__win_update(void *data)
 		atom__entry_ime_sync(win->focus);
 	if (atom_damage_empty(&win->damage))
 		return;
-	refresh_hover(root);
+	/* Do not flash the new page at the old size. Until the configure
+	 * arrives the old frame and its input coordinates still apply. */
+	if (win->waiting_resize && hover_control(win))
+		return;
+	/* A resize is not pointer motion. Hit testing the old coordinates
+	 * against the new layout here can switch straight back to a neighbour. */
+	if (!win->preserve_hover || !hover_control(win) || atom_rect_empty(win->hover->geom)) {
+		win->preserve_hover = false;
+		refresh_hover(root);
+	}
 	if (root->dead)
 		return;
 	if (win->damage.full)
@@ -348,6 +364,15 @@ void atom__win_update(void *data)
 	for (int i = 0; i < n; i++)
 		wr[i] = (struct atom_wl_rect){ rects[i].x, rects[i].y, rects[i].w,
 			rects[i].h };
+	if (win->preserve_hover && hover_control(win)) {
+		struct atom_rect a = win->hover_before, z = win->hover->geom;
+		atom_wl_preserve_hover(&win->wl,
+			(struct atom_wl_rect){a.x, a.y, a.w, a.h},
+			(struct atom_wl_rect){z.x, z.y, z.w, z.h}, win->scale120);
+	}
+	win->preserve_hover = false;
+	if (win->hover)
+		win->hover_before = win->hover->geom;
 	atom_wl_window_present_damage(&win->wl, b, win->lw, win->lh, wr,
 		(size_t)n);
 	win->configure_pending = false;
@@ -437,6 +462,7 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 		win->focus = NULL;
 	}
 	if (win->hover != NULL && within(win->hover, gone)) {
+		win->preserve_hover = false;
 		win->hover->hover = false;
 		atom_wl_window_set_cursor(&win->wl, ATOM_CURSOR_SHAPE_DEFAULT);
 		win->hover = NULL;
@@ -496,8 +522,11 @@ static void set_hover(atom_widget *root, atom_widget *w)
 	atom_wl_window_set_cursor(&win->wl, widget_cursor(cursor));
 	if (win->hover == w)
 		return;
+	win->preserve_hover = false;
 	atom_widget *old = win->hover;
 	win->hover = w;
+	if (w)
+		win->hover_before = w->geom;
 	atom__popup_hover(root, w);
 	if (old != NULL) {
 		old->hover = false;
@@ -547,7 +576,10 @@ static void on_pointer(void *ud, double x, double y)
 	win->pointer_logical_x = (int)x;
 	win->pointer_logical_y = (int)y;
 	set_pointer_inside(root, true);
-	atom_widget *hit = atom__hit(root, dx, dy);
+	/* Motion queued with a configure still refers to the displayed frame. */
+	atom_widget *hit = win->preserve_hover && hover_control(win) &&
+		atom_rect_contains(win->hover_before, dx, dy) ?
+		win->hover : atom__hit(root, dx, dy);
 	if (win->grab != NULL) {
 		/* While a button is held, only the widget that took the press
 		 * is "hovered" (pressed buttons look up only while inside). */
@@ -927,6 +959,10 @@ static void on_configure(void *ud, int width, int height)
 	if (height <= 0)
 		height = win->req_h > 0 ? win->req_h : nh;
 	bool changed = !win->configured || width != win->lw || height != win->lh;
+	win->waiting_resize = false;
+	if (changed && win->configured && (root == layer_popup || win->panel.edge))
+		win->preserve_hover = hover_control(win) &&
+			atom_rect_contains(win->hover_before, win->pointer_x, win->pointer_y);
 	win->configured = true;
 	if (win->lw != width || win->lh != height) {
 		if (root != layer_popup)
@@ -1332,6 +1368,7 @@ static void layer_popup_fit(atom_widget *root, int min_width, bool height_only)
 	};
 	if (atom_wl_popup_reposition(&win->wl, &parent->wl, pos,
 	    target_w, target_h) == 0) {
+		win->waiting_resize = win->configured;
 		win->req_w = target_w;
 		win->req_h = target_h;
 	}

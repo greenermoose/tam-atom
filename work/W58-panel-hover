@@ -1,0 +1,36 @@
+W58 PRESERVE HOVER THROUGH PANEL RESIZES
+
+Date: 2026-12-27
+AI harness: Codex 0.180.0
+AI model: gpt-6.3-astra
+Commits: This record accompanies the change.
+
+GUIDANCE
+
+  Fred (excerpt): "I want there to be a smooth transition to show all
+  the agent details, not a stuttering glitchy UI."
+
+  Fred (excerpt): "Resizing the panel is okay, but we need to also move
+  the pointer if we resize."
+
+  Fred: "Solve this in a more general way that allows for panel resizing.
+  We can't always know the size of the panel beforehand. But we should
+  always be able to know the state of the UI before and after a resize
+  and move the pointer correctly to deliver a great UI/UX."
+
+DONE
+
+  - Record the hovered control in the displayed layout. On a panel
+    resize, send its previous and new bounds with the new frame.
+    A popup can wait for the new size before showing the changed page.
+  - make test passed, including 125% coordinate conversion and missing
+    or inactive panel hover support. The dock trial passed on both edges.
+
+FAILED
+
+  Measuring the widest page first addressed the example but required
+  knowing all pages in advance. Removed that approach.
+
+HANDOFF
+
+  Use with tam-pane 0.9.14. Other compositors retain ordinary hover.
