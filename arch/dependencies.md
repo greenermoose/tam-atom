@@ -10,7 +10,7 @@ dependency change.
 `readelf -d build/atom-demo` lists only `libc.so.6` and `libm.so.6` as
 NEEDED; `tests/deps.sh` checks it on every `make test`.
 
-- **The C library** (glibc on Arch; musl must work too)
+- **The C library** (glibc on Arch and Gentoo, musl on Alpine and Void)
   - **Why:** system calls and standard C, with X/Open 7 interfaces
     (`-D_XOPEN_SOURCE=700`: `shm_open`, `strdup`, `mmap`).
   - **Planned exit:** none; it is the goal.
