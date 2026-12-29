@@ -711,6 +711,20 @@ static void on_registry(struct atom_wl_display *dpy, struct tam_wire_closure *c,
 		remove_output(dpy, c->args[0].u);
 }
 
+static bool run_after(struct atom_wl_display *dpy, uint32_t callback)
+{
+	for (struct atom_wl_after **p = &dpy->afters; *p; p = &(*p)->next) {
+		struct atom_wl_after *after = *p;
+		if (after->callback != callback)
+			continue;
+		*p = after->next;
+		after->fn(after->data);
+		free(after);
+		return true;
+	}
+	return false;
+}
+
 static void on_callback(struct atom_wl_display *dpy, struct tam_wire_closure *c,
 	void *data)
 {
@@ -718,6 +732,8 @@ static void on_callback(struct atom_wl_display *dpy, struct tam_wire_closure *c,
 	if (c->object_id == dpy->sync_cb) {
 		dpy->sync_cb = 0;
 		dpy->synced = true;
+	} else if (run_after(dpy, c->object_id)) {
+		return;
 	} else if (win != NULL && c->object_id == win->frame_cb) {
 		win->frame_cb = 0;
 		end_wait(win, &win->frame_req_ms, false);
@@ -1108,6 +1124,24 @@ int atom_wl_display_flush(struct atom_wl_display *dpy)
 	return r;
 }
 
+int atom_wl_display_after(struct atom_wl_display *dpy, void (*fn)(void *data),
+	void *data)
+{
+	struct atom_wl_after *after = calloc(1, sizeof(*after));
+	if (after == NULL)
+		return -1;
+	after->callback = atom_wl_display_sync(dpy->wire, NULL);
+	if (after->callback == 0) {
+		free(after);
+		return -1;
+	}
+	after->fn = fn;
+	after->data = data;
+	after->next = dpy->afters;
+	dpy->afters = after;
+	return 0;
+}
+
 /* Block until the server has answered everything sent so far. */
 static int roundtrip(struct atom_wl_display *dpy)
 {
@@ -1192,6 +1226,11 @@ void atom_wl_display_close(struct atom_wl_display *dpy)
 	free(dpy->clip_text);
 	free(dpy->prim_text);
 	dpy->clip_text = dpy->prim_text = NULL;
+	while (dpy->afters != NULL) {
+		struct atom_wl_after *next = dpy->afters->next;
+		free(dpy->afters);
+		dpy->afters = next;
+	}
 	if (dpy->wire == NULL)
 		return;
 	if (dpy->text_input != 0)

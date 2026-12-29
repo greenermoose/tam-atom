@@ -819,6 +819,53 @@ static void test_display_closed(void)
 	}
 }
 
+static void add_one(void *data)
+{
+	(*(int *)data)++;
+}
+
+/* Each caller hears of its own answer, once, and none is left behind when
+ * the connection closes. */
+static void test_display_after(void)
+{
+	int sockets[2], first = 0, second = 0, never = 0;
+	CHECK(atom_display_sync(add_one, &never) == -1); /* no connection yet */
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) != 0) {
+		CHECK(false);
+		return;
+	}
+	struct atom_wl_display dpy = {0};
+	dpy.wire = tam_wire_create(sockets[0], TAM_WIRE_CLIENT, NULL);
+	struct peer peer;
+	peer_init(&peer, sockets[1]);
+	CHECK(atom_wl_display_after(&dpy, add_one, &first) == 0);
+	CHECK(atom_wl_display_after(&dpy, add_one, &second) == 0);
+	CHECK(atom_wl_display_after(&dpy, add_one, &never) == 0);
+	CHECK(atom_wl_display_flush(&dpy) == 0);
+	uint32_t callbacks[3] = {0};
+	struct peer_event ev;
+	CHECK(peer_read(&peer) > 0);
+	for (int i = 0; i < 3; i++) {
+		CHECK(peer_next(&peer, &ev) == 1 && ev.object == 1 && ev.opcode == 0);
+		callbacks[i] = ev_u32(&ev);
+	}
+	CHECK(first == 0 && second == 0);
+	for (int i = 1; i >= 0; i--) {
+		struct peer_msg done, gone;
+		msg_init(&done);
+		msg_u32(&done, 7);
+		CHECK(peer_send(&peer, callbacks[i], 0, &done) == 0);
+		msg_init(&gone);
+		msg_u32(&gone, callbacks[i]);
+		CHECK(peer_send(&peer, 1, 1, &gone) == 0); /* delete_id */
+		CHECK(atom_wl_display_dispatch(&dpy) == 0);
+		CHECK(second == 1 && first == 1 - i);
+	}
+	atom_wl_display_close(&dpy);
+	CHECK(first == 1 && second == 1 && never == 0);
+	peer_close(&peer);
+}
+
 static void hover_widget(atom_widget *w, unsigned scale)
 {
 	struct atom_rect g = atom_geometry(w);
@@ -1671,6 +1718,7 @@ int main(int argc, char **argv)
 	test_wait_for_buffer();
 	test_close_pending_window();
 	test_display_closed();
+	test_display_after();
 	test_surface_click();
 	test_list();
 	test_scroll();

@@ -63,6 +63,14 @@ struct atom_wl_window_events {
 	void (*waited)(void *ud, double ms, bool for_buffer);
 };
 
+/* Someone waiting for the compositor's answer (atom_wl_display_after). */
+struct atom_wl_after {
+	struct atom_wl_after *next;
+	uint32_t callback;
+	void (*fn)(void *data);
+	void *data;
+};
+
 /* One Wayland connection shared by 0..N windows in the process. */
 struct atom_wl_display {
 	struct tam_wire *wire; /* NULL when closed */
@@ -84,6 +92,7 @@ struct atom_wl_display {
 	uint32_t keyboard, pointer;
 	uint32_t sync_cb;
 	bool synced;
+	struct atom_wl_after *afters;
 	bool closed; /* the compositor ended the connection */
 	uint32_t last_serial, input_serial; /* input_serial is valid during a press callback */
 	uint32_t pointer_enter_serial;
@@ -170,6 +179,9 @@ int atom_wl_display_fd(const struct atom_wl_display *dpy);
 int atom_wl_display_dispatch(struct atom_wl_display *dpy);
 /* Write queued requests: 0 done, 1 socket full, -1 error. */
 int atom_wl_display_flush(struct atom_wl_display *dpy);
+/* Call fn once the compositor has handled every request queued so far. */
+int atom_wl_display_after(struct atom_wl_display *dpy, void (*fn)(void *data),
+	void *data);
 void atom_wl_display_repeat_info(const struct atom_wl_display *dpy, int32_t *rate,
 	int32_t *delay);
 

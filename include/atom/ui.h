@@ -68,6 +68,12 @@ bool atom_display_closed(void);
 /* Delete every window and close the connection. */
 void atom_shutdown(void);
 struct atom_loop *atom_main_loop(void);
+/* Call fn from the main loop once the compositor has handled everything
+ * asked of it so far, the closing of deleted windows included: they are off
+ * the screen and have let go of the pointer and the keyboard. Returns -1
+ * when there is no compositor to ask; then fn is not called. It is not
+ * called either when the connection ends first. */
+int atom_display_sync(void (*fn)(void *data), void *data);
 const struct atom_theme *atom_theme_get(void);
 /* Replace the theme for every window (copied). */
 void atom_theme_set(const struct atom_theme *t);

@@ -2,6 +2,7 @@
 /* The application: one main loop, one theme, one Wayland connection that
  * every window shares, and the trash of deleted widgets. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <tam.h>
@@ -176,6 +177,36 @@ void atom__trash(atom_widget *w)
 	w->next = app.trash;
 	app.trash = w;
 	atom_loop_defer(app.loop, empty_trash, NULL);
+}
+
+struct display_wait {
+	void (*fn)(void *data);
+	void *data;
+};
+
+/* The trash first: deleted windows are closed when they are freed. */
+static void ask_display(void *data)
+{
+	struct display_wait *wait = data;
+	empty_trash(NULL);
+	if (app.dpy_open)
+		(void)atom_wl_display_after(&app.dpy, wait->fn, wait->data);
+	free(wait);
+}
+
+int atom_display_sync(void (*fn)(void *data), void *data)
+{
+	if (!app.dpy_open)
+		return -1;
+	struct display_wait *wait = malloc(sizeof(*wait));
+	if (!wait)
+		return -1;
+	*wait = (struct display_wait){fn, data};
+	if (atom_loop_defer(app.loop, ask_display, wait) != 0) {
+		free(wait);
+		return -1;
+	}
+	return 0;
 }
 
 int atom_run(void)
