@@ -319,6 +319,12 @@ static void test_pointer_and_keys(void)
 	atom__test_pointer(win, g.x + g.w - 5, g.y - 500);
 	CHECK(atom_reader_top_get(r) == 0);
 	atom__test_button(win, false);
+	/* Clicking the thumb locked focus; click once to unlock before testing hover-sticky. */
+	CHECK(atom__win(win)->sticky_scroll == r && atom__win(win)->sticky_locked);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == NULL);
+	atom__test_pointer(win, g.x + 20, g.y + 20);
 
 	/* Sticky hover drag, cursor shape, keys, horizontal exit, and pointer leave. */
 	atom__test_pointer(win, g.x + g.w - 5, g.y + 3);
@@ -349,12 +355,30 @@ static void test_pointer_and_keys(void)
 	CHECK(atom__win(win)->sticky_scroll == r);
 	atom__test_pointer_leave(win);
 	CHECK(atom__win(win)->sticky_scroll == NULL);
+	/* Click thumb to lock across horizontal exit; click anywhere to unstick without click callback. */
+	atom_reader_top_set(r, 0);
+	atom_win_render(win);
+	int clicks_before = d.clicks;
+	atom__test_pointer(win, g.x + g.w - 5, g.y + 3);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == r && atom__win(win)->sticky_locked);
+	atom__test_pointer(win, g.x + 20, g.y + 3);
+	atom__test_pointer(win, g.x + 20, g.y + g.h - 1);
+	atom_reader_rows(r, NULL, 0, &end);
+	CHECK(end);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == NULL && !atom__win(win)->sticky_locked);
+	CHECK(d.clicks == clicks_before);
+
 	/* Text selection drag across thumb does not auto-grab. */
 	atom__test_pointer(win, g.x + 20, g.y + 20);
 	atom__test_button(win, true);
 	atom__test_pointer(win, g.x + g.w - 5, g.y + 3);
 	CHECK(atom__win(win)->sticky_scroll == NULL);
 	atom__test_button(win, false);
+	chord(win, ATOM_KEY_LEFTCTRL, ATOM_KEY_A);
 
 	/* The text shrinks, to nothing in the end. */
 	atom_reader_top_set(r, atom_reader_page_back(r, (off_t)n));

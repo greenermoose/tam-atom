@@ -13,7 +13,9 @@ struct atom_scroll {
 	double fraction[2];
 	unsigned scale;
 	int drag; /* zero, or the dragged axis plus one */
-	bool sticky; /* true when hover auto-grabbed without a button press */
+	bool sticky; /* true when hover or click-lock auto-grabbed without button held */
+	bool locked; /* true when clicked on the thumb: stays grabbed off-track until click */
+	bool skip_hover_latch; /* suppress immediate hover re-latch after clicking thumb off */
 	int anchor;
 	int64_t drag_offset;
 	/* Move the content to the new offset and damage what changed. */
@@ -28,6 +30,7 @@ void atom__scroll_translate(atom_widget *w, int dx, int dy);
 void atom__scroll_draw(atom_widget *w, struct atom_surface *surface);
 bool atom__scroll_event(atom_widget *w, const struct atom_event *ev);
 bool atom__scroll_sticky_key(atom_widget *w, const struct atom_event *ev);
+void atom__scroll_sticky_release(atom_widget *w, bool by_click);
 void atom__scroll_reveal(atom_widget *w, int64_t x, int64_t y,
 	int64_t width, int64_t height);
 

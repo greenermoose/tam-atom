@@ -59,7 +59,7 @@ static void cancel_repeat(struct atom_win *win)
 	win->repeat_sticky = false;
 }
 
-void atom__win_sticky_scroll_set(atom_widget *w, bool active)
+void atom__win_sticky_scroll_set(atom_widget *w, bool active, bool locked)
 {
 	if (w == NULL || w->root == NULL)
 		return;
@@ -68,13 +68,33 @@ void atom__win_sticky_scroll_set(atom_widget *w, bool active)
 		return;
 	if (active) {
 		win->sticky_scroll = w;
+		win->sticky_locked = locked;
 		return;
 	}
 	if (win->sticky_scroll == w) {
 		win->sticky_scroll = NULL;
+		win->sticky_locked = false;
 		if (win->repeat_sticky)
 			cancel_repeat(win);
 	}
+}
+
+void atom__win_sticky_scroll_release(atom_widget *root, bool by_click)
+{
+	if (root == NULL || root->priv == NULL)
+		return;
+	struct atom_win *win = root->priv;
+	atom_widget *w = win->sticky_scroll;
+	if (w == NULL) {
+		win->sticky_locked = false;
+		return;
+	}
+	win->sticky_scroll = NULL;
+	win->sticky_locked = false;
+	if (win->repeat_sticky)
+		cancel_repeat(win);
+	if (!w->dead && w->cls->sticky_release != NULL)
+		w->cls->sticky_release(w, by_click);
 }
 
 static atom_widget *layer_popup, *layer_anchor;
@@ -493,6 +513,7 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 	}
 	if (win->sticky_scroll != NULL && within(win->sticky_scroll, gone)) {
 		win->sticky_scroll = NULL;
+		win->sticky_locked = false;
 		if (win->repeat_sticky)
 			cancel_repeat(win);
 	}
@@ -612,6 +633,11 @@ static void on_pointer(void *ud, double x, double y)
 			.x = dx, .y = dy, .inside = hit == win->grab });
 		return;
 	}
+	if (win->sticky_scroll != NULL && win->sticky_locked) {
+		send(win->sticky_scroll, &(struct atom_event){ .type = ATOM_EV_MOTION,
+			.x = dx, .y = dy, .inside = hit == win->sticky_scroll });
+		return;
+	}
 	set_hover(root, hit);
 	if (hit != NULL)
 		send(hit, &(struct atom_event){ .type = ATOM_EV_MOTION,
@@ -647,6 +673,11 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 	if (layer_popup != NULL && layer_popup != root) {
 		if (pressed)
 			atom_del(layer_popup);
+		return;
+	}
+	if (pressed && win->sticky_scroll != NULL && win->sticky_locked) {
+		atom__win_sticky_scroll_release(root, true);
+		refresh_hover(root);
 		return;
 	}
 	if (pressed && hit != NULL && mods == 0 && win->button_press &&
@@ -987,6 +1018,7 @@ static void on_focus_out(void *ud)
 	atom_widget *root = ud;
 	struct atom_win *win = root->priv;
 	cancel_repeat(win);
+	atom__win_sticky_scroll_release(root, false);
 	tam_kbd_leave(&win->kbd);
 	win->keyboard_inside = false;
 	atom__entry_blur(win->focus);

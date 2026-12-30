@@ -1160,6 +1160,7 @@ static const struct atom_class entry_class = {
 	.draw = draw,
 	.event = event,
 	.sticky_key = entry_sticky_key,
+	.sticky_release = atom__scroll_sticky_release,
 	.destroy = destroy,
 	.input_self = true,
 	.focusable = true,

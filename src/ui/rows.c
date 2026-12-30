@@ -423,6 +423,7 @@ const struct atom_class atom__rows_class = {
 	.draw = draw,
 	.event = event,
 	.sticky_key = atom__scroll_sticky_key,
+	.sticky_release = atom__scroll_sticky_release,
 	.cursor = cursor,
 	.focusable = true,
 	.takes_tab = true,

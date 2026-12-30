@@ -561,23 +561,80 @@ static void test_scroll_sticky_hover(unsigned scale)
 	atom__test_pointer_leave(win);
 	CHECK(!s->sticky && s->drag == 0 && w->sticky_scroll == NULL);
 
-	/* Click while sticky converts to click-drag (survives off-track) and release clears. */
+	/* Click while sticky locks focus across horizontal exits until clicking anywhere. */
 	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
-	CHECK(s->sticky);
+	CHECK(s->sticky && !s->locked);
 	atom__test_button(win, true);
-	CHECK(!s->sticky && s->drag == ATOM_VERTICAL + 1 && w->sticky_scroll == NULL);
-	atom__test_pointer(win, (vtrack.x - 30) * logical, (vtrack.y + vtrack.h / 2) * logical);
-	CHECK(s->offset[1] > 0);
+	CHECK(s->sticky && s->locked && s->drag == ATOM_VERTICAL + 1 &&
+		w->sticky_scroll == scroller && w->sticky_locked);
 	atom__test_button(win, false);
-	CHECK(s->drag == 0 && !s->sticky);
+	CHECK(s->sticky && s->locked && w->sticky_locked);
+	/* Move horizontally far off track: still locked, vertical motion scrolls. */
+	atom__test_pointer(win, (vtrack.x - 40) * logical, (vtrack.y + 4) * logical);
+	CHECK(s->sticky && s->locked && w->sticky_scroll == scroller);
+	atom__test_pointer(win, (vtrack.x - 40) * logical, (vtrack.y + vtrack.h / 2) * logical);
+	CHECK(s->offset[1] > 0);
+	/* Keys still scroll while locked off-track. */
+	int64_t locked_off = s->offset[1];
+	tap_key(win, ATOM_KEY_HOME);
+	CHECK(s->offset[1] == 0 && s->locked);
+	tap_key(win, ATOM_KEY_PAGEDOWN);
+	CHECK(s->offset[1] > 0 && s->offset[1] != locked_off);
+	/* Clicking anywhere unsticks and consumes the click (does not move focus). */
+	atom_widget *before_focus = w->focus;
+	atom__test_pointer(win, (vtrack.x - 40) * logical, (vtrack.y + 20) * logical);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(!s->sticky && !s->locked && s->drag == 0 &&
+		w->sticky_scroll == NULL && !w->sticky_locked);
+	CHECK(w->focus == before_focus);
+	/* Moving vertically off-track no longer scrolls. */
+	int64_t after_unstick = s->offset[1];
+	atom__test_pointer(win, (vtrack.x - 40) * logical, (vtrack.y + vtrack.h - 2) * logical);
+	CHECK(s->offset[1] == after_unstick);
 
-	/* Wheel scroll releases sticky grab. */
+	/* Clicking thumb directly to unlock suppresses immediate hover re-latch. */
 	atom_scroller_region_show(scroller, 0, 0, 1, 1);
 	atom_win_render(win);
 	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
-	CHECK(s->sticky);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(s->locked);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(!s->sticky && !s->locked && w->sticky_scroll == NULL);
+	atom__test_pointer(win, vx, (vtrack.y + 5) * logical);
+	CHECK(!s->sticky && !s->locked);
+	/* Leaving thumb and re-entering re-enables hover latch. */
+	atom__test_pointer(win, (vtrack.x - 20) * logical, (vtrack.y + 5) * logical);
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	CHECK(s->sticky && !s->locked);
+
+	/* Focus out unlocks a locked scrollbar. */
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(s->locked && w->sticky_locked);
+	atom__test_focus_out(win);
+	CHECK(!s->sticky && !s->locked && w->sticky_scroll == NULL && !w->sticky_locked);
+
+	/* Wheel scroll releases hover-sticky grab, but keeps click-locked grab. */
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	atom_win_render(win);
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	CHECK(s->sticky && !s->locked);
 	atom__test_axis(win, 0, 24, 0);
 	CHECK(!s->sticky && s->drag == 0 && w->sticky_scroll == NULL);
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	atom_win_render(win);
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(s->locked);
+	atom__test_axis(win, 0, 24, 0);
+	CHECK(s->sticky && s->locked && w->sticky_scroll == scroller);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(!s->sticky && !s->locked);
 
 	/* Dragging from inside view across thumb while pressed does not auto-grab. */
 	atom_scroller_region_show(scroller, 0, 0, 1, 1);

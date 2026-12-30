@@ -364,6 +364,20 @@ static void test_sticky_rows(void)
 	app.hovers = 0;
 	atom__test_pointer(win, t.x - 40, t.y + 40);
 	CHECK(atom__win(win)->sticky_scroll == NULL && app.hovers > 0);
+	/* Click thumb to lock across horizontal exit; click anywhere to unstick without press callback. */
+	atom__test_pointer(win, t.x + t.w / 2, t.y + 4);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == rows && atom__win(win)->sticky_locked);
+	app.presses = 0;
+	atom__test_pointer(win, t.x - 40, t.y + 4);
+	atom__test_pointer(win, t.x - 40, t.y + 120);
+	picture();
+	CHECK(app.drawn_first > 50);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == NULL && !atom__win(win)->sticky_locked &&
+		app.presses == 0);
 	atom_del(win);
 }
 

@@ -280,6 +280,12 @@ static void test_mouse(unsigned scale)
 	atom__test_button(win, false);
 	CHECK(app.clicks == clicks);
 	check_picture();
+	/* Clicking the thumb locked focus; click once to unlock before testing hover-sticky. */
+	CHECK(atom__win(win)->sticky_scroll == grid && atom__win(win)->sticky_locked);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == NULL);
+	atom__test_pointer(win, 20, 20);
 
 	/* Sticky hover drag, keys, leave, and selection-drag guard. */
 	atom__test_pointer(win, bar, 2);
@@ -306,6 +312,25 @@ static void test_mouse(unsigned scale)
 	atom__test_pointer(win, bar, 2);
 	atom__test_pointer_leave(win);
 	CHECK(atom__win(win)->sticky_scroll == NULL);
+	/* Click thumb to lock across horizontal exit; click anywhere to unstick without click callback. */
+	app.first = 0;
+	atom_grid_refresh(grid);
+	clicks = app.clicks;
+	atom__test_pointer(win, bar, 2);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == grid && atom__win(win)->sticky_locked);
+	atom__test_pointer(win, 20, 2);
+	atom__test_pointer(win, 20, 150);
+	CHECK(app.first > 150 && app.first < 350);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(atom__win(win)->sticky_scroll == NULL && !atom__win(win)->sticky_locked);
+	CHECK(app.clicks == clicks);
+	size_t unstuck = app.first;
+	atom__test_pointer(win, 20, 2);
+	CHECK(app.first == unstuck);
+
 	/* Selection drag across thumb does not auto-grab. */
 	atom__test_pointer(win, 20, 20);
 	atom__test_button(win, true);

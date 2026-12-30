@@ -299,6 +299,7 @@ const struct atom_class atom__list_class = {
 	.draw = draw,
 	.event = event,
 	.sticky_key = atom__scroll_sticky_key,
+	.sticky_release = atom__scroll_sticky_release,
 	.destroy = destroy,
 	.child_clip = atom__scroll_clip,
 	.input_self = true,

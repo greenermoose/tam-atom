@@ -553,7 +553,7 @@ static bool event(atom_widget *w, const struct atom_event *ev)
 		return w->pressed && p->held != 0 && on_button(w, ev, (int)p->held - 1, true);
 	}
 	case ATOM_EV_LEAVE:
-		if (p->scroll.sticky && !w->pressed) {
+		if (p->scroll.sticky && !p->scroll.locked && !w->pressed) {
 			atom__scroll_event(w, ev);
 			place_bar(w);
 			atom__damage_area(w, p->scroll.track[ATOM_VERTICAL]);
@@ -561,10 +561,15 @@ static bool event(atom_widget *w, const struct atom_event *ev)
 		return false;
 	case ATOM_EV_RELEASE:
 		if (p->scroll.drag != 0) {
+			if (p->scroll.locked) {
+				p->scroll.anchor = atom__win(w)->pointer_y;
+				p->scroll.drag_offset = p->scroll.offset[ATOM_VERTICAL];
+				return true;
+			}
 			p->scroll.drag = 0;
 			if (p->scroll.sticky) {
 				p->scroll.sticky = false;
-				atom__win_sticky_scroll_set(w, false);
+				atom__win_sticky_scroll_set(w, false, false);
 			}
 			place_bar(w); /* the thumb goes to the line that shows */
 			atom__damage_area(w, p->scroll.track[ATOM_VERTICAL]);
@@ -727,6 +732,14 @@ static bool grid_sticky_key(atom_widget *w, const struct atom_event *ev)
 	return true;
 }
 
+static void grid_sticky_release(atom_widget *w, bool by_click)
+{
+	struct grid *p = w->priv;
+	atom__scroll_sticky_release(w, by_click);
+	place_bar(w);
+	atom__damage_area(w, p->scroll.track[ATOM_VERTICAL]);
+}
+
 const struct atom_class atom__grid_class = {
 	.name = "grid",
 	.measure = measure,
@@ -735,6 +748,7 @@ const struct atom_class atom__grid_class = {
 	.draw = draw,
 	.event = event,
 	.sticky_key = grid_sticky_key,
+	.sticky_release = grid_sticky_release,
 	.destroy = destroy,
 	.cursor = pointer_shape,
 	.focusable = true,

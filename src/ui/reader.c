@@ -49,7 +49,7 @@ struct reader {
 	int column, zoom;
 	off_t anchor, caret; /* the selection */
 	bool selecting, moved;
-	bool dragging, sticky_drag, on_track;
+	bool dragging, sticky_drag, sticky_locked, skip_hover_latch, on_track;
 	int drag_from;
 	off_t drag_top;
 	struct row *rows;    /* on the screen */
@@ -808,11 +808,22 @@ static void hover_link(atom_widget *w, ssize_t link)
 static void release_sticky(atom_widget *w)
 {
 	struct reader *p = w->priv;
-	if (!p->sticky_drag)
+	if (!p->sticky_drag && !p->sticky_locked)
 		return;
-	p->dragging = p->sticky_drag = false;
-	atom__win_sticky_scroll_set(w, false);
+	p->dragging = p->sticky_drag = p->sticky_locked = false;
+	atom__win_sticky_scroll_set(w, false, false);
+	atom__cursor_refresh(w);
 	atom__damage_area(w, p->track);
+}
+
+static void sticky_release(atom_widget *w, bool by_click)
+{
+	struct reader *p = w->priv;
+	struct atom_win *win = atom__win(w);
+	if (by_click && win != NULL &&
+	    atom_rect_contains(thumb(p), win->pointer_x, win->pointer_y))
+		p->skip_hover_latch = true;
+	release_sticky(w);
 }
 
 static void set_on_track(atom_widget *w, bool on)
@@ -828,19 +839,25 @@ static bool on_press(atom_widget *w, const struct atom_event *ev)
 {
 	struct reader *p = w->priv;
 	fresh(w);
-	if (p->sticky_drag) {
-		p->sticky_drag = false;
-		atom__win_sticky_scroll_set(w, false);
+	if (p->sticky_drag || p->sticky_locked) {
+		p->sticky_drag = p->sticky_locked = false;
+		atom__win_sticky_scroll_set(w, false, false);
 		atom__damage_area(w, p->track);
 	}
+	p->skip_hover_latch = false;
 	p->selecting = p->dragging = false;
 	if (atom_rect_contains(p->track, ev->x, ev->y)) {
 		struct atom_rect t = thumb(p);
-		if (atom_rect_contains(t, ev->x, ev->y)) {
-			p->dragging = true;
+		if (atom_rect_contains(t, ev->x, ev->y) &&
+		    !(shows_end(p) && p->top == 0 && p->skip == 0)) {
+			p->dragging = p->sticky_drag = p->sticky_locked = true;
 			p->drag_from = ev->y;
 			p->drag_top = p->top;
-		} else {
+			hover_link(w, -1);
+			atom__win_sticky_scroll_set(w, true, true);
+			atom__cursor_refresh(w);
+			atom__damage_area(w, p->track);
+		} else if (!atom_rect_contains(t, ev->x, ev->y)) {
 			scroll_by(w, ev->y < t.y ? -p->view.h : p->view.h);
 		}
 		return true;
@@ -861,8 +878,8 @@ static bool on_motion(atom_widget *w, const struct atom_event *ev)
 	set_on_track(w, ev->inside && atom_rect_contains(p->track, ev->x, ev->y));
 	if (p->dragging && p->sticky_drag && !w->pressed) {
 		fresh(w);
-		if (ev->x < p->track.x || ev->x >= p->track.x + p->track.w ||
-		    (shows_end(p) && p->top == 0 && p->skip == 0)) {
+		if ((shows_end(p) && p->top == 0 && p->skip == 0) ||
+		    (!p->sticky_locked && (ev->x < p->track.x || ev->x >= p->track.x + p->track.w))) {
 			release_sticky(w);
 		} else {
 			drag_to(w, ev->y);
@@ -874,14 +891,19 @@ static bool on_motion(atom_widget *w, const struct atom_event *ev)
 		return true;
 	}
 	fresh(w);
+	if (p->skip_hover_latch &&
+	    (shows_end(p) && p->top == 0 && p->skip == 0 ? true :
+	    !atom_rect_contains(thumb(p), ev->x, ev->y)))
+		p->skip_hover_latch = false;
 	if (!p->selecting && !w->pressed && !p->dragging && ev->inside &&
+	    !p->skip_hover_latch &&
 	    !(shows_end(p) && p->top == 0 && p->skip == 0) &&
 	    atom_rect_contains(thumb(p), ev->x, ev->y)) {
 		p->dragging = p->sticky_drag = true;
 		p->drag_from = ev->y;
 		p->drag_top = p->top;
 		hover_link(w, -1);
-		atom__win_sticky_scroll_set(w, true);
+		atom__win_sticky_scroll_set(w, true, false);
 		atom__cursor_refresh(w);
 		atom__damage_area(w, p->track);
 		return true;
@@ -909,10 +931,16 @@ static void on_release(atom_widget *w, const struct atom_event *ev)
 {
 	struct reader *p = w->priv;
 	bool was = p->selecting;
+	if (p->sticky_locked) {
+		p->drag_from = atom__win(w)->pointer_y;
+		p->drag_top = p->top;
+		p->selecting = false;
+		return;
+	}
 	bool was_drag = p->dragging;
 	if (p->sticky_drag) {
 		p->sticky_drag = false;
-		atom__win_sticky_scroll_set(w, false);
+		atom__win_sticky_scroll_set(w, false, false);
 	}
 	p->dragging = p->selecting = false;
 	if (was_drag) {
@@ -1012,15 +1040,20 @@ static bool event(atom_widget *w, const struct atom_event *ev)
 	case ATOM_EV_MOTION: return on_motion(w, ev);
 	case ATOM_EV_RELEASE: on_release(w, ev); return true;
 	case ATOM_EV_LEAVE:
+		p->skip_hover_latch = false;
 		set_on_track(w, false);
-		if (p->sticky_drag && !w->pressed)
+		if (p->sticky_drag && !p->sticky_locked && !w->pressed)
 			release_sticky(w);
 		hover_link(w, -1);
 		return false;
 	case ATOM_EV_SCROLL:
 		if (ev->axis == ATOM_VERTICAL && scroll_by(w, ev->delta)) {
-			if (p->sticky_drag)
+			if (p->sticky_locked) {
+				p->drag_from = atom__win(w)->pointer_y;
+				p->drag_top = p->top;
+			} else if (p->sticky_drag) {
 				release_sticky(w);
+			}
 			return true;
 		}
 		return false;
@@ -1275,6 +1308,7 @@ const struct atom_class atom__reader_class = {
 	.draw = draw,
 	.event = event,
 	.sticky_key = sticky_key,
+	.sticky_release = sticky_release,
 	.destroy = destroy,
 	.cursor = cursor,
 	.focusable = true,

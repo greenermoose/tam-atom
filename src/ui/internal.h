@@ -58,6 +58,8 @@ struct atom_class {
 	bool (*event)(atom_widget *w, const struct atom_event *ev);
 	/* Handle a scroll key while holding a sticky hover-grab. */
 	bool (*sticky_key)(atom_widget *w, const struct atom_event *ev);
+	/* Release a sticky/locked scrollbar grab initiated by clicking or hovering. */
+	void (*sticky_release)(atom_widget *w, bool by_click);
 	/* Free priv's contents (priv itself is freed by the caller). */
 	void (*destroy)(atom_widget *w);
 	/* Clip descendants to the viewport. The widget itself can draw and
