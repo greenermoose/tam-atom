@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Shared panel header: an expandable slot for the panel's title or controls
- * and a standard 28x28 rounded-X close button on the right. */
+/* The headers of panels and of program windows, with one standard 28x28
+ * rounded-X close button on the right of both. */
 #include "atom/keys.h"
 #include "atom/proto.h"
 #include "internal.h"
+
+#include <string.h>
 
 static atom_color with_alpha(atom_color c, uint8_t alpha)
 {
@@ -100,6 +102,29 @@ static const struct atom_class panel_close_class = {
 	.hover_themed = true,
 };
 
+/* The same X, which the keyboard passes by: a program's keys are its own. */
+static const struct atom_class win_close_class = {
+	.name = "button",
+	.measure = panel_close_measure,
+	.draw = panel_close_draw,
+	.event = panel_close_event,
+	.cursor = panel_close_cursor,
+	.hover_themed = true,
+};
+
+static atom_widget *close_add(const struct atom_class *cls, atom_widget *row,
+	atom_cb on_close, void *data)
+{
+	atom_widget *close_btn = atom__new(cls, row, 0);
+	if (close_btn == NULL)
+		return NULL;
+	atom_align(close_btn, ATOM_END, ATOM_CENTER);
+	if (atom_tooltip_set(close_btn, "Close") != 0 ||
+	    (on_close != NULL && atom_on(close_btn, ATOM_CLICKED, on_close, data) != 0))
+		return NULL;
+	return close_btn;
+}
+
 atom_widget *atom_panel_header_add(atom_widget *parent, atom_cb on_close,
 	void *data)
 {
@@ -120,17 +145,7 @@ atom_widget *atom_panel_header_add(atom_widget *parent, atom_cb on_close,
 	atom_expand(slot, 1, 0);
 	atom_align(slot, ATOM_FILL, ATOM_CENTER);
 
-	atom_widget *close_btn = atom__new(&panel_close_class, row, 0);
-	if (close_btn == NULL) {
-		atom_del(row);
-		return NULL;
-	}
-	atom_align(close_btn, ATOM_END, ATOM_CENTER);
-	if (atom_tooltip_set(close_btn, "Close") != 0) {
-		atom_del(row);
-		return NULL;
-	}
-	if (on_close != NULL && atom_on(close_btn, ATOM_CLICKED, on_close, data) != 0) {
+	if (close_add(&panel_close_class, row, on_close, data) == NULL) {
 		atom_del(row);
 		return NULL;
 	}
@@ -143,4 +158,69 @@ atom_widget *atom_panel_header_close_get(const atom_widget *slot)
 	    slot->next->cls != &panel_close_class)
 		return NULL;
 	return slot->next;
+}
+
+static void win_close_clicked(atom_widget *button, void *data)
+{
+	(void)data;
+	atom_emit(button->root, ATOM_CLOSE);
+}
+
+atom_widget *atom_win_header_add(atom_widget *win, const char *name,
+	const char *version)
+{
+	atom_widget *row = atom_box_add(win, ATOM_HORIZONTAL);
+	if (row == NULL)
+		return NULL;
+	atom_style(row, "header");
+	atom_box_spacing_set(row, 4);
+	atom_expand(row, 1, 0);
+	atom_widget *label = atom_label_add(row, name);
+	atom_widget *number = atom_label_add(row, version);
+	atom_widget *subject = atom_label_add(row, "");
+	if (label == NULL || number == NULL || subject == NULL ||
+	    close_add(&win_close_class, row, win_close_clicked, NULL) == NULL) {
+		atom_del(row);
+		return NULL;
+	}
+	atom_style(label, "program");
+	atom_style(number, "muted");
+	atom_style(subject, "subject");
+	atom_expand(subject, 1, 0);
+	atom_align(label, ATOM_START, ATOM_CENTER);
+	atom_align(number, ATOM_START, ATOM_CENTER);
+	atom_align(subject, ATOM_FILL, ATOM_CENTER);
+	return row;
+}
+
+static atom_widget *win_header_subject(const atom_widget *header)
+{
+	atom_widget *close_btn = atom_win_header_close_get(header);
+	return close_btn != NULL ? close_btn->prev : NULL;
+}
+
+void atom_win_header_subject_set(atom_widget *header, const char *text)
+{
+	atom_widget *subject = win_header_subject(header);
+	if (subject == NULL)
+		return;
+	const char *now = atom_label_text_get(subject);
+	if (text == NULL)
+		text = "";
+	if (now == NULL || strcmp(now, text) != 0)
+		atom_label_text_set(subject, text);
+}
+
+const char *atom_win_header_subject_get(const atom_widget *header)
+{
+	atom_widget *subject = win_header_subject(header);
+	return subject != NULL ? atom_label_text_get(subject) : "";
+}
+
+atom_widget *atom_win_header_close_get(const atom_widget *header)
+{
+	if (header == NULL || header->last == NULL ||
+	    header->last->cls != &win_close_class)
+		return NULL;
+	return header->last;
 }

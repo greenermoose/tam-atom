@@ -1837,6 +1837,82 @@ static void test_panel_header(unsigned scale120)
 	settle();
 }
 
+struct win_header_state {
+	int closed;
+	bool refuse;
+};
+
+static void on_win_header_close(atom_widget *win, void *data)
+{
+	struct win_header_state *st = data;
+	st->closed++;
+	if (!st->refuse)
+		atom_del(win);
+}
+
+static void press_middle_of(atom_widget *win, atom_widget *w, unsigned scale120)
+{
+	struct atom_rect r = atom_geometry(w);
+	atom__test_pointer(win, (r.x + r.w * 0.5) * 120.0 / (double)scale120,
+		(r.y + r.h * 0.5) * 120.0 / (double)scale120);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+}
+
+static void test_win_header(unsigned scale120)
+{
+	struct win_header_state st = { .refuse = true };
+	atom_widget *win = atom_win_offscreen(400, 200, scale120);
+	atom_style(win, "flush");
+	atom_widget *body = atom_box_add(win, ATOM_VERTICAL);
+	atom_box_padding_set(body, 0);
+	atom_expand(body, 1, 1);
+	atom_widget *header = atom_win_header_add(body, "tam-test", "1.2.3");
+	atom_widget *button = atom_button_add(body, "Only");
+	CHECK(header != NULL && atom_on(win, ATOM_CLOSE, on_win_header_close, &st) == 0);
+	atom_win_render(win);
+	int width = (400 * (int)scale120 + 60) / 120;
+	int px = (28 * (int)scale120 + 60) / 120;
+	struct atom_rect r = atom_geometry(header);
+	atom_widget *x = atom_win_header_close_get(header);
+	struct atom_rect rx = atom_geometry(x);
+	CHECK(r.x == 0 && r.y == 0 && r.w == width && r.h >= px);
+	CHECK(rx.w == px && rx.h == px && rx.x + rx.w <= width && width - rx.x < 2 * px);
+	CHECK(strcmp(atom_label_text_get(header->first), "tam-test") == 0);
+	CHECK(strcmp(atom_label_text_get(header->first->next), "1.2.3") == 0);
+	CHECK(atom_win_header_close_get(body) == NULL);
+
+	/* The longest subject never moves the X, or pushes it out. */
+	CHECK(strcmp(atom_win_header_subject_get(header), "") == 0);
+	char name[600];
+	memset(name, 'w', sizeof name - 1);
+	name[sizeof name - 1] = '\0';
+	atom_win_header_subject_set(header, name);
+	atom_win_render(win);
+	CHECK(strcmp(atom_win_header_subject_get(header), name) == 0);
+	struct atom_rect now = atom_geometry(x);
+	CHECK(now.x == rx.x && now.y == rx.y && now.w == rx.w);
+	atom_win_header_subject_set(header, NULL);
+	CHECK(strcmp(atom_win_header_subject_get(header), "") == 0);
+
+	/* The keyboard passes by the X. */
+	atom_focus(button);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	atom__test_key(win, ATOM_KEY_TAB, false);
+	CHECK(atom_focused(button) && !atom_focused(x));
+
+	/* It asks, as the compositor does: a window may stay. */
+	press_middle_of(win, x, scale120);
+	CHECK(st.closed == 1 && atom_focused(button));
+	atom__test_button_n(win, 0x111u, true);
+	atom__test_button_n(win, 0x111u, false);
+	CHECK(st.closed == 1);
+	st.refuse = false;
+	press_middle_of(win, x, scale120);
+	CHECK(st.closed == 2);
+	settle();
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -2053,6 +2129,8 @@ int main(int argc, char **argv)
 	test_centered_row(190, 150);
 	test_panel_header(120);
 	test_panel_header(150);
+	test_win_header(120);
+	test_win_header(180);
 	CHECK(strcmp(atom_version(), ATOM_VERSION_STRING) == 0);
 	atom_shutdown();
 	CHECK_DONE("test_ui");

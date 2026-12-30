@@ -1,0 +1,35 @@
+W67 THE STANDARD WINDOW HEADER (0.6.35)
+
+Date: 2026-12-30
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+Commits: this one
+
+GUIDANCE
+
+  Fred: "give that window a header row that includes the name of the
+  program, its version, and a close X all in the same style as the close X
+  that our tam-lets applets use. ... We want every Tamlinux program window to
+  have a standard look and feel in terms of how to know what it is and how to
+  close it." (Tamlinux D370)
+
+DONE
+
+  - atom_win_header_add(win, name, version), with a subject for the file or
+    folder on show. The X is drawn by the same code as the panels' X.
+  - Pressing it sends ATOM_CLOSE, so a program that asks about unsaved work
+    or a running job asks here too. The keyboard passes by it: Tab and Enter
+    stay the program's own.
+
+CHECKED
+
+  - make test and make sanitize: size and place at two scales, a very long
+    subject, the keyboard, and a window that refuses to close.
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - Not yet seen by Fred.

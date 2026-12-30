@@ -3,11 +3,15 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-30, with W66
+Updated: 2026-12-30, with W67
 
 STATE
 
-  Version 0.6.34 on dev. A toolkit library: windows, widgets, layer
+  W67 (0.6.35): atom_win_header_add(), the header every Tamlinux program
+  window starts with: name, version, what it shows, and the panels' close
+  X, which asks the window to close as the compositor does.
+
+  Version 0.6.35 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
 

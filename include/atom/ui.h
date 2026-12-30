@@ -295,6 +295,19 @@ atom_widget *atom_panel_header_add(atom_widget *parent, atom_cb on_close,
 /* The close X button created by atom_panel_header_add for slot, or NULL. */
 atom_widget *atom_panel_header_close_get(const atom_widget *slot);
 
+/* The header every Tamlinux program window starts with: the program's name,
+ * its version, what the window shows, and the close X of the panels. Add it
+ * first, to a window styled "flush", so that it runs along the whole top.
+ * The X asks the window to close exactly as the compositor does (ATOM_CLOSE),
+ * so a program that asks about unsaved work asks here too. The X never takes
+ * the keyboard from the program. Returns the header, or NULL on failure. */
+atom_widget *atom_win_header_add(atom_widget *win, const char *name,
+	const char *version);
+/* What the window shows, such as a file's name; NULL or "" for nothing. */
+void atom_win_header_subject_set(atom_widget *header, const char *text);
+const char *atom_win_header_subject_get(const atom_widget *header);
+atom_widget *atom_win_header_close_get(const atom_widget *header);
+
 /* A thin line across a box (it runs across the box's direction). */
 atom_widget *atom_separator_add(atom_widget *parent);
 
