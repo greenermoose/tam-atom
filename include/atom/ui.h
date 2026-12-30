@@ -465,6 +465,16 @@ typedef void (*atom_confirm_cb)(atom_widget *owner, bool accepted, void *data);
 int atom_confirm(atom_widget *owner, const char *title, const char *message,
 	const char *accept_label, atom_confirm_cb callback, void *data);
 
+/* A custom modal dialog over owner's window. Build children inside the
+ * returned vertical box, then call atom_dialog_open. Pressing Esc or closing
+ * via atom_dialog_close destroys the modal, restores focus, and calls
+ * finish (unless owner was deleted first). Returns NULL if a modal is
+ * already active or owner is invalid. */
+atom_widget *atom_dialog_add(atom_widget *owner, int width,
+	atom_confirm_cb finish, void *data);
+void atom_dialog_open(atom_widget *body, atom_widget *focus);
+void atom_dialog_close(atom_widget *body, bool accepted);
+
 /* Every widget. */
 void atom_del(atom_widget *w);
 /* Share of spare space across and down (0 takes none). */

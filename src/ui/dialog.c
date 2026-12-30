@@ -94,6 +94,7 @@ void atom__dialog_open(atom_widget *body, const struct atom__dialog *state,
 	*d = *state;
 	d->prior = win->focus;
 	atom__popup_close(root);
+	atom__win_sticky_scroll_release(root, false);
 	if (win->grab != NULL) {
 		win->grab->pressed = false;
 		win->grab = NULL;
@@ -163,4 +164,39 @@ int atom_confirm(atom_widget *owner, const char *title, const char *message,
 	atom__dialog_open(body, &(struct atom__dialog){ .owner = owner, .width = 390,
 		.finish = callback, .data = data }, cancel);
 	return 0;
+}
+
+atom_widget *atom_dialog_add(atom_widget *owner, int width,
+	atom_confirm_cb finish, void *data)
+{
+	if (width <= 0)
+		return NULL;
+	atom_widget *body = atom__dialog_add(owner);
+	if (body == NULL)
+		return NULL;
+	struct atom__dialog *d = body->parent->priv;
+	*d = (struct atom__dialog){
+		.owner = owner,
+		.width = width,
+		.finish = finish,
+		.data = data,
+	};
+	return body;
+}
+
+void atom_dialog_open(atom_widget *body, atom_widget *focus)
+{
+	if (body == NULL || body->dead || body->parent == NULL || body->parent->dead)
+		return;
+	struct atom__dialog state = *(const struct atom__dialog *)body->parent->priv;
+	atom__dialog_open(body, &state, focus);
+}
+
+void atom_dialog_close(atom_widget *body, bool accepted)
+{
+	if (body == NULL || body->dead || body->root == NULL || body->root->dead)
+		return;
+	if (atom__win(body->root)->modal != body->parent)
+		return;
+	atom__dialog_finish(body->root, accepted, true);
 }
