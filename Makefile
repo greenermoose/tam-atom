@@ -62,7 +62,7 @@ SRCS = \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
 	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
 	src/ui/panes.c src/ui/dialog.c src/ui/popup.c src/ui/frame.c \
-	src/ui/canvas.c
+	src/ui/canvas.c src/ui/panel_header.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS))
 VERSION_H = $(B)/include/atom/version.h
 

@@ -2,6 +2,7 @@
 /* Widgets on an offscreen window: layout, drawing, signals, pointer and
  * keyboard input (fed as the compositor would), focus order, and
  * deletion (ASan's leak check covers the frees in make sanitize). */
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -1705,6 +1706,137 @@ static void test_entry_session_keymap(void)
 	close(sv[1]);
 }
 
+struct panel_header_state {
+	int closed;
+	atom_widget *destroy_win;
+};
+
+static void on_panel_header_close(atom_widget *w, void *data)
+{
+	(void)w;
+	struct panel_header_state *st = data;
+	st->closed++;
+	if (st->destroy_win != NULL) {
+		atom_widget *win = st->destroy_win;
+		st->destroy_win = NULL;
+		atom_del(win);
+	}
+}
+
+static bool rect_pixels_differ(const struct atom_surface *s, struct atom_rect r,
+	const uint32_t *before)
+{
+	for (int y = 0; y < r.h; y++)
+		for (int x = 0; x < r.w; x++)
+			if (s->px[(r.y + y) * s->stride + (r.x + x)] !=
+			    before[y * r.w + x])
+				return true;
+	return false;
+}
+
+static void copy_rect_pixels(const struct atom_surface *s, struct atom_rect r,
+	uint32_t *out)
+{
+	for (int y = 0; y < r.h; y++)
+		for (int x = 0; x < r.w; x++)
+			out[y * r.w + x] = s->px[(r.y + y) * s->stride + (r.x + x)];
+}
+
+static void test_panel_header(unsigned scale120)
+{
+	struct panel_header_state st = { 0 };
+	atom_widget *win = atom_win_offscreen(300, 140, scale120);
+	atom_widget *body = atom_box_add(win, ATOM_VERTICAL);
+	atom_box_padding_set(body, 8);
+	atom_expand(body, 1, 1);
+
+	atom_widget *slot = atom_panel_header_add(body, on_panel_header_close, &st);
+	CHECK(slot != NULL);
+	atom_widget *title = atom_label_add(slot, "Panel Title");
+	atom_expand(title, 1, 0);
+	atom_widget *other = atom_button_add(body, "Other");
+
+	const struct atom_surface *s = atom_win_render(win);
+	atom_widget *close_btn = atom_panel_header_close_get(slot);
+	CHECK(close_btn != NULL && atom_panel_header_close_get(other) == NULL);
+
+	struct atom_rect rb = atom_geometry(body);
+	struct atom_rect rs = atom_geometry(slot);
+	struct atom_rect rc = atom_geometry(close_btn);
+	int expected_px = (28 * (int)scale120 + 60) / 120;
+	CHECK(rc.w == expected_px && rc.h == expected_px);
+	CHECK(rc.x >= rs.x + rs.w);
+	CHECK(rc.x + rc.w <= rb.x + rb.w);
+	CHECK(close_btn->tooltip != NULL && strcmp(close_btn->tooltip, "Close") == 0);
+	CHECK(close_btn->cls->cursor != NULL &&
+		close_btn->cls->cursor(close_btn) == ATOM_CURSOR_SHAPE_POINTER);
+
+	/* Capture idle close-button pixels, then check hover and focus change them. */
+	uint32_t *idle_px = malloc((size_t)rc.w * (size_t)rc.h * sizeof(*idle_px));
+	CHECK(idle_px != NULL);
+	copy_rect_pixels(s, rc, idle_px);
+
+	double cx = (rc.x + rc.w * 0.5) * 120.0 / (double)scale120;
+	double cy = (rc.y + rc.h * 0.5) * 120.0 / (double)scale120;
+	atom__test_pointer(win, cx, cy);
+	s = atom_win_render(win);
+	CHECK(rect_pixels_differ(s, rc, idle_px));
+
+	/* Secondary (right/middle) clicks on X and primary presses elsewhere
+	 * must not close the panel. */
+	atom__test_button_n(win, 0x111u, true);
+	atom__test_button_n(win, 0x111u, false);
+	atom__test_middle(win);
+	CHECK(st.closed == 0);
+
+	struct atom_rect ro = atom_geometry(other);
+	atom__test_pointer(win, (ro.x + ro.w * 0.5) * 120.0 / (double)scale120,
+		(ro.y + ro.h * 0.5) * 120.0 / (double)scale120);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(st.closed == 0);
+
+	/* Tab focus onto close button draws focus highlight and activates on Enter/Space. */
+	atom_focus(other);
+	atom__test_key(win, ATOM_KEY_TAB, true);
+	atom__test_key(win, ATOM_KEY_TAB, false);
+	CHECK(atom_focused(close_btn));
+	s = atom_win_render(win);
+	CHECK(rect_pixels_differ(s, rc, idle_px));
+	free(idle_px);
+
+	atom__test_key(win, ATOM_KEY_ENTER, true);
+	atom__test_key(win, ATOM_KEY_ENTER, false);
+	CHECK(st.closed == 1);
+
+	atom__test_key(win, ATOM_KEY_SPACE, true);
+	atom__test_key(win, ATOM_KEY_SPACE, false);
+	CHECK(st.closed == 2);
+
+	/* Primary press activates immediately on press, even when the callback
+	 * destroys the panel synchronously. */
+	st.destroy_win = win;
+	atom__test_pointer(win, cx, cy);
+	atom__test_button(win, true);
+	CHECK(st.closed == 3 && st.destroy_win == NULL);
+	atom__test_button(win, false);
+	settle();
+
+	/* Keyboard activation destroying the panel synchronously is also safe. */
+	st.closed = 0;
+	atom_widget *win2 = atom_win_offscreen(240, 100, scale120);
+	atom_widget *slot2 = atom_panel_header_add(win2, on_panel_header_close, &st);
+	CHECK(slot2 != NULL);
+	atom_win_render(win2);
+	atom_widget *close2 = atom_parent(slot2)->last;
+	st.destroy_win = win2;
+	atom_focus(close2);
+	atom__test_key(win2, ATOM_KEY_ENTER, true);
+	CHECK(st.closed == 1 && st.destroy_win == NULL);
+	atom__test_key(win2, ATOM_KEY_ENTER, false);
+	settle();
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
@@ -1919,6 +2051,8 @@ int main(int argc, char **argv)
 	test_centered_row(801, 150);
 	test_centered_row(190, 120);
 	test_centered_row(190, 150);
+	test_panel_header(120);
+	test_panel_header(150);
 	CHECK(strcmp(atom_version(), ATOM_VERSION_STRING) == 0);
 	atom_shutdown();
 	CHECK_DONE("test_ui");

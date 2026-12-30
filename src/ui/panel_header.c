@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Shared panel header: an expandable slot for the panel's title or controls
+ * and a standard 28x28 rounded-X close button on the right. */
+#include "atom/keys.h"
+#include "atom/proto.h"
+#include "internal.h"
+
+static atom_color with_alpha(atom_color c, uint8_t alpha)
+{
+	return (c & 0x00ffffffu) | ((uint32_t)alpha << 24);
+}
+
+static void panel_close_measure(atom_widget *w, enum atom_orient o,
+	int for_size, int *min, int *nat)
+{
+	(void)o;
+	(void)for_size;
+	int px = atom__px(w, 28);
+	*min = *nat = px;
+}
+
+static void panel_close_draw(atom_widget *w, struct atom_surface *s)
+{
+	atom_color fg = atom_widget_color(w, "fg");
+	int rad = atom__px(w, 6);
+	if (w->pressed && w->hover)
+		atom_draw_rrect(s, w->geom, rad, with_alpha(fg, 40));
+	else if (w->hover)
+		atom_draw_rrect(s, w->geom, rad, with_alpha(fg, 26));
+
+	float cx = (float)w->geom.x + (float)w->geom.w * 0.5f;
+	float cy = (float)w->geom.y + (float)w->geom.h * 0.5f;
+	float sc = (float)atom__px(w, 100) / 100.0f;
+	if (sc < 1.0f)
+		sc = 1.0f;
+
+	bool bright = w->hover || w->pressed ||
+		(w->focused && atom__focus_visible(w));
+	atom_color ic = bright ? fg : with_alpha(fg, 210);
+
+	float r = 5.2f * sc;
+	float stroke = 2.0f * sc;
+	float d1[4] = { cx - r, cy - r, cx + r, cy + r };
+	float d2[4] = { cx + r, cy - r, cx - r, cy + r };
+	atom_draw_polyline(s, d1, 2, stroke, ic);
+	atom_draw_polyline(s, d2, 2, stroke, ic);
+
+	float cap = stroke * 0.48f;
+	atom_draw_disc(s, cx - r, cy - r, cap, ic);
+	atom_draw_disc(s, cx + r, cy + r, cap, ic);
+	atom_draw_disc(s, cx + r, cy - r, cap, ic);
+	atom_draw_disc(s, cx - r, cy + r, cap, ic);
+
+	if (w->focused && atom__focus_visible(w) && !atom_disabled_get(w)) {
+		int ring = atom__px(w, atom_theme_core_metric(atom__theme(), "focus"));
+		atom_color rc = atom_theme_color(atom__theme(), "button", w->style,
+			"focus", "ring");
+		atom_draw_rrect_border(s, w->geom, rad, ring, rc);
+	}
+}
+
+static bool panel_close_event(atom_widget *w, const struct atom_event *ev)
+{
+	switch (ev->type) {
+	case ATOM_EV_PRESS:
+		if (ev->button == ATOM_BTN_LEFT && ev->mods == 0) {
+			atom__emit(w, ATOM_CLICKED);
+			return true;
+		}
+		return false;
+	case ATOM_EV_KEY:
+		if (!ev->repeat && ev->mods == 0 && (ev->key == ATOM_KEY_SPACE ||
+		    ev->key == ATOM_KEY_ENTER || ev->key == ATOM_KEY_KPENTER)) {
+			atom__emit(w, ATOM_CLICKED);
+			return true;
+		}
+		return false;
+	case ATOM_EV_FOCUS_IN:
+	case ATOM_EV_FOCUS_OUT:
+		atom__damage(w);
+		return false;
+	default:
+		return false;
+	}
+}
+
+static uint32_t panel_close_cursor(const atom_widget *w)
+{
+	(void)w;
+	return ATOM_CURSOR_SHAPE_POINTER;
+}
+
+static const struct atom_class panel_close_class = {
+	.name = "button",
+	.measure = panel_close_measure,
+	.draw = panel_close_draw,
+	.event = panel_close_event,
+	.cursor = panel_close_cursor,
+	.focusable = true,
+	.hover_themed = true,
+};
+
+atom_widget *atom_panel_header_add(atom_widget *parent, atom_cb on_close,
+	void *data)
+{
+	atom_widget *row = atom_box_add(parent, ATOM_HORIZONTAL);
+	if (row == NULL)
+		return NULL;
+	atom_box_padding_set(row, 0);
+	atom_box_spacing_set(row, 4);
+	atom_expand(row, 1, 0);
+
+	atom_widget *slot = atom_box_add(row, ATOM_HORIZONTAL);
+	if (slot == NULL) {
+		atom_del(row);
+		return NULL;
+	}
+	atom_box_padding_set(slot, 0);
+	atom_box_spacing_set(slot, 4);
+	atom_expand(slot, 1, 0);
+	atom_align(slot, ATOM_FILL, ATOM_CENTER);
+
+	atom_widget *close_btn = atom__new(&panel_close_class, row, 0);
+	if (close_btn == NULL) {
+		atom_del(row);
+		return NULL;
+	}
+	atom_align(close_btn, ATOM_END, ATOM_CENTER);
+	if (atom_tooltip_set(close_btn, "Close") != 0) {
+		atom_del(row);
+		return NULL;
+	}
+	if (on_close != NULL && atom_on(close_btn, ATOM_CLICKED, on_close, data) != 0) {
+		atom_del(row);
+		return NULL;
+	}
+	return slot;
+}
+
+atom_widget *atom_panel_header_close_get(const atom_widget *slot)
+{
+	if (slot == NULL || slot->parent == NULL || slot->next == NULL ||
+	    slot->next->cls != &panel_close_class)
+		return NULL;
+	return slot->next;
+}

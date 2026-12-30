@@ -284,6 +284,16 @@ void atom_label_wrap_set(atom_widget *label, bool wrap);
 atom_widget *atom_button_add(atom_widget *parent, const char *text);
 void atom_button_text_set(atom_widget *button, const char *text);
 
+/* A panel header row: an expandable horizontal slot for the panel's title,
+ * search field, or controls, followed by a standard 28x28 close X button.
+ * Returns the slot box, or NULL on failure. The close button shows a "Close"
+ * tooltip, highlights on hover and focus, uses the pointer cursor, and calls
+ * on_close on primary press or Enter/Space. */
+atom_widget *atom_panel_header_add(atom_widget *parent, atom_cb on_close,
+	void *data);
+/* The close X button created by atom_panel_header_add for slot, or NULL. */
+atom_widget *atom_panel_header_close_get(const atom_widget *slot);
+
 /* A thin line across a box (it runs across the box's direction). */
 atom_widget *atom_separator_add(atom_widget *parent);
 
