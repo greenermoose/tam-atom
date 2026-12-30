@@ -5,36 +5,109 @@ Revise it at the end of every session (work/README-work).
 
 Updated: 2026-12-29, with W62
 
-W36: ideas/ holds one report per 139 catalog toolkit row plus egl.md,
-synthesis.md rewritten with built/planned/proposal status, and sources
-repointed at ~/Code/cf-toolkits/. See W36-toolkit-reports.
-
 STATE
 
-  W62 on dev (0.6.30): atom_display_sync() calls back when the compositor
-  has handled everything so far, closed windows included. tam-dock uses it
-  before a screenshot.
+  Version 0.6.30 on dev. A toolkit library: windows, widgets, layer
+  surfaces, drawing, fonts and input. Low-level font, keyboard and
+  wire code lives in libtam; see arch/libtam-boundary.md.
 
-  W61 on dev (0.6.29): a layer panel stays open while its own dropdown
-  list has the keyboard. tam-lets 0.3.1 (the Monitors applet) is built
-  with it.
+  W62 (0.6.30): atom_display_sync() calls back once the compositor
+  has handled every request sent so far, closed windows included.
+  tam-dock (tam-twig 0.4.95, W142) uses it so menu commands and
+  captures start without the old 150 ms wait; the capture waits
+  until the menu is confirmed off screen. Fred has not tried the
+  dock change yet (see WAITING FOR FRED).
 
-  W60 on dev (0.6.28): text falls back to Noto Sans Symbols 2 last, so the
-  symbols in window titles draw. Fonts take one more face; rebuild anything
-  that links the library. It goes into tam-dock 0.4.76 on bosgame.
+  W61 (0.6.29): a layer panel whose own dropdown list has the
+  keyboard no longer reads that as focus leaving, so the panel
+  stays open. This fixes the Monitors applet closing when its
+  saved-layouts list opened (tam-lets 0.3.1). Fred has not tried
+  it yet. Known quirk: closing such a panel takes two Escapes or
+  two clicks; the first closes only the list.
+
+  W60 (0.6.28): a new font role, ATOM_FONT_SHAPES, falls back to
+  Noto Sans Symbols 2 last (DejaVu Sans if absent), so symbols
+  such as U+2733 in window titles draw instead of empty boxes.
+  struct atom_font grew (ATOM_FONT_FALLBACKS is 4), so linkers
+  must rebuild against 0.6.28. Fred tried it on 2026-12-28 with
+  tam-dock 0.4.76: the title symbols showed in the tag hover.
+
+  Toolkit survey (W36): ideas/ holds one report per catalog
+  toolkit row, plus egl.md; ideas/synthesis.md summarises each
+  as built, planned or proposal. Plans in plans/ carry the
+  current work slices (P04 surfaces, P06 drawing speed).
 
 NEXT
 
-  1. Next: SP07, which needs SP06 in tam-pane.
-  2. The MacBook5,1 baseline is still to be taken (SP01, Left over).
+  1. Exact opaque regions and a bar sample (plans/P04). Compute
+     opaque regions from the widget tree so tam-pane can skip
+     drawing under opaque parts, and add a sample bar with a
+     clock label and a popup. Test headless that the region
+     matches what is drawn; then Fred tries the bar on one
+     monitor. P04 status: this is all that remains there.
+
+  2. Shared buffers trial, SP07 (plans/P06). Needs SP06 in
+     tam-pane first. Turn window memory into a DMA-BUF through
+     /dev/udmabuf so tam-pane imports it without copying, and
+     measure processor time, frame time and power against SP06.
+     Done when perf/ holds a clear yes or no; SP08 follows a yes.
+
+  3. MacBook5,1 baseline (P06, SP01 leftover). When that machine
+     is next on, build the 0.6.9 commit there and run make bench
+     for its baseline, to sit beside PR01's Ryzen 7 5700U numbers.
+
+WAITING FOR FRED
+
+  - Try tam-dock 0.4.95 (tam-twig W142, needs tam-atom 0.6.30):
+    pick a program in the Go menu and run a capture entry. Menu
+    commands should start at once, and captures should never
+    include the open menu. Not yet reported tried.
+
+  - Try the Monitors applet in tam-lets 0.3.1 (W61, 0.6.29):
+    open the saved-layouts dropdown inside its panel. The panel
+    should stay open. Not yet reported tried.
+
+  - Remove a real monitor while layer windows are open. W53
+    (0.6.19) rewrote that path through libtam-wire; no trial on
+    real hardware has been reported in tam-atom's records.
 
 WATCH OUT
 
-  - Removing a real monitor, which W53 rewrote, has not been reported
-    as tried.
-  - A change in src/wl/ also changes the terminal, so run tam-last's
-    tests too.
-  - Run make soak before accepting a change to scrolling or
-    src/ui/frame.c.
-  - `make plain` tests without SSE2.
-  - Programs that link libatom.a need libtam-keymap.a too.
+  - Shared code with tam-last: src/wl/ is shared-origin with
+    tam-last (UPSTREAM.md). Check a fix in both copies, and run
+    tam-last's tests after a change here, because tam-last's
+    terminal uses the same window code (W54).
+
+  - Layer-shell wire format follows libtam's copied XML at
+    libtam/protocols/wlr-layer-shell-unstable-v1.xml. tests/
+    test_wire.c checks opcodes and argument order against it.
+
+  - atom_draw_clip() replaces the clip, intersecting only with
+    the surface bounds. Widgets that draw inside a scroller
+    must first pass atom_rect_intersect(s->clip, ...) or they
+    escape the scroller's clip (B2).
+
+  - Link order for static archives: libatom.a, then
+    libtam-keymap.a, then libtam.a, with -lm last. Programs
+    that link libatom.a need libtam-keymap.a too.
+
+  - ATOM_FONT_FALLBACKS is 4 since 0.6.28 and struct atom_font
+    is larger than before. Rebuild everything that links
+    libatom against the new header; do not mix old objects
+    with new ones.
+
+  - atom_draw_polyline() strokes with mitred joins (limited to
+    four times the half width) and butt ends. It suits smooth
+    curves sampled every few pixels, not sharp zigzags or
+    wide strokes (include/atom/draw.h).
+
+  - Scrolling work: run make soak before accepting a change
+    to scrolling or src/ui/frame.c. Use make plain to build
+    and test without SSE2.
+
+  - Headless proofs run tam-pane on a headless backend with a
+    private runtime directory, so they need a built tam-pane
+    and a Wayland socket. Without a tam-pane build,
+    tests/headless.sh skips instead of failing.
+
+  - Apps use the public headers in include/atom/.
