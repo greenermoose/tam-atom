@@ -131,6 +131,26 @@ static void test_distribution_folders(void)
 	CHECK(atom_font_candidate(ATOM_FONT_SANS, 1000) == NULL);
 }
 
+/* Bold and italic code share the plain face's cells, so on a machine that has
+ * the three faces they must be as wide. */
+static void test_code_widths(void)
+{
+	static const enum atom_font_role roles[] = { ATOM_FONT_MONO,
+		ATOM_FONT_MONO_BOLD, ATOM_FONT_MONO_ITALIC };
+	int width[3] = { 0 };
+	for (size_t i = 0; i < 3; i++) {
+		struct atom_font f;
+		char err[160];
+		const char *path = atom_font_find(roles[i]);
+		if (path == NULL || strstr(path, "JetBrainsMono") == NULL)
+			return;
+		CHECK(atom_font_open(&f, path, 20, err, sizeof(err)) == 0);
+		width[i] = atom_text_width(&f, "MMMMiiii", 8);
+		atom_font_close(&f);
+	}
+	CHECK(width[0] > 0 && width[1] == width[0] && width[2] == width[0]);
+}
+
 static long ink(const uint32_t *px, int n)
 {
 	long s = 0;
@@ -173,6 +193,7 @@ int main(void)
 	test_kerned_text();
 	test_role_fallbacks();
 	test_distribution_folders();
+	test_code_widths();
 	struct fx fx;
 	size_t len = fx_build(&fx);
 	struct atom_font f;

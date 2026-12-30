@@ -93,11 +93,11 @@ static uint32_t canvas_cursor(const atom_widget *w)
 		ATOM_CURSOR_SHAPE_DEFAULT;
 }
 
-bool atom__canvas_takes_input(const atom_widget *w)
+bool atom__takes_buttons(const atom_widget *w)
 {
-	return w != NULL && w->cls == &atom__canvas_class &&
-		((const struct canvas *)w->priv)->input != NULL &&
-		!atom_disabled_get(w);
+	return w != NULL && !atom_disabled_get(w) && (w->cls->all_buttons ||
+		(w->cls == &atom__canvas_class &&
+		((const struct canvas *)w->priv)->input != NULL));
 }
 
 const struct atom_class atom__canvas_class = {

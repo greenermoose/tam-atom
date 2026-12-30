@@ -651,7 +651,7 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 	/* A canvas that takes input gets every button; a second button
 	 * during a drag goes to the widget holding the pointer. */
 	bool held_canvas = win->grab != NULL &&
-		atom__canvas_takes_input(win->grab);
+		atom__takes_buttons(win->grab);
 	if (held_canvas && button != win->grab_button) {
 		send(win->grab, &(struct atom_event){
 			.type = pressed ? ATOM_EV_PRESS : ATOM_EV_RELEASE,
@@ -660,7 +660,7 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 		return;
 	}
 	if (button != ATOM_BTN_LEFT && !(pressed ?
-	    win->grab == NULL && atom__canvas_takes_input(hit) : held_canvas)) {
+	    win->grab == NULL && atom__takes_buttons(hit) : held_canvas)) {
 		if (button == ATOM_BTN_MIDDLE && pressed && atom__entry_is(hit))
 			send(hit, &(struct atom_event){ .type = ATOM_EV_PRESS,
 				.x = win->pointer_x, .y = win->pointer_y, .button = button,
@@ -791,6 +791,8 @@ static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 
 static bool repeatable(const struct atom_win *win, uint32_t code)
 {
+	if (win->focus != NULL && win->focus->cls->all_repeat && win->modal == NULL)
+		return code != ATOM_KEY_INSERT && code != ATOM_KEY_ESC;
 	if (code == ATOM_KEY_TAB || code == ATOM_KEY_BACKSPACE ||
 	    (code >= ATOM_KEY_HOME && code <= ATOM_KEY_DELETE))
 		return code != ATOM_KEY_INSERT;

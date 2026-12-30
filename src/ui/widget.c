@@ -206,6 +206,11 @@ void atom_style(atom_widget *w, const char *style)
 	atom__relayout(w); /* a style can change fonts and padding */
 }
 
+bool atom_visible_get(const atom_widget *w)
+{
+	return w != NULL && !w->dead && w->visible;
+}
+
 void atom_visible_set(atom_widget *w, bool visible)
 {
 	if (w == NULL || w->visible == visible)

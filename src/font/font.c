@@ -72,12 +72,27 @@ static const char *const candidates[ATOM_FONT_ROLES][8] = {
 		"/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf",
 		"/usr/share/fonts/dejavu/DejaVuSans-Oblique.ttf",
 		NULL },
+	/* Only faces as wide as the plain one: they share its cells. */
+	[ATOM_FONT_MONO_BOLD] = {
+		"/usr/share/fonts/TTF/JetBrainsMono-Bold.ttf",
+		"/usr/share/fonts/jetbrains-mono/JetBrainsMono-Bold.ttf",
+		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf",
+		"/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf",
+		"/usr/share/fonts/dejavu/DejaVuSansMono-Bold.ttf",
+		NULL },
+	[ATOM_FONT_MONO_ITALIC] = {
+		"/usr/share/fonts/TTF/JetBrainsMono-Italic.ttf",
+		"/usr/share/fonts/jetbrains-mono/JetBrainsMono-Italic.ttf",
+		"/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Italic.ttf",
+		"/usr/share/fonts/TTF/DejaVuSansMono-Oblique.ttf",
+		"/usr/share/fonts/dejavu/DejaVuSansMono-Oblique.ttf",
+		NULL },
 };
 
 static const char *const role_env[ATOM_FONT_ROLES] = {
 	"ATOM_FONT_SANS", "ATOM_FONT_SANS_BOLD", "ATOM_FONT_MONO",
 	"ATOM_FONT_ICONS", "ATOM_FONT_SYMBOLS", "ATOM_FONT_SHAPES",
-	"ATOM_FONT_SANS_ITALIC"
+	"ATOM_FONT_SANS_ITALIC", "ATOM_FONT_MONO_BOLD", "ATOM_FONT_MONO_ITALIC"
 };
 
 const char *atom_font_candidate(enum atom_font_role role, int i)

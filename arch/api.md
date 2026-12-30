@@ -151,6 +151,24 @@ goes around it. `playpen/document.c` puts them together.
 
 ## A list the program drives
 
+Both bars can take a whole line as well. Set `edit` in the find bar's model
+for Tab (complete) and Up and Down (earlier lines), and open the menu with
+**`atom_commands_open_line`** when a program's commands have arguments.
+
+`atom_grid_add` (`atom/grid.h`) shows character cells, for a program that lays
+out its own text in cells, such as an editor or a hex view. It is not a
+terminal: there are no escape sequences.
+
+- The program paints every cell in its `paint` callback, and the grid draws
+  only those that changed. Call **`atom_grid_refresh`** after any change.
+- Styles have the numbers of libtam-tui's `tam_tui_style_t`, so one painter
+  can serve a terminal and a window.
+- Rows and columns in `atom_grid_put` start at 0. In mouse events they start
+  at 1, as terminals report them, and lie outside the grid when a drag does.
+- **`atom_grid_bar_set`** tells the scrollbar the line shown first and the
+  last line that can be. The program scrolls.
+- Input methods (IME) are not supported yet. Dead keys and Compose are.
+
 `atom_rows_add` (`atom/rows.h`) shows a list of any length with columns, as
 text the program gives out for the rows on the screen. It decides nothing:
 keys, presses, titles and the row under the pointer go to the model, and the

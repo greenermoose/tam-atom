@@ -20,6 +20,8 @@ struct commands {
 	bool choosing; /* the selection moves by key, not by a click */
 	atom_widget *entry, *list, *none;
 	atom_command_cb chosen;
+	struct atom_command_line line; /* run is NULL without one */
+	char *typed;
 	void *data;
 };
 
@@ -28,6 +30,7 @@ static void drop(void *data)
 	struct commands *c = data;
 	free(c->items);
 	free(c->shown);
+	free(c->typed);
 	free(c);
 }
 
@@ -71,7 +74,11 @@ static void narrow(atom_widget *entry, void *data)
 			c->shown[c->nshown++] = i;
 	atom_list_count_set(c->list, c->nshown);
 	choose(c, c->nshown > 0 ? 0 : ATOM_LIST_NONE);
-	atom_label_text_set(c->none, c->nshown > 0 ? "" : "No command has that name");
+	const char *text = filter + strspn(filter, " ");
+	bool line = c->line.run != NULL && *text != '\0';
+	atom_label_text_set(c->none, line && (c->nshown == 0 || (c->line.takes != NULL &&
+		c->line.takes(text, c->data))) ? "Enter runs what you typed" :
+		c->nshown > 0 ? "" : "No command has that name");
 }
 
 static void build_row(atom_widget *row, void *data)
@@ -97,6 +104,15 @@ static void fill_row(atom_widget *row, size_t index, void *data)
 static void run(atom_widget *from, struct commands *c)
 {
 	size_t row = atom_list_selected_get(c->list);
+	const char *text = atom_entry_text_get(c->entry);
+	text += strspn(text, " ");
+	if (from == c->entry && c->line.run != NULL && *text != '\0' &&
+	    (c->nshown == 0 || (c->line.takes != NULL && c->line.takes(text, c->data)))) {
+		c->typed = strdup(text);
+		if (c->typed != NULL)
+			atom__dialog_finish(atom_window(from), true, true);
+		return;
+	}
 	if (row >= c->nshown)
 		return;
 	c->picked = c->items[c->shown[row]].id;
@@ -141,6 +157,27 @@ static void move_down(atom_widget *w, void *data)
 	move(data, false, 1);
 }
 
+static void edit(struct commands *c, bool shift)
+{
+	char *out = malloc(ATOM_LINE_MAX);
+	if (out != NULL && c->line.edit(c->entry, ATOM_KEY_TAB, shift,
+	    atom_entry_text_get(c->entry), out, ATOM_LINE_MAX, c->data))
+		atom_entry_text_set(c->entry, out);
+	free(out);
+}
+
+static void on_tab(atom_widget *w, void *data)
+{
+	(void)w;
+	edit(data, false);
+}
+
+static void on_back_tab(atom_widget *w, void *data)
+{
+	(void)w;
+	edit(data, true);
+}
+
 static void page_up(atom_widget *w, void *data)
 {
 	(void)w;
@@ -156,7 +193,9 @@ static void page_down(atom_widget *w, void *data)
 static void finished(atom_widget *owner, bool accepted, void *data)
 {
 	const struct commands *c = data;
-	if (accepted && c->picked != NULL && c->chosen != NULL)
+	if (accepted && c->typed != NULL)
+		c->line.run(owner, c->typed, c->data);
+	else if (accepted && c->picked != NULL && c->chosen != NULL)
 		c->chosen(owner, c->picked, c->data);
 }
 
@@ -203,6 +242,14 @@ int atom_commands_open_for(atom_widget *owner, const char *title,
 	const struct atom_command *commands, size_t count, atom_command_cb chosen,
 	void *data)
 {
+	return atom_commands_open_line(owner, title, commands, count, NULL, chosen,
+		data);
+}
+
+int atom_commands_open_line(atom_widget *owner, const char *title,
+	const struct atom_command *commands, size_t count,
+	const struct atom_command_line *line, atom_command_cb chosen, void *data)
+{
 	if (commands == NULL || count == 0 || count > COMMANDS_MAX)
 		return -1;
 	atom_widget *body = atom__dialog_add(owner);
@@ -214,6 +261,8 @@ int atom_commands_open_for(atom_widget *owner, const char *title,
 		return -1;
 	}
 	c->chosen = chosen;
+	if (line != NULL)
+		c->line = *line;
 	c->data = data;
 	atom_widget *heading = atom_label_add(body, title);
 	c->entry = atom_entry_add(body);
@@ -226,7 +275,10 @@ int atom_commands_open_for(atom_widget *owner, const char *title,
 	    atom_scope_key(body, 0, ATOM_KEY_UP, move_up, c) != 0 ||
 	    atom_scope_key(body, 0, ATOM_KEY_DOWN, move_down, c) != 0 ||
 	    atom_scope_key(body, 0, ATOM_KEY_PAGEUP, page_up, c) != 0 ||
-	    atom_scope_key(body, 0, ATOM_KEY_PAGEDOWN, page_down, c) != 0) {
+	    atom_scope_key(body, 0, ATOM_KEY_PAGEDOWN, page_down, c) != 0 ||
+	    (c->line.edit != NULL &&
+	     (atom_scope_key(body, 0, ATOM_KEY_TAB, on_tab, c) != 0 ||
+	      atom_scope_key(body, ATOM_MOD_SHIFT, ATOM_KEY_TAB, on_back_tab, c) != 0))) {
 		atom_del(body->parent);
 		drop(c);
 		return -1;
@@ -234,7 +286,8 @@ int atom_commands_open_for(atom_widget *owner, const char *title,
 	atom_style(heading, "heading");
 	atom_style(c->entry, "search");
 	atom_style(c->none, "small");
-	atom_entry_placeholder_set(c->entry, "Type to narrow the list");
+	atom_entry_placeholder_set(c->entry, c->line.run != NULL ?
+		"Type to narrow the list, or a whole command" : "Type to narrow the list");
 	c->list->focusable = false; /* the field keeps the keyboard */
 	/* The height stays the same while the list gets shorter. */
 	atom_min_size(c->list, 0, ROW_HEIGHT * (int)(count < ROWS ? count : ROWS));

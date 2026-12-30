@@ -1,0 +1,38 @@
+W68 A CHARACTER GRID (0.6.36)
+
+Date: 2026-12-30
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+Commits: this one
+
+GUIDANCE
+
+  Fred: "start the tam-edit window". The editor lays out its text in cells,
+  with splits and colours of its own, and must behave the same in a terminal
+  and in a window.
+
+DONE
+
+  - atom/grid.h: cells with colour, bold, italic, underline, dim and reverse;
+    a bar or block cursor; a scrollbar; keys with dead keys and Compose; the
+    mouse in cells, also outside during a drag; the wheel; copy and paste; and
+    zoom from 50 to 300%.
+  - Only cells that changed are drawn.
+  - The find bar passes Tab, Up and Down to the program, to complete a line
+    and bring back earlier ones. With arrow buttons, Up and Down do that only
+    in an empty line. atom_commands_open_line() runs a typed command line.
+  - atom_visible_get().
+
+CHECKED
+
+  - make test and make sanitize. tests/test_grid.c compares every partly drawn
+    frame with the same frame drawn from nothing, at two scales.
+
+FAILED
+
+  - The first scrollbar model guessed the last line from the number of lines,
+    which is wrong when lines wrap. The program now says which it is.
+
+HANDOFF
+
+  - Input methods (IME).

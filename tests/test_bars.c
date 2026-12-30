@@ -106,7 +106,7 @@ static void on_step(atom_widget *bar, bool back, void *data)
 static void test_find_bar(void)
 {
 	struct finds f = {0};
-	struct atom_find_bar_model m = { on_changed, on_done, on_step, &f };
+	struct atom_find_bar_model m = { on_changed, on_done, on_step, &f, NULL };
 	atom_widget *win = atom_win_offscreen(500, 200, 120);
 	atom_widget *box = atom_box_add(win, ATOM_VERTICAL);
 	atom_widget *document = atom_text_view_add(box);

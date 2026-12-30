@@ -3,15 +3,20 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-30, with W67
+Updated: 2026-12-30, with W68
 
 STATE
+
+  W68 (0.6.36): atom/grid.h, a grid of character cells with a cursor and a
+  scrollbar, for programs that lay out their own text in cells. tam-edit
+  1.7.0 is the first. It has no input method (IME) support yet. The find
+  bar and the Commands menu can complete, recall and run a typed line.
 
   W67 (0.6.35): atom_win_header_add(), the header every Tamlinux program
   window starts with: name, version, what it shows, and the panels' close
   X, which asks the window to close as the compositor does.
 
-  Version 0.6.35 on dev. A toolkit library: windows, widgets, layer
+  Version 0.6.36 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
 

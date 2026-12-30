@@ -474,6 +474,8 @@ void atom_min_size(atom_widget *w, int width, int height);
 /* A theme style class, such as "accent"; NULL or "" for none. */
 void atom_style(atom_widget *w, const char *style);
 void atom_visible_set(atom_widget *w, bool visible);
+/* As set; a visible widget in a hidden one is not on the screen. */
+bool atom_visible_get(const atom_widget *w);
 void atom_disabled_set(atom_widget *w, bool disabled);
 bool atom_disabled_get(const atom_widget *w);
 /* Give w the keyboard focus (when it can take it). */

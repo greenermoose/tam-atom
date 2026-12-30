@@ -26,6 +26,8 @@ enum atom_font_role {
 	ATOM_FONT_SYMBOLS, /* Nerd Font icons, for code points icons lack */
 	ATOM_FONT_SHAPES, /* Unicode shapes and dingbats, tried last */
 	ATOM_FONT_SANS_ITALIC,
+	ATOM_FONT_MONO_BOLD,
+	ATOM_FONT_MONO_ITALIC,
 	ATOM_FONT_ROLES
 };
 
@@ -62,7 +64,8 @@ struct atom_font {
 
 /* The font file for a role: $ATOM_FONT_SANS, $ATOM_FONT_SANS_BOLD,
  * $ATOM_FONT_SANS_ITALIC, $ATOM_FONT_MONO, $ATOM_FONT_ICONS, $ATOM_FONT_SYMBOLS or
- * $ATOM_FONT_SHAPES when set and readable, else the first installed of a
+ * $ATOM_FONT_SHAPES when set and readable (and $ATOM_FONT_MONO_BOLD and
+ * $ATOM_FONT_MONO_ITALIC), else the first installed of a
  * short list (Noto Sans, Liberation Sans, DejaVu Sans; JetBrains Mono,
  * DejaVu Sans Mono; TamlinuxIcons; Symbols Nerd Font Mono; Noto Sans
  * Symbols 2). The full JetBrains Mono Nerd Font stays last in the mono,

@@ -13,6 +13,13 @@ void atom_status_set(atom_widget *status, const char *left, const char *right);
 const char *atom_status_left_get(const atom_widget *status);
 const char *atom_status_right_get(const atom_widget *status);
 
+/* What a key makes of the text in a field: Tab completes, Up and Down go
+ * through earlier lines. key is an ATOM_KEY_* value. Write the new text to
+ * out and return true, or return false to leave it. */
+typedef bool (*atom_line_edit_cb)(atom_widget *from, uint32_t key, bool shift,
+	const char *text, char *out, size_t cap, void *data);
+#define ATOM_LINE_MAX 4096
+
 struct atom_find_bar_model {
 	/* The text changed by typing. May be NULL. */
 	void (*changed)(atom_widget *bar, const char *text, void *data);
@@ -23,6 +30,9 @@ struct atom_find_bar_model {
 	 * then there are no buttons. */
 	void (*step)(atom_widget *bar, bool back, void *data);
 	void *data;
+	/* Tab and Shift+Tab, and Up and Down when no arrow buttons show or the
+	 * line is empty. May be NULL. */
+	atom_line_edit_cb edit;
 };
 
 /* A row with a label, a field and a note, hidden until it is opened. The
@@ -60,5 +70,18 @@ int atom_commands_open(atom_widget *owner, const struct atom_command *commands,
 int atom_commands_open_for(atom_widget *owner, const char *heading,
 	const struct atom_command *commands, size_t count, atom_command_cb chosen,
 	void *data);
+
+/* A Commands menu that also takes a whole line, such as "open notes.txt". */
+struct atom_command_line {
+	/* Whether to run the text as it is, although commands match it. It is
+	 * also run when none does. May be NULL. */
+	bool (*takes)(const char *text, void *data);
+	atom_line_edit_cb edit; /* Tab and Shift+Tab, or NULL */
+	/* After closing, as chosen. */
+	void (*run)(atom_widget *owner, const char *text, void *data);
+};
+int atom_commands_open_line(atom_widget *owner, const char *heading,
+	const struct atom_command *commands, size_t count,
+	const struct atom_command_line *line, atom_command_cb chosen, void *data);
 
 #endif

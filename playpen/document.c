@@ -258,7 +258,7 @@ int main(int argc, char **argv)
 	const struct atom_reader_model model = { .read = text_read, .size = text_size,
 		.marks = text_marks, .click = click, .hover = hover, .key = key,
 		.columns = render };
-	const struct atom_find_bar_model finder = { typed, answered, stepped, NULL };
+	const struct atom_find_bar_model finder = { typed, answered, stepped, NULL, NULL };
 	app.reader = atom_reader_add(box, &model);
 	app.bar = atom_find_bar_add(box, &finder);
 	app.status = atom_status_add(box);

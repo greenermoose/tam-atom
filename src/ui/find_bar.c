@@ -79,6 +79,55 @@ static void step(atom_widget *w, bool back)
 		p->model.step(w, back, p->model.data);
 }
 
+/* Let the program change the line. True when it takes such keys at all. */
+static bool edit(atom_widget *w, uint32_t key, bool shift)
+{
+	struct find_bar *p = w->priv;
+	if (p->model.edit == NULL)
+		return false;
+	char *out = malloc(ATOM_LINE_MAX);
+	if (out != NULL && p->model.edit(w, key, shift, atom_entry_text_get(p->entry),
+	    out, ATOM_LINE_MAX, p->model.data) && !w->dead)
+		atom_entry_text_set(p->entry, out);
+	free(out);
+	return true;
+}
+
+static void on_tab(atom_widget *from, void *data)
+{
+	(void)from;
+	edit(data, ATOM_KEY_TAB, false);
+}
+
+static void on_back_tab(atom_widget *from, void *data)
+{
+	(void)from;
+	edit(data, ATOM_KEY_TAB, true);
+}
+
+/* Up and Down go through what was found, if the bar has arrows for that. In
+ * an empty line they bring back an earlier one. */
+static bool recalls(const struct find_bar *p)
+{
+	return !p->next->visible || atom_entry_text_get(p->entry)[0] == '\0';
+}
+
+static void on_up(atom_widget *from, void *data)
+{
+	(void)from;
+	const struct find_bar *p = ((atom_widget *)data)->priv;
+	if (!recalls(p) || !edit(data, ATOM_KEY_UP, false))
+		step(data, true);
+}
+
+static void on_down(atom_widget *from, void *data)
+{
+	(void)from;
+	const struct find_bar *p = ((atom_widget *)data)->priv;
+	if (!recalls(p) || !edit(data, ATOM_KEY_DOWN, false))
+		step(data, false);
+}
+
 static void step_back(atom_widget *from, void *data)
 {
 	(void)from;
@@ -150,8 +199,12 @@ void atom_find_bar_open(atom_widget *w, const char *label, const char *text,
 	if (!p->open) {
 		/* Hiding a widget drops its keys, so they are bound each time. */
 		atom_scope_key(w, 0, ATOM_KEY_ESC, dismissed, w);
-		atom_scope_key(w, 0, ATOM_KEY_UP, step_back, w);
-		atom_scope_key(w, 0, ATOM_KEY_DOWN, step_next, w);
+		atom_scope_key(w, 0, ATOM_KEY_UP, on_up, w);
+		atom_scope_key(w, 0, ATOM_KEY_DOWN, on_down, w);
+		if (p->model.edit != NULL) {
+			atom_scope_key(w, 0, ATOM_KEY_TAB, on_tab, w);
+			atom_scope_key(w, ATOM_MOD_SHIFT, ATOM_KEY_TAB, on_back_tab, w);
+		}
 		atom_scope_key(w, ATOM_MOD_SHIFT, ATOM_KEY_ENTER, step_back, w);
 	}
 	p->open = true;

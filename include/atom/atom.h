@@ -7,7 +7,7 @@
  *   atom/keys.h    keyboard state        atom/wl.h      Wayland windows
  *   atom/ui.h      widgets               atom/reader.h  the document view
  *   atom/bars.h    status line, find bar and Commands menu
- *   atom/rows.h    a list with columns
+ *   atom/rows.h    a list with columns   atom/grid.h    a character grid
  */
 #ifndef ATOM_ATOM_H
 #define ATOM_ATOM_H
@@ -19,6 +19,7 @@
 #include "atom/loop.h"
 #include "atom/reader.h"
 #include "atom/rows.h"
+#include "atom/grid.h"
 #include "atom/theme.h"
 #include "atom/ui.h"
 #include "atom/version.h"

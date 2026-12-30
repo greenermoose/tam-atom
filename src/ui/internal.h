@@ -12,6 +12,7 @@
 #include "atom/ui.h"
 
 #define ATOM_BTN_LEFT 0x110u
+#define ATOM_BTN_RIGHT 0x111u
 #define ATOM_BTN_MIDDLE 0x112u
 
 enum atom_ev_type {
@@ -72,6 +73,8 @@ struct atom_class {
 	bool hover_themed;
 	/* Tab goes to the widget first, and moves the focus when unused. */
 	bool takes_tab;
+	/* Every pointer button, and every key again while it is held. */
+	bool all_buttons, all_repeat;
 };
 
 struct atom_handler {
@@ -163,8 +166,10 @@ extern const struct atom_class atom__list_class;
 extern const struct atom_class atom__canvas_class;
 extern const struct atom_class atom__reader_class;
 extern const struct atom_class atom__rows_class;
-/* A canvas with an input callback takes every pointer button. */
-bool atom__canvas_takes_input(const atom_widget *w);
+extern const struct atom_class atom__grid_class;
+/* A canvas with an input callback takes every pointer button, and so do
+ * classes that say it. */
+bool atom__takes_buttons(const atom_widget *w);
 /* Show w's cursor now if the pointer is over it or w holds it. */
 void atom__cursor_refresh(atom_widget *w);
 void atom__scroll_reveal_focus(atom_widget *w);
