@@ -41,10 +41,16 @@ echo "\$status" >"$dir/status"
 EOF
 chmod +x "$dir/run.sh"
 mkfifo "$dir/status" || exit 1
+mkdir -p "$dir/config"
+: >"$dir/empty.lua"
 
-env -u WAYLAND_DISPLAY -u DISPLAY XDG_RUNTIME_DIR="$dir" \
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u DISPLAY \
+	-u TAM_PANE_SOCKET -u TAM_PANE_BIN -u XDG_SESSION_ID \
+	XDG_RUNTIME_DIR="$dir" \
+	XDG_CONFIG_HOME="$dir/config" \
+	DBUS_SESSION_BUS_ADDRESS="unix:path=$dir/no-bus" \
 	WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 \
-	"$pane" -d -s "$dir/run.sh" \
+	"$pane" -d -c "$dir/empty.lua" -s "$dir/run.sh" \
 	>"$dir/log" 2>&1 &
 pid=$!
 # The programs report through the pipe when they are done. If the compositor
