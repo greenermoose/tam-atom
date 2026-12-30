@@ -646,6 +646,25 @@ static void drag_thumb(struct scene *s)
 	frame(s);
 }
 
+static void sticky_thumb(struct scene *s)
+{
+	struct atom_rect r = atom_geometry(s->outer);
+	double scale = s->scale120 / 120.0;
+	double x = (r.x + r.w) / scale - 4, y = r.y / scale + 8;
+	point(s, x, y);
+	frame(s);
+	for (int i = 1; i <= 10; i++) {
+		point(s, x, y + (i <= 6 ? i : 12 - i) * 3);
+		frame(s);
+	}
+	key(s, ATOM_KEY_PAGEDOWN);
+	frame(s);
+	key(s, ATOM_KEY_HOME);
+	frame(s);
+	point(s, x - 40, y + 12);
+	frame(s);
+}
+
 static const struct {
 	const char *name;
 	enum { LIST, PADDED, CORNERS, BARE } scene;
@@ -667,6 +686,7 @@ static const struct {
 	{ "scroller-neighbour-ring", PADDED, neighbour_focus_ring, 0 },
 	{ "corners-neighbour-ring", CORNERS, neighbour_focus_ring, 0 },
 	{ "scroller-drag-thumb", PADDED, drag_thumb, 8 },
+	{ "scroller-sticky-thumb", PADDED, sticky_thumb, 8 },
 	{ "sideways-focus-ring", PADDED, sideways_focus_ring, 12 },
 	{ "sideways-card-corners", CORNERS, sideways_focus_ring, 12 },
 	{ "nested-no-card", BARE, nested_bare, 12 },

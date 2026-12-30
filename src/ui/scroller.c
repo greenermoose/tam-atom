@@ -43,6 +43,45 @@ int atom__scroll_bar(const atom_widget *w)
 	return max_int(1, atom__metric(w, "bar"));
 }
 
+static bool within_track_cross(struct atom_rect r, enum atom_orient axis,
+	int x, int y)
+{
+	return axis == ATOM_HORIZONTAL ?
+		(y >= r.y && y < r.y + r.h) : (x >= r.x && x < r.x + r.w);
+}
+
+static void scroll_set_sticky(atom_widget *w, struct atom_scroll *s,
+	enum atom_orient axis, int point)
+{
+	s->drag = (int)axis + 1;
+	s->sticky = true;
+	s->anchor = point;
+	s->drag_offset = s->offset[axis];
+	atom__win_sticky_scroll_set(w, true);
+	atom__damage_area(w, s->track[axis]);
+}
+
+static void scroll_release_sticky(atom_widget *w, struct atom_scroll *s)
+{
+	if (!s->sticky)
+		return;
+	int axis = s->drag - 1;
+	s->drag = 0;
+	s->sticky = false;
+	atom__win_sticky_scroll_set(w, false);
+	if (axis == 0 || axis == 1)
+		atom__damage_area(w, s->track[axis]);
+}
+
+static void scroll_clear_drag(atom_widget *w, struct atom_scroll *s)
+{
+	if (s->sticky) {
+		scroll_release_sticky(w, s);
+		return;
+	}
+	s->drag = 0;
+}
+
 void atom__scroll_configure(atom_widget *w, struct atom_scroll *s,
 	bool horizontal, bool vertical, int64_t width, int64_t height)
 {
@@ -62,10 +101,12 @@ void atom__scroll_configure(atom_widget *w, struct atom_scroll *s,
 		if (s->scale != 0 && s->scale != scale) {
 			s->offset[i] = (int64_t)round((double)s->offset[i] * scale / s->scale);
 			s->fraction[i] = 0;
-			s->drag = 0;
+			scroll_clear_drag(w, s);
 		}
 		s->offset[i] = clamp_offset(s, i, s->offset[i]);
 	}
+	if (s->sticky && s->drag != 0 && limit(s, (enum atom_orient)(s->drag - 1)) == 0)
+		scroll_release_sticky(w, s);
 	s->scale = scale;
 }
 
@@ -116,7 +157,7 @@ void atom__scroll_draw(atom_widget *w, struct atom_surface *surface)
 		atom_draw_fill(surface, s->track[i], atom__color(w, "track"));
 		if (limit(s, i) > 0)
 			atom_draw_rrect(surface, thumb(s, i), atom__px(w, 3),
-				atom__color(w, s->drag == i + 1 && w->pressed ?
+				atom__color(w, s->drag == i + 1 && (w->pressed || s->sticky) ?
 					"drag-thumb" : "thumb"));
 	}
 }
@@ -160,6 +201,7 @@ void atom__scroll_reveal(atom_widget *w, int64_t x, int64_t y,
 	int64_t dest_y = reveal_axis(s, ATOM_VERTICAL, y, height);
 	if (dest_x == s->offset[0] && dest_y == s->offset[1])
 		return;
+	scroll_release_sticky(w, s);
 	s->offset[0] = dest_x;
 	s->offset[1] = dest_y;
 	update(w, s);
@@ -200,13 +242,70 @@ static bool scroll_delta(atom_widget *w, const struct atom_event *ev)
 	return true;
 }
 
+static void scroll_drag_to(atom_widget *w, struct atom_scroll *s,
+	enum atom_orient axis, int point)
+{
+	int travel = length(s->track[axis], axis) - length(thumb(s, axis), axis);
+	if (travel <= 0)
+		return;
+	double delta = ((double)point - s->anchor) * limit(s, axis) / travel;
+	double target = s->drag_offset + delta;
+	move(w, axis, target < 0 ? 0 : target > limit(s, axis) ?
+		limit(s, axis) : (int64_t)round(target));
+}
+
+bool atom__scroll_sticky_key(atom_widget *w, const struct atom_event *ev)
+{
+	struct atom_scroll *s = w->priv;
+	if (!s->sticky || s->drag == 0 || ev->type != ATOM_EV_KEY || ev->mods != 0)
+		return false;
+	enum atom_orient axis = (enum atom_orient)(s->drag - 1);
+	if (limit(s, axis) == 0)
+		return false;
+	int step = atom__px(w, 32);
+	int64_t offset = s->offset[axis];
+	if (axis == ATOM_VERTICAL) {
+		switch (ev->key) {
+		case ATOM_KEY_UP: offset -= step; break;
+		case ATOM_KEY_DOWN: offset += step; break;
+		case ATOM_KEY_PAGEUP: offset -= s->view.h; break;
+		case ATOM_KEY_PAGEDOWN: offset += s->view.h; break;
+		case ATOM_KEY_HOME: offset = 0; break;
+		case ATOM_KEY_END: offset = limit(s, axis); break;
+		default: return false;
+		}
+	} else {
+		switch (ev->key) {
+		case ATOM_KEY_LEFT: offset -= step; break;
+		case ATOM_KEY_RIGHT: offset += step; break;
+		case ATOM_KEY_HOME: offset = 0; break;
+		case ATOM_KEY_END: offset = limit(s, axis); break;
+		default: return false;
+		}
+	}
+	move(w, axis, offset);
+	struct atom_win *win = atom__win(w);
+	s->anchor = axis == ATOM_HORIZONTAL ? win->pointer_x : win->pointer_y;
+	s->drag_offset = s->offset[axis];
+	return true;
+}
+
 bool atom__scroll_event(atom_widget *w, const struct atom_event *ev)
 {
 	struct atom_scroll *s = w->priv;
-	if (ev->type == ATOM_EV_SCROLL)
-		return scroll_delta(w, ev);
+	if (ev->type == ATOM_EV_SCROLL) {
+		bool moved = scroll_delta(w, ev);
+		if (moved)
+			scroll_release_sticky(w, s);
+		return moved;
+	}
+	if (ev->type == ATOM_EV_LEAVE) {
+		if (s->sticky && !w->pressed)
+			scroll_release_sticky(w, s);
+		return false;
+	}
 	if (ev->type == ATOM_EV_PRESS) {
-		s->drag = 0;
+		scroll_clear_drag(w, s);
 		for (int i = 0; i < 2; i++) {
 			if (!atom_rect_contains(s->track[i], ev->x, ev->y))
 				continue;
@@ -223,20 +322,45 @@ bool atom__scroll_event(atom_widget *w, const struct atom_event *ev)
 			return true;
 		}
 	}
-	if (ev->type == ATOM_EV_MOTION && s->drag != 0 && w->pressed) {
-		enum atom_orient axis = s->drag - 1;
-		int travel = length(s->track[axis], axis) - length(thumb(s, axis), axis);
-		int point = axis == ATOM_HORIZONTAL ? ev->x : ev->y;
-		if (travel > 0) {
-			double delta = ((double)point - s->anchor) * limit(s, axis) / travel;
-			double target = s->drag_offset + delta;
-			move(w, axis, target < 0 ? 0 : target > limit(s, axis) ?
-				limit(s, axis) : (int64_t)round(target));
+	if (ev->type == ATOM_EV_MOTION) {
+		if (s->drag != 0 && s->sticky && !w->pressed) {
+			enum atom_orient axis = (enum atom_orient)(s->drag - 1);
+			if (!within_track_cross(s->track[axis], axis, ev->x, ev->y) ||
+			    limit(s, axis) == 0) {
+				scroll_release_sticky(w, s);
+			} else {
+				scroll_drag_to(w, s, axis,
+					axis == ATOM_HORIZONTAL ? ev->x : ev->y);
+				return true;
+			}
 		}
-		return true;
+		if (s->drag != 0 && w->pressed) {
+			enum atom_orient axis = (enum atom_orient)(s->drag - 1);
+			scroll_drag_to(w, s, axis,
+				axis == ATOM_HORIZONTAL ? ev->x : ev->y);
+			return true;
+		}
+		if (!w->pressed && ev->inside && s->drag == 0) {
+			for (int i = 0; i < 2; i++) {
+				if (atom_rect_empty(s->track[i]) || limit(s, i) == 0)
+					continue;
+				if (atom_rect_contains(thumb(s, i), ev->x, ev->y)) {
+					scroll_set_sticky(w, s, (enum atom_orient)i,
+						i == ATOM_HORIZONTAL ? ev->x : ev->y);
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 	if (ev->type == ATOM_EV_RELEASE && s->drag != 0) {
+		int axis = s->drag - 1;
 		s->drag = 0;
+		if (s->sticky) {
+			s->sticky = false;
+			atom__win_sticky_scroll_set(w, false);
+		}
+		atom__damage_area(w, s->track[axis]);
 		return true;
 	}
 	return false;
@@ -465,6 +589,7 @@ const struct atom_class atom__scroller_class = {
 	.draw = atom__scroll_draw,
 	.draw_overlay = scroller_focus_ring,
 	.event = scroller_event,
+	.sticky_key = atom__scroll_sticky_key,
 	.child_clip = atom__scroll_clip,
 	.single_child = true,
 	.container = true,
@@ -491,7 +616,7 @@ void atom_scroller_policy_set(atom_widget *w,
 	struct scroller *p = w->priv;
 	p->scroll.policy[0] = horizontal;
 	p->scroll.policy[1] = vertical;
-	p->scroll.drag = 0;
+	scroll_clear_drag(w, &p->scroll);
 	atom__relayout(w);
 }
 

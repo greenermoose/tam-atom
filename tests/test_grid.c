@@ -18,6 +18,7 @@
 #include "win.h"
 
 void atom__test_pointer(atom_widget *root, double x, double y);
+void atom__test_pointer_leave(atom_widget *root);
 void atom__test_button(atom_widget *root, bool pressed);
 void atom__test_button_n(atom_widget *root, uint32_t button, bool pressed);
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
@@ -279,6 +280,38 @@ static void test_mouse(unsigned scale)
 	atom__test_button(win, false);
 	CHECK(app.clicks == clicks);
 	check_picture();
+
+	/* Sticky hover drag, keys, leave, and selection-drag guard. */
+	atom__test_pointer(win, bar, 2);
+	CHECK(app.first == 0);
+	atom__test_pointer(win, bar, 150);
+	CHECK(app.first > 150 && app.first < 350);
+	size_t before = app.first;
+	atom__test_key(win, ATOM_KEY_DOWN, true);
+	atom__test_key(win, ATOM_KEY_DOWN, false);
+	CHECK(app.first == before + 1);
+	atom__test_key(win, ATOM_KEY_HOME, true);
+	atom__test_key(win, ATOM_KEY_HOME, false);
+	CHECK(app.first == 0);
+	atom__test_key(win, ATOM_KEY_END, true);
+	atom__test_key(win, ATOM_KEY_END, false);
+	CHECK(app.first == 500 - (size_t)app.rows);
+	atom__test_pointer(win, (view().x + view().w - 20) * s, 150);
+	size_t after_exit = app.first;
+	atom__test_pointer(win, (view().x + view().w - 20) * s, 2);
+	CHECK(app.first == after_exit);
+	/* Pointer leave releases sticky grab. */
+	app.first = 0;
+	atom_grid_refresh(grid);
+	atom__test_pointer(win, bar, 2);
+	atom__test_pointer_leave(win);
+	CHECK(atom__win(win)->sticky_scroll == NULL);
+	/* Selection drag across thumb does not auto-grab. */
+	atom__test_pointer(win, 20, 20);
+	atom__test_button(win, true);
+	atom__test_pointer(win, bar, 2);
+	CHECK(atom__win(win)->sticky_scroll == NULL);
+	atom__test_button(win, false);
 	atom_del(win);
 }
 

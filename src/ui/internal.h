@@ -56,6 +56,8 @@ struct atom_class {
 	void (*draw_overlay)(atom_widget *w, struct atom_surface *s);
 	/* Handle an event; true when used. */
 	bool (*event)(atom_widget *w, const struct atom_event *ev);
+	/* Handle a scroll key while holding a sticky hover-grab. */
+	bool (*sticky_key)(atom_widget *w, const struct atom_event *ev);
 	/* Free priv's contents (priv itself is freed by the caller). */
 	void (*destroy)(atom_widget *w);
 	/* Clip descendants to the viewport. The widget itself can draw and

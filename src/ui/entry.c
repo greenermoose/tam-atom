@@ -1143,6 +1143,15 @@ static void destroy(atom_widget *w)
 	history_clear(&e->redo, e->secret);
 }
 
+static bool entry_sticky_key(atom_widget *w, const struct atom_event *ev)
+{
+	struct entry *e = w->priv;
+	if (!e->multiline || !atom__scroll_sticky_key(w, ev))
+		return false;
+	atom__entry_ime_sync(w);
+	return true;
+}
+
 static const struct atom_class entry_class = {
 	.name = "entry",
 	.measure = measure,
@@ -1150,6 +1159,7 @@ static const struct atom_class entry_class = {
 	.translate = atom__scroll_translate,
 	.draw = draw,
 	.event = event,
+	.sticky_key = entry_sticky_key,
 	.destroy = destroy,
 	.input_self = true,
 	.focusable = true,

@@ -56,6 +56,25 @@ static void cancel_repeat(struct atom_win *win)
 	atom_loop_timer_cancel(atom_main_loop(), win->repeat_timer);
 	win->repeat_timer = 0;
 	win->repeat_code = 0;
+	win->repeat_sticky = false;
+}
+
+void atom__win_sticky_scroll_set(atom_widget *w, bool active)
+{
+	if (w == NULL || w->root == NULL)
+		return;
+	struct atom_win *win = atom__win(w);
+	if (win == NULL)
+		return;
+	if (active) {
+		win->sticky_scroll = w;
+		return;
+	}
+	if (win->sticky_scroll == w) {
+		win->sticky_scroll = NULL;
+		if (win->repeat_sticky)
+			cancel_repeat(win);
+	}
 }
 
 static atom_widget *layer_popup, *layer_anchor;
@@ -472,6 +491,11 @@ void atom__win_unref(atom_widget *root, atom_widget *gone)
 		win->grab = NULL;
 		atom_wl_window_set_cursor(&win->wl, ATOM_CURSOR_SHAPE_DEFAULT);
 	}
+	if (win->sticky_scroll != NULL && within(win->sticky_scroll, gone)) {
+		win->sticky_scroll = NULL;
+		if (win->repeat_sticky)
+			cancel_repeat(win);
+	}
 }
 
 static bool send(atom_widget *w, const struct atom_event *ev)
@@ -748,6 +772,32 @@ static bool accelerator(atom_widget *root, uint32_t code, unsigned mods)
 	return false;
 }
 
+static bool sticky_scroll_key(struct atom_win *win, uint32_t code, bool repeat)
+{
+	atom_widget *w = win->sticky_scroll;
+	if (w == NULL || w->dead || win->popup.menu || win->modal != NULL)
+		return false;
+	if (tam_kbd_mods(&win->kbd) != 0)
+		return false;
+	switch (code) {
+	case ATOM_KEY_UP:
+	case ATOM_KEY_DOWN:
+	case ATOM_KEY_PAGEUP:
+	case ATOM_KEY_PAGEDOWN:
+	case ATOM_KEY_HOME:
+	case ATOM_KEY_END:
+	case ATOM_KEY_LEFT:
+	case ATOM_KEY_RIGHT:
+		break;
+	default:
+		return false;
+	}
+	if (w->cls->sticky_key == NULL)
+		return false;
+	return w->cls->sticky_key(w, &(struct atom_event){
+		.type = ATOM_EV_KEY, .key = code, .mods = 0, .repeat = repeat });
+}
+
 static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 {
 	struct atom_win *win = root->priv;
@@ -759,6 +809,8 @@ static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 			atom__dialog_finish(root, false, true);
 		return false;
 	}
+	if (repeat && win->repeat_sticky)
+		return sticky_scroll_key(win, code, true);
 	if (!repeat && accelerator(root, code, mods & ~(unsigned)ATOM_MOD_ALTGR))
 		return false;
 	if (code == ATOM_KEY_TAB && (mods & ~(unsigned)ATOM_MOD_SHIFT) == 0) {
@@ -847,6 +899,20 @@ static void on_key(void *ud, uint32_t code, bool pressed)
 		atom__tooltip_cancel(root);
 	sync_layout(win);
 	tam_kbd_key(&win->kbd, code, pressed);
+	if (pressed && sticky_scroll_key(win, code, false)) {
+		cancel_repeat(win);
+		if (!root->dead && win->repeat_rate > 0 && repeatable(win, code)) {
+			win->repeat_sticky = true;
+			win->repeat_code = code;
+			win->repeat_timer = atom_loop_timer(atom_main_loop(),
+				(unsigned)win->repeat_delay, repeat_start, root);
+		}
+		return;
+	}
+	if (!pressed && win->repeat_sticky && code == win->repeat_code) {
+		cancel_repeat(win);
+		return;
+	}
 	if (win->key_filter != NULL && !win->popup.menu && win->modal == NULL) {
 		char name[64];
 		const char *keysym = atom_kbd_keysym_name(&win->kbd, code,

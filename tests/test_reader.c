@@ -7,9 +7,11 @@
 
 #include "check.h"
 #include "atom/atom.h"
+#include "atom/proto.h"
 #include "win.h"
 
 void atom__test_pointer(atom_widget *root, double x, double y);
+void atom__test_pointer_leave(atom_widget *root);
 void atom__test_button(atom_widget *root, bool pressed);
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
 void atom__test_axis(atom_widget *root, uint32_t axis, double value, int32_t v120);
@@ -316,6 +318,42 @@ static void test_pointer_and_keys(void)
 	CHECK(end);
 	atom__test_pointer(win, g.x + g.w - 5, g.y - 500);
 	CHECK(atom_reader_top_get(r) == 0);
+	atom__test_button(win, false);
+
+	/* Sticky hover drag, cursor shape, keys, horizontal exit, and pointer leave. */
+	atom__test_pointer(win, g.x + g.w - 5, g.y + 3);
+	CHECK(r->cls->cursor(r) == ATOM_CURSOR_SHAPE_DEFAULT);
+	CHECK(atom__win(win)->sticky_scroll == r);
+	atom__test_pointer(win, g.x + g.w - 5, g.y + g.h - 1);
+	atom_reader_rows(r, NULL, 0, &end);
+	CHECK(end);
+	atom__test_key(win, ATOM_KEY_HOME, true);
+	atom__test_key(win, ATOM_KEY_HOME, false);
+	CHECK(atom_reader_top_get(r) == 0);
+	atom__test_key(win, ATOM_KEY_DOWN, true);
+	atom__test_key(win, ATOM_KEY_DOWN, false);
+	CHECK(atom_reader_top_get(r) > 0 || atom_reader_rows(r, NULL, 0, &end) > 0);
+	atom__test_key(win, ATOM_KEY_END, true);
+	atom__test_key(win, ATOM_KEY_END, false);
+	atom_reader_rows(r, NULL, 0, &end);
+	CHECK(end);
+	atom__test_pointer(win, g.x + g.w - 25, g.y + 50);
+	CHECK(atom__win(win)->sticky_scroll == NULL);
+	CHECK(r->cls->cursor(r) == ATOM_CURSOR_SHAPE_TEXT);
+	off_t after_exit = atom_reader_top_get(r);
+	atom__test_pointer(win, g.x + g.w - 25, g.y + 3);
+	CHECK(atom_reader_top_get(r) == after_exit);
+	atom_reader_top_set(r, 0);
+	atom_win_render(win);
+	atom__test_pointer(win, g.x + g.w - 5, g.y + 3);
+	CHECK(atom__win(win)->sticky_scroll == r);
+	atom__test_pointer_leave(win);
+	CHECK(atom__win(win)->sticky_scroll == NULL);
+	/* Text selection drag across thumb does not auto-grab. */
+	atom__test_pointer(win, g.x + 20, g.y + 20);
+	atom__test_button(win, true);
+	atom__test_pointer(win, g.x + g.w - 5, g.y + 3);
+	CHECK(atom__win(win)->sticky_scroll == NULL);
 	atom__test_button(win, false);
 
 	/* The text shrinks, to nothing in the end. */

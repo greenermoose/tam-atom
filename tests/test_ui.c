@@ -28,6 +28,7 @@ void atom__test_focus_out(atom_widget *root);
 
 void atom__test_axis(atom_widget *root, uint32_t axis, double value, int32_t v120);
 void atom__test_button_n(atom_widget *root, uint32_t button, bool pressed);
+void atom__test_pointer_leave(atom_widget *root);
 
 static int clicks, closes, destroys, escapes;
 
@@ -441,6 +442,177 @@ static void count_measure(atom_widget *w, enum atom_orient axis, int for_size,
 	(void)for_size;
 	(*(int *)w->priv)++;
 	*min = *nat = 30;
+}
+
+static int sticky_filter_calls;
+static bool sticky_filter(atom_widget *root, uint32_t code, unsigned mods,
+	const char *keysym, bool pressed, void *data)
+{
+	(void)root;
+	(void)mods;
+	(void)keysym;
+	(void)data;
+	if (!pressed)
+		return false;
+	if (code == ATOM_KEY_UP || code == ATOM_KEY_DOWN ||
+	    code == ATOM_KEY_PAGEUP || code == ATOM_KEY_PAGEDOWN ||
+	    code == ATOM_KEY_HOME || code == ATOM_KEY_END) {
+		sticky_filter_calls++;
+		return true;
+	}
+	return false;
+}
+
+static void tap_key(atom_widget *win, uint32_t code)
+{
+	atom__test_key(win, code, true);
+	atom__test_key(win, code, false);
+}
+
+static void test_scroll_sticky_hover(unsigned scale)
+{
+	atom_widget *win = atom_win_offscreen(260, 200, scale);
+	atom_widget *search = atom_entry_add(win);
+	atom_widget *scroller = atom_scroller_add(win);
+	atom_expand(scroller, 1, 1);
+	atom_scroller_policy_set(scroller, ATOM_SCROLL_AUTO, ATOM_SCROLL_AUTO);
+	atom_widget *col = atom_box_add(scroller, ATOM_VERTICAL);
+	for (int i = 0; i < 40; i++) {
+		char buf[64];
+		snprintf(buf, sizeof(buf), "Long item line %d for horizontal and vertical scrolling", i);
+		atom_label_add(col, buf);
+	}
+	sticky_filter_calls = 0;
+	atom_win_key_filter_set(win, sticky_filter, NULL);
+	atom_focus(search);
+	atom_win_render(win);
+
+	struct atom_win *w = atom__win(win);
+	struct atom_scroll *s = scroller->priv;
+	struct atom_rect vtrack = s->track[ATOM_VERTICAL];
+	struct atom_rect htrack = s->track[ATOM_HORIZONTAL];
+	int64_t vend = s->extent[1] - s->view.h;
+	int64_t hend = s->extent[0] - s->view.w;
+	CHECK(vend > 0 && hend > 0);
+	double logical = 120.0 / scale;
+	double vx = (vtrack.x + vtrack.w / 2) * logical;
+
+	/* Hover empty track below the thumb: must not auto-grab; click pages down. */
+	atom__test_pointer(win, vx, (vtrack.y + vtrack.h - 4) * logical);
+	CHECK(!s->sticky && s->drag == 0 && w->sticky_scroll == NULL);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(s->offset[1] > 0);
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	atom_win_render(win);
+	CHECK(s->offset[1] == 0);
+
+	/* Hover onto vertical thumb without clicking: immediate latch, 0 px jump. */
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	CHECK(s->sticky && s->drag == ATOM_VERTICAL + 1 && w->sticky_scroll == scroller);
+	CHECK(s->offset[1] == 0);
+
+	/* Vertical drag without pressing button, and clamp at bottom of track. */
+	atom__test_pointer(win, vx, (vtrack.y + vtrack.h / 2) * logical);
+	CHECK(s->offset[1] > 0 && s->offset[1] < vend);
+	atom__test_pointer(win, vx, (vtrack.y + vtrack.h - 1) * logical);
+	CHECK(s->sticky && s->offset[1] == vend);
+
+	/* Up/Down/PgUp/PgDn/Home/End work while sticky even without focus and past key_filter. */
+	int before_calls = sticky_filter_calls;
+	tap_key(win, ATOM_KEY_HOME);
+	CHECK(s->offset[1] == 0 && sticky_filter_calls == before_calls);
+	CHECK(atom_focused(search));
+	tap_key(win, ATOM_KEY_DOWN);
+	CHECK(s->offset[1] > 0 && s->offset[1] < vend);
+	int64_t after_down = s->offset[1];
+	tap_key(win, ATOM_KEY_PAGEDOWN);
+	CHECK(s->offset[1] > after_down);
+	tap_key(win, ATOM_KEY_END);
+	CHECK(s->offset[1] == vend);
+	tap_key(win, ATOM_KEY_PAGEUP);
+	CHECK(s->offset[1] < vend);
+	tap_key(win, ATOM_KEY_UP);
+	CHECK(s->offset[1] < vend);
+	/* Subsequent pointer motion drags smoothly from the new position (no jump-back). */
+	int64_t anchored = s->offset[1];
+	atom__test_pointer(win, vx, (vtrack.y + vtrack.h - 1) * logical);
+	CHECK(s->offset[1] == anchored);
+	atom__test_pointer(win, vx, (vtrack.y + vtrack.h - 21) * logical);
+	CHECK(s->offset[1] < anchored && s->offset[1] > 0);
+	/* Typing still goes to the focused entry. */
+	tap_key(win, ATOM_KEY_A);
+	CHECK(strcmp(atom_entry_text_get(search), "a") == 0);
+
+	/* Horizontal exit releases sticky grab and restores key_filter. */
+	atom__test_pointer(win, (vtrack.x - 10) * logical, (vtrack.y + vtrack.h / 2) * logical);
+	CHECK(!s->sticky && s->drag == 0 && w->sticky_scroll == NULL);
+	int64_t after_exit = s->offset[1];
+	atom__test_pointer(win, (vtrack.x - 10) * logical, (vtrack.y + 4) * logical);
+	CHECK(s->offset[1] == after_exit);
+	tap_key(win, ATOM_KEY_DOWN);
+	CHECK(sticky_filter_calls == before_calls + 1 && s->offset[1] == after_exit);
+
+	/* Pointer leave releases sticky grab. */
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	atom_win_render(win);
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	CHECK(s->sticky);
+	atom__test_pointer_leave(win);
+	CHECK(!s->sticky && s->drag == 0 && w->sticky_scroll == NULL);
+
+	/* Click while sticky converts to click-drag (survives off-track) and release clears. */
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	CHECK(s->sticky);
+	atom__test_button(win, true);
+	CHECK(!s->sticky && s->drag == ATOM_VERTICAL + 1 && w->sticky_scroll == NULL);
+	atom__test_pointer(win, (vtrack.x - 30) * logical, (vtrack.y + vtrack.h / 2) * logical);
+	CHECK(s->offset[1] > 0);
+	atom__test_button(win, false);
+	CHECK(s->drag == 0 && !s->sticky);
+
+	/* Wheel scroll releases sticky grab. */
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	atom_win_render(win);
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	CHECK(s->sticky);
+	atom__test_axis(win, 0, 24, 0);
+	CHECK(!s->sticky && s->drag == 0 && w->sticky_scroll == NULL);
+
+	/* Dragging from inside view across thumb while pressed does not auto-grab. */
+	atom_scroller_region_show(scroller, 0, 0, 1, 1);
+	atom_win_render(win);
+	atom__test_pointer(win, (vtrack.x - 20) * logical, (vtrack.y + 4) * logical);
+	atom__test_button(win, true);
+	atom__test_pointer(win, vx, (vtrack.y + 4) * logical);
+	CHECK(!s->sticky && s->drag == 0);
+	atom__test_button(win, false);
+
+	/* Symmetric horizontal sticky drag, Left/Right/Home/End, and vertical exit. */
+	double hy = (htrack.y + htrack.h / 2) * logical;
+	atom__test_pointer(win, (htrack.x + 4) * logical, hy);
+	CHECK(s->sticky && s->drag == ATOM_HORIZONTAL + 1 && w->sticky_scroll == scroller);
+	atom__test_pointer(win, (htrack.x + htrack.w / 2) * logical, hy);
+	CHECK(s->offset[0] > 0 && s->offset[0] <= hend);
+	before_calls = sticky_filter_calls;
+	tap_key(win, ATOM_KEY_END);
+	CHECK(s->offset[0] == hend && sticky_filter_calls == before_calls);
+	tap_key(win, ATOM_KEY_HOME);
+	CHECK(s->offset[0] == 0);
+	tap_key(win, ATOM_KEY_RIGHT);
+	CHECK(s->offset[0] > 0);
+	int64_t after_right = s->offset[0];
+	tap_key(win, ATOM_KEY_LEFT);
+	CHECK(s->offset[0] < after_right);
+	/* Up/Down are not consumed by horizontal sticky bar. */
+	tap_key(win, ATOM_KEY_DOWN);
+	CHECK(sticky_filter_calls == before_calls + 1);
+	/* Vertical exit releases horizontal sticky grab. */
+	atom__test_pointer(win, (htrack.x + htrack.w / 2) * logical, (htrack.y - 10) * logical);
+	CHECK(!s->sticky && s->drag == 0 && w->sticky_scroll == NULL);
+
+	atom_del(win);
+	settle();
 }
 
 static void test_scroll_drag_without_layout(unsigned scale)
@@ -2115,6 +2287,8 @@ int main(int argc, char **argv)
 	test_unconfigured_reveal(150);
 	test_scroll_drag_without_layout(120);
 	test_scroll_drag_without_layout(150);
+	test_scroll_sticky_hover(120);
+	test_scroll_sticky_hover(150);
 	test_navigation();
 	test_surface_hover();
 	test_widget_hover();

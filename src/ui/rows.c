@@ -373,7 +373,6 @@ static void on_press(atom_widget *w, const struct atom_event *ev)
 static bool event(atom_widget *w, const struct atom_event *ev)
 {
 	struct rows *p = w->priv;
-	bool dragging = p->scroll.drag != 0;
 	if (atom__scroll_event(w, ev)) {
 		/* The wheel brings another row under the pointer. */
 		if (ev->type == ATOM_EV_SCROLL)
@@ -390,7 +389,7 @@ static bool event(atom_widget *w, const struct atom_event *ev)
 			p->on_title = title;
 			atom__cursor_refresh(w);
 		}
-		if (!dragging && !w->pressed && ev->inside)
+		if (p->scroll.drag == 0 && !w->pressed && ev->inside)
 			look_under(w, ev->x, ev->y);
 		return true;
 	}
@@ -423,6 +422,7 @@ const struct atom_class atom__rows_class = {
 	.translate = atom__scroll_translate,
 	.draw = draw,
 	.event = event,
+	.sticky_key = atom__scroll_sticky_key,
 	.cursor = cursor,
 	.focusable = true,
 	.takes_tab = true,

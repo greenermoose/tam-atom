@@ -48,7 +48,7 @@ struct atom_win {
 	atom_widget *shift_widget;    /* its rows move in the next frame */
 	struct atom_shift shift;
 	char *title;
-	atom_widget *focus, *hover, *grab, *modal;
+	atom_widget *focus, *hover, *grab, *modal, *sticky_scroll;
 	uint32_t grab_button;      /* the button whose press took grab */
 	struct atom_popup_state popup;
 	atom_widget *local_layout;
@@ -76,6 +76,7 @@ struct atom_win {
 	int32_t repeat_rate, repeat_delay;
 	int repeat_timer;
 	uint32_t repeat_code;
+	bool repeat_sticky;
 	struct {
 		enum atom_font_role role;
 		int px; /* device pixels */
@@ -131,6 +132,7 @@ void atom__dialog_open(atom_widget *body, const struct atom__dialog *dialog,
 void atom__dialog_finish(atom_widget *root, bool accepted, bool notify);
 void atom__dialog_unref(atom_widget *root, atom_widget *gone);
 void atom__layer_popup_unref(atom_widget *gone);
+void atom__win_sticky_scroll_set(atom_widget *w, bool active);
 void atom__popup_close(atom_widget *root);
 void atom__popup_hover(atom_widget *root, atom_widget *hover);
 void atom__tooltip_cancel(atom_widget *root);

@@ -7,9 +7,11 @@
 
 #include "check.h"
 #include "atom/atom.h"
+#include "scroll.h"
 #include "win.h"
 
 void atom__test_pointer(atom_widget *root, double x, double y);
+void atom__test_pointer_leave(atom_widget *root);
 void atom__test_button(atom_widget *root, bool pressed);
 void atom__test_key(atom_widget *root, uint32_t code, bool pressed);
 void atom__test_axis(atom_widget *root, uint32_t axis, double value, int32_t v120);
@@ -337,6 +339,34 @@ static void test_bad(void)
 	atom_del(win);
 }
 
+static void test_sticky_rows(void)
+{
+	open_rows(400, 300, 120, 1000, true);
+	struct atom_scroll *s = rows->priv;
+	struct atom_rect t = s->track[ATOM_VERTICAL];
+	/* Hover thumb at top of vertical track without clicking. */
+	atom__test_pointer(win, t.x + t.w / 2, t.y + 4);
+	CHECK(atom__win(win)->sticky_scroll == rows);
+	atom__test_pointer(win, t.x + t.w / 2, t.y + 120);
+	picture();
+	CHECK(app.drawn_first > 50);
+	/* Sticky scrollbar drag and keys do not fire app key callback. */
+	app.keys = 0;
+	atom__test_key(win, ATOM_KEY_HOME, true);
+	atom__test_key(win, ATOM_KEY_HOME, false);
+	picture();
+	CHECK(app.drawn_first == 0 && app.keys == 0);
+	atom__test_key(win, ATOM_KEY_PAGEDOWN, true);
+	atom__test_key(win, ATOM_KEY_PAGEDOWN, false);
+	picture();
+	CHECK(app.drawn_first > 0 && app.keys == 0);
+	/* Move horizontally back into rows: releases sticky grab and resumes hover. */
+	app.hovers = 0;
+	atom__test_pointer(win, t.x - 40, t.y + 40);
+	CHECK(atom__win(win)->sticky_scroll == NULL && app.hovers > 0);
+	atom_del(win);
+}
+
 int main(void)
 {
 	CHECK(atom_init() == 0);
@@ -345,6 +375,7 @@ int main(void)
 	test_keys();
 	test_scrolling(120);
 	test_scrolling(180);
+	test_sticky_rows();
 	test_fixed();
 	test_columns();
 	test_looks();

@@ -542,13 +542,30 @@ static bool event(atom_widget *w, const struct atom_event *ev)
 		if (p->held == 0) /* else a second button during a drag */
 			p->held = (unsigned)(button_of(ev->button) + 1);
 		return on_button(w, ev, button_of(ev->button), false);
-	case ATOM_EV_MOTION:
+	case ATOM_EV_MOTION: {
+		bool was_sticky = p->scroll.sticky;
 		if (atom__scroll_event(w, ev))
 			return true;
+		if (was_sticky && !p->scroll.sticky) {
+			place_bar(w);
+			atom__damage_area(w, p->scroll.track[ATOM_VERTICAL]);
+		}
 		return w->pressed && p->held != 0 && on_button(w, ev, (int)p->held - 1, true);
+	}
+	case ATOM_EV_LEAVE:
+		if (p->scroll.sticky && !w->pressed) {
+			atom__scroll_event(w, ev);
+			place_bar(w);
+			atom__damage_area(w, p->scroll.track[ATOM_VERTICAL]);
+		}
+		return false;
 	case ATOM_EV_RELEASE:
 		if (p->scroll.drag != 0) {
 			p->scroll.drag = 0;
+			if (p->scroll.sticky) {
+				p->scroll.sticky = false;
+				atom__win_sticky_scroll_set(w, false);
+			}
 			place_bar(w); /* the thumb goes to the line that shows */
 			atom__damage_area(w, p->scroll.track[ATOM_VERTICAL]);
 			return true;
@@ -678,6 +695,38 @@ static void destroy(atom_widget *w)
 	free(p->shown);
 }
 
+static bool grid_sticky_key(atom_widget *w, const struct atom_event *ev)
+{
+	struct grid *p = w->priv;
+	struct atom_scroll *s = &p->scroll;
+	if (p->cell_h == 0 || !s->sticky || s->drag != ATOM_VERTICAL + 1 ||
+	    ev->type != ATOM_EV_KEY || ev->mods != 0)
+		return false;
+	int64_t max = s->extent[ATOM_VERTICAL] - s->view.h;
+	if (max < 0)
+		max = 0;
+	if (max == 0)
+		return false;
+	int64_t offset = s->offset[ATOM_VERTICAL];
+	switch (ev->key) {
+	case ATOM_KEY_UP: offset -= p->cell_h; break;
+	case ATOM_KEY_DOWN: offset += p->cell_h; break;
+	case ATOM_KEY_PAGEUP: offset -= s->view.h; break;
+	case ATOM_KEY_PAGEDOWN: offset += s->view.h; break;
+	case ATOM_KEY_HOME: offset = 0; break;
+	case ATOM_KEY_END: offset = max; break;
+	default: return false;
+	}
+	offset = offset < 0 ? 0 : offset > max ? max : offset;
+	if (offset != s->offset[ATOM_VERTICAL]) {
+		s->offset[ATOM_VERTICAL] = offset;
+		scrolled(w);
+	}
+	s->anchor = atom__win(w)->pointer_y;
+	s->drag_offset = s->offset[ATOM_VERTICAL];
+	return true;
+}
+
 const struct atom_class atom__grid_class = {
 	.name = "grid",
 	.measure = measure,
@@ -685,6 +734,7 @@ const struct atom_class atom__grid_class = {
 	.translate = atom__scroll_translate,
 	.draw = draw,
 	.event = event,
+	.sticky_key = grid_sticky_key,
 	.destroy = destroy,
 	.cursor = pointer_shape,
 	.focusable = true,
