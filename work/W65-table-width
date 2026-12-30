@@ -1,0 +1,30 @@
+W65 TABLES FIT FROM THE FIRST FRAME (0.6.33)
+
+Date: 2026-12-30
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+Commits: this one
+
+GUIDANCE
+
+  Fred's plan for text and windows, slice NB84: the tam-view window.
+
+DONE
+
+  - atom_reader_columns gave the width of plain text until the document had
+    its blocks. A program renders tables at that width before it can set the
+    blocks, so they came out two to four characters too wide and lost their
+    right edge. It now always gives the width of a document.
+
+CHECKED
+
+  - make test and make sanitize. test_reader has a check that fails without
+    the fix. Tables in tam-view fit at six window widths.
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - None.

@@ -410,7 +410,16 @@ static void test_plain(void)
 	CHECK(check_rows(r, &d) > 10);
 	int columns = atom_reader_columns(r);
 	off_t next;
-	CHECK(columns > 10 && atom_reader_next(r, 0, &next) && next == columns);
+	CHECK(columns > 10 && atom_reader_next(r, 0, &next) && next >= columns);
+	/* A program renders tables before the reader has their blocks. */
+	const struct tam_render_block block = { .end = 1200 };
+	const struct tam_render_blocks blocks = { .items = (struct tam_render_block *)&block,
+		.count = 1 };
+	atom_reader_tables_set(r, NULL, NULL, &blocks);
+	atom_win_render(win);
+	CHECK(atom_reader_columns(r) == columns);
+	atom_reader_tables_set(r, NULL, NULL, NULL);
+	atom_win_render(win);
 	atom_reader_wrap_set(r, false);
 	atom_win_render(win);
 	CHECK(check_rows(r, &d) == 2);

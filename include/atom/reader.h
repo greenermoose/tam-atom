@@ -79,7 +79,8 @@ off_t atom_reader_align(atom_widget *reader, off_t byte);
  * says whether the last row of the document is among them. */
 size_t atom_reader_rows(atom_widget *reader, off_t *rows, size_t cap,
 	bool *at_end);
-/* Fixed-width characters that fit across, for rendering tables. */
+/* Fixed-width characters that fit across a document, for rendering its
+ * tables. The same with and without blocks; plain text has more room. */
 int atom_reader_columns(atom_widget *reader);
 
 /* The selected text, as UTF-8 to free, or NULL when nothing is. */

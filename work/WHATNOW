@@ -3,13 +3,15 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-30, with W64
+Updated: 2026-12-30, with W65
 
 STATE
 
-  Version 0.6.32 on dev. A toolkit library: windows, widgets, layer
+  Version 0.6.33 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
+
+  W65 (0.6.33): tables fit the window from the first frame.
 
   W64 (0.6.32): the parts of a document window: a document view
   (atom/reader.h), and a status line, find bar and Commands menu

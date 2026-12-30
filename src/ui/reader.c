@@ -249,12 +249,12 @@ static int zoomed(const atom_widget *w, int logical)
 }
 
 /* Prose is centred and not too wide; plain text uses the whole view. */
-static void column_of(const atom_widget *w, int *left, int *width)
+static void column_of(const atom_widget *w, bool prose, int *left, int *width)
 {
 	const struct reader *p = w->priv;
-	int margin = atom__px(w, p->blocks != NULL ? 20 : 8);
+	int margin = atom__px(w, prose ? 20 : 8);
 	int room = max_int(1, p->view.w - 2 * margin);
-	*width = p->blocks != NULL ? min_int(room, zoomed(w, MEASURE)) : room;
+	*width = prose ? min_int(room, zoomed(w, MEASURE)) : room;
 	*left = margin + (room - *width) / 2;
 }
 
@@ -361,7 +361,7 @@ static bool row_layout(atom_widget *w, off_t at, struct row *r)
 	}
 
 	int left, width;
-	column_of(w, &left, &width);
+	column_of(w, p->blocks != NULL, &left, &width);
 	r->x = left;
 	struct atom_font *base = font_for(w, r, TAM_RENDER_STYLE_NONE);
 	if (base == NULL)
@@ -1002,7 +1002,7 @@ static void draw_row(atom_widget *w, struct atom_surface *s,
 {
 	struct reader *p = w->priv;
 	int left, width;
-	column_of(w, &left, &width);
+	column_of(w, p->blocks != NULL, &left, &width);
 	int x = p->view.x + r->x, top = p->view.y + r->y;
 	left += p->view.x;
 	int thin = max_int(1, atom__px(w, 1));
@@ -1378,8 +1378,10 @@ int atom_reader_columns(atom_widget *w)
 	struct reader *p = get(w);
 	if (p == NULL)
 		return 80;
+	/* Also before the document has its blocks, which come from tables
+	 * rendered at this width. */
 	int left, width;
-	column_of(w, &left, &width);
+	column_of(w, true, &left, &width);
 	struct atom_font *f = sized(w, ATOM_FONT_MONO, p->mono);
 	struct atom__pen pen = {0};
 	if (f != NULL)
