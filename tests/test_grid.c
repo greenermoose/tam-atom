@@ -4,9 +4,16 @@
  * changed. */
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <tam_loop.h>
+#include <tam_wire.h>
+#include <tam_wire_protocol.h>
 
 #include "check.h"
 #include "atom/atom.h"
+#include "peer.h"
 #include "scroll.h"
 #include "win.h"
 
@@ -28,6 +35,8 @@ struct app {
 	int keys, clicks;
 	int wheel_row, wheel_col, wheel_lines;
 	int pastes, texts;
+	size_t pasted;
+	bool as_sent;
 };
 
 static void app_paint(atom_widget *g, int rows, int cols, void *data)
@@ -98,10 +107,13 @@ static void app_scroll(atom_widget *g, size_t first, void *data)
 static void app_paste(atom_widget *g, const char *text, size_t len, void *data)
 {
 	(void)g;
-	(void)len;
 	struct app *a = data;
 	a->pastes++;
 	a->texts += text != NULL;
+	a->pasted = len;
+	a->as_sent = true;
+	for (size_t i = 0; i < len; i++)
+		a->as_sent &= text[i] == (char)('a' + i % 23);
 }
 
 static struct app app;
@@ -311,6 +323,83 @@ static void test_keys(void)
 	atom_del(win);
 }
 
+/* The end of the pipe that a paste waits for. */
+static int paste_asked(struct peer *server, struct atom_wl_display *dpy)
+{
+	struct peer_event event;
+	atom_grid_paste(grid);
+	CHECK(atom_wl_display_flush(dpy) == 0 && peer_read(server) > 0);
+	CHECK(peer_next(server, &event) == 1 && event.object == dpy->clip_offer);
+	CHECK(strcmp(ev_str(&event), "text/plain") == 0);
+	return ev_fd(&event);
+}
+
+static void turn(void)
+{
+	for (int i = 0; i < 3; i++)
+		tam_loop_iterate(atom_main_loop(), 0);
+}
+
+static void test_paste(void)
+{
+	enum { LONG = 300000, PIECE = 50000 };
+	static char text[LONG];
+	int sockets[2];
+	open_grid(120);
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) != 0) {
+		CHECK(false);
+		return;
+	}
+	struct peer server;
+	peer_init(&server, sockets[1]);
+	struct atom_wl_display dpy = {0};
+	dpy.wire = tam_wire_create(sockets[0], TAM_WIRE_CLIENT, NULL);
+	dpy.clip_offer = TAM_WIRE_SERVER_ID_MIN;
+	CHECK(tam_wire_object_add(dpy.wire, dpy.clip_offer,
+		&tam_wire_data_offer_interface, 3, NULL, NULL) == 0);
+	strcpy(dpy.clip_mime, "text/plain");
+	atom__win(win)->wl.dpy = &dpy;
+
+	/* More than a pipe holds, in pieces, asked for twice: given twice. */
+	for (size_t i = 0; i < LONG; i++)
+		text[i] = (char)('a' + i % 23);
+	int fd = paste_asked(&server, &dpy);
+	atom_grid_paste(grid);
+	for (size_t at = 0; at < LONG; at += PIECE) {
+		CHECK(write(fd, text + at, PIECE) == PIECE);
+		turn();
+		CHECK(app.pastes == 0);
+	}
+	close(fd);
+	turn();
+	CHECK(app.pastes == 2 && app.texts == 2 && app.pasted == LONG && app.as_sent);
+
+	/* What is not UTF-8, and nothing at all. */
+	fd = paste_asked(&server, &dpy);
+	CHECK(write(fd, "a\xff", 2) == 2);
+	close(fd);
+	turn();
+	CHECK(app.pastes == 3 && app.texts == 2);
+	fd = paste_asked(&server, &dpy);
+	close(fd);
+	turn();
+	CHECK(app.pastes == 4 && app.texts == 2);
+
+	/* The widget goes while the text is on its way. */
+	fd = paste_asked(&server, &dpy);
+	CHECK(write(fd, "late", 4) == 4);
+	atom_del(grid);
+	turn();
+	close(fd);
+	turn();
+	CHECK(app.pastes == 4);
+	atom__win(win)->wl.dpy = NULL;
+	atom_del(win);
+	turn();
+	atom_wl_display_close(&dpy);
+	peer_close(&server);
+}
+
 /* ---- The bars that take a line ---- */
 
 static char line_text[64], line_ran[64], line_chosen[64];
@@ -429,6 +518,7 @@ int main(void)
 	test_mouse(120);
 	test_mouse(180);
 	test_keys();
+	test_paste();
 	test_lines();
 	test_bad();
 	atom_shutdown();

@@ -26,7 +26,8 @@ DONE
 CHECKED
 
   - make test and make sanitize. tests/test_grid.c compares every partly drawn
-    frame with the same frame drawn from nothing, at two scales.
+    frame with the same frame drawn from nothing, at two scales. It also
+    pastes long text in pieces over a socket pair.
 
 FAILED
 
