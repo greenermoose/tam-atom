@@ -82,7 +82,7 @@ PLAY = orbit-courier palette-lab signal-decoder document
 PLAYPEN_BINS = playpen/atom-demo playpen/layer-smoke \
 	$(addprefix playpen/,$(PLAY))
 
-LUA ?= lua
+LUA ?= lua5.5
 TIMING ?= 1
 export TIMING
 
