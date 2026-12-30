@@ -3,13 +3,17 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-30, with W65
+Updated: 2026-12-30, with W66
 
 STATE
 
-  Version 0.6.33 on dev. A toolkit library: windows, widgets, layer
+  Version 0.6.34 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
+
+  W66 (0.6.34): atom/rows.h, a list with columns that reports keys, presses
+  and the row under the pointer, and decides nothing itself. The tam-file
+  window is the first to use it. See arch/api.md.
 
   W65 (0.6.33): tables fit the window from the first frame.
 

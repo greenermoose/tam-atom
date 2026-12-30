@@ -196,6 +196,13 @@ static struct commands *copy(const struct atom_command *from, size_t count)
 int atom_commands_open(atom_widget *owner, const struct atom_command *commands,
 	size_t count, atom_command_cb chosen, void *data)
 {
+	return atom_commands_open_for(owner, "Commands", commands, count, chosen, data);
+}
+
+int atom_commands_open_for(atom_widget *owner, const char *title,
+	const struct atom_command *commands, size_t count, atom_command_cb chosen,
+	void *data)
+{
 	if (commands == NULL || count == 0 || count > COMMANDS_MAX)
 		return -1;
 	atom_widget *body = atom__dialog_add(owner);
@@ -208,7 +215,7 @@ int atom_commands_open(atom_widget *owner, const struct atom_command *commands,
 	}
 	c->chosen = chosen;
 	c->data = data;
-	atom_widget *heading = atom_label_add(body, "Commands");
+	atom_widget *heading = atom_label_add(body, title);
 	c->entry = atom_entry_add(body);
 	c->list = atom_list_add(body, ROW_HEIGHT, build_row, fill_row, c);
 	c->none = atom_label_add(body, "");

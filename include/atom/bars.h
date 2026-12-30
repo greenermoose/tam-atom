@@ -56,5 +56,9 @@ typedef void (*atom_command_cb)(atom_widget *owner, const char *id, void *data);
  * dialog is already open. */
 int atom_commands_open(atom_widget *owner, const struct atom_command *commands,
 	size_t count, atom_command_cb chosen, void *data);
+/* The same under another heading, such as the name the commands are for. */
+int atom_commands_open_for(atom_widget *owner, const char *heading,
+	const struct atom_command *commands, size_t count, atom_command_cb chosen,
+	void *data);
 
 #endif

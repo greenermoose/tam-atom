@@ -68,14 +68,15 @@ SRCS = \
 	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
 	src/ui/panes.c src/ui/dialog.c src/ui/popup.c src/ui/frame.c \
 	src/ui/canvas.c src/ui/panel_header.c src/ui/reader.c \
-	src/ui/status.c src/ui/find_bar.c src/ui/commands.c
+	src/ui/status.c src/ui/find_bar.c src/ui/commands.c src/ui/rows.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS))
 VERSION_H = $(B)/include/atom/version.h
 
 TESTS = $(B)/tests/test_loop $(B)/tests/test_draw \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
 	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames \
-	$(B)/tests/test_scroll $(B)/tests/test_reader $(B)/tests/test_bars
+	$(B)/tests/test_scroll $(B)/tests/test_reader $(B)/tests/test_bars \
+	$(B)/tests/test_rows
 
 PLAY = orbit-courier palette-lab signal-decoder document
 PLAYPEN_BINS = playpen/atom-demo playpen/layer-smoke \

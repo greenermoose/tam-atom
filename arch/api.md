@@ -149,6 +149,22 @@ goes around it. `playpen/document.c` puts them together.
   bar in the same box as the reader: closing it gives the reader the focus.
 - Give the window the style `flush` so that the document reaches its edge.
 
+## A list the program drives
+
+`atom_rows_add` (`atom/rows.h`) shows a list of any length with columns, as
+text the program gives out for the rows on the screen. It decides nothing:
+keys, presses, titles and the row under the pointer go to the model, and the
+program says which row is current. That lets one core serve a terminal and a
+window. `atom_list_add`, by contrast, holds widgets and selects by itself.
+
+- **Columns** are as wide as their sample text, share spare width by weight,
+  and leave in the order of `drop` when there is no room.
+- **`atom_rows_current_set`** takes `reveal` so that a row chosen by the
+  pointer does not scroll away from it.
+- **A second press of a double click** says so, even when the first one put
+  other rows in the list. A program that opens folders with one press must
+  ignore it there.
+
 ## Text entry
 
 Use `atom_entry_add()` for one line and `atom_text_view_add()` for a

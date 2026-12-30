@@ -1,0 +1,35 @@
+W66 A LIST THE PROGRAM DRIVES (0.6.34)
+
+Date: 2026-12-30
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+Commits: this one
+
+GUIDANCE
+
+  Fred's plan for text and windows, slice NB86: tam-file in a window, with
+  one core for both faces.
+
+DONE
+
+  - atom/rows.h: rows as text with columns, a title row with a sort arrow,
+    first rows that stay while the others scroll, a mark, a note for an empty
+    list. Pointer, presses, double clicks, titles and keys go to the model.
+    atom_list_add could not serve: it holds widgets, selects by itself, and
+    says nothing about the pointer.
+  - atom_commands_open_for: the Commands menu under another heading, for the
+    menu of one file.
+
+CHECKED
+
+  - make test and make sanitize. test_rows has 101 checks at two scales,
+    which include that each partial redraw equals a whole one.
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - Scrolling draws the whole list again instead of moving pixels as
+    atom_list does. Worth changing only if a program shows it to be slow.
