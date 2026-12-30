@@ -1,0 +1,47 @@
+W63 SHARED PANEL HEADER AND CLOSE X (0.6.31)
+
+Date: 2026-12-30
+AI harness: agy 1.6.6
+AI model: gemini-neon-medium
+Commits: c69a1e5, bd229a2
+
+GUIDANCE
+
+  Fred: "Standardize the top of each applet panel with a consistent X that
+  looks and works the same. I want a consistent way to close the applet
+  panels. The way the close X looks and works on the calendar and weather
+  applets is good. Make that happen for all applets. Consider standard
+  applet panel code, perhaps in a library, that all applets can use."
+
+  Fred: "A codex session has planned how to standardize the close buttons
+  for tam-lets applets, but it ran out of tokens before it could implement
+  its plan. Find the session, get up to speed, take over the work claims,
+  and finish the project. Ask if you have any questions."
+
+  Fred: "Yes, isolate tam-atom's tests/headless.sh so it can't overwrite
+  systemd and user environmentl variables in future test runs."
+
+DONE
+
+  - Added atom_panel_header_add() and atom_panel_header_close_get() in
+    include/atom/ui.h and src/ui/panel_header.c. Draws a 28x28 rounded
+    vector X at the top right with hover/focus states, pointer cursor,
+    Close tooltip, primary-press activation, and Tab/Enter/Space support.
+  - Extended tests/test_ui.c with test_panel_header() at 1.0x and 1.25x
+    scales, including callbacks that destroy the panel synchronously.
+  - Isolated tests/headless.sh from the live systemd user manager, D-Bus
+    session bus, and user compositor config.
+
+CHECKED
+
+  - make test (including test_ui 650 checks and headless check), sanitized
+    test_ui (ASan/UBSan), and live desktop trial with tam-lets 0.4.4 and
+    tam-twig 0.4.105 (Fred: "1 all good").
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - Ready for Tamlinux 0.9.5 alongside tam-lets 0.4.4 and tam-twig 0.4.105.

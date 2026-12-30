@@ -3,13 +3,21 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-29, with W62
+Updated: 2026-12-30, with W63
 
 STATE
 
-  Version 0.6.30 on dev. A toolkit library: windows, widgets, layer
+  Version 0.6.31 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
+
+  W63 (0.6.31): atom_panel_header_add() and atom_panel_header_close_get()
+  provide a shared panel header row with a standard 28x28 rounded-X close
+  button (hover/focus states, pointer cursor, Close tooltip, primary press
+  and Enter/Space activation). tests/headless.sh is isolated from the live
+  systemd user bus and user config. Verified with make test, sanitized
+  test_ui, and live desktop trial with tam-lets 0.4.4 and tam-twig 0.4.105
+  (Fred: "1 all good").
 
   W62 (0.6.30): atom_display_sync() calls back once the compositor
   has handled every request sent so far, closed windows included.
