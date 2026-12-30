@@ -23,158 +23,18 @@ STATE
   symbols in window titles draw. Fonts take one more face; rebuild anything
   that links the library. It goes into tam-dock 0.4.76 on bosgame.
 
-  W59 on dev (0.6.27): a layer panel that grows keeps its old frame until
-  the new size arrives, as a popup does. Without it an applet's panel drew
-  twice. Not installed on its own; tam-lets 0.2.1 is built with it.
+NEXT
 
-  W58 on dev (0.6.26) keeps the hovered control through a panel resize.
-  Needs libtam 0.51.2 and uses tam-pane 0.9.14 when present. Not installed.
+  1. Next: SP07, which needs SP06 in tam-pane.
+  2. The MacBook5,1 baseline is still to be taken (SP01, Left over).
 
-  W57 on dev (0.6.25): a version change recompiles one file. The library is
-  unchanged. Not installed.
+WATCH OUT
 
-  W56 on dev (0.6.23, 0.6.24): atom_layer_panel_add opens a panel beside another
-  program's bar. tam-lets needs it, with tam-pane 0.9.8. Not installed.
-
-  W55 on dev (0.6.22): atom_layer_anchor_set moves an open bar to another
-  edge. tam-dock 0.4.65 needs it. Not installed.
-
-  W54 on dev (0.6.20): tam-last 0.3.27 uses the window code here (LG06). A
-  window can now report a long wait for the compositor. A change in src/wl/
-  also changes the terminal, so run tam-last's tests too.
-  Fred tried 0.6.20 on 2026-12-25 in tam-last 0.3.27 ("works well") and in
-  tam-dock 0.4.50 ("the dock works well"). Removing a real monitor, which
-  W53 rewrote, has not been reported as tried.
-
-  W53 on dev (0.6.19): Wayland messages go through libtam-wire (libtam
-  0.43.1, LG05). Fred tried it in tam-keys on 2026-12-25: "works well".
-
-  W52 on dev (0.6.18): keyboard state, layouts and Compose symbols come
-  from libtam's tam_kbd (libtam 0.42.0, LG03).
-
-  W51 on dev (0.6.17): TrueType, kerning and filling come from libtam-font
-  (LG02). P09 is settled: low-level code goes to libtam.
-  Fred tried 0.6.18 in tam-keys on 2026-12-25. Text looks right, and typing
-  in the search box works.
-
-  W49 on dev (0.6.14, 0.6.16): any scroller moves its drawn pixels, also
-  sideways and inside another scroller (SP05). An up and down step takes
-  79 to 94% less time, a sideways step 16 to 29% less (perf/PR05).
-  Installed in ~/.local on bosgame (2026-12-25), with tam-keys 0.3.3 and
-  tam-dock 0.4.50 rebuilt against it. Fred's trial passed: scrolling in
-  tam-keys and in the dock's Apps menu looks good. He did not report
-  trying the dock's panels.
-  Next: SP07, which needs SP06 in tam-pane.
-
-  W50 on dev (0.6.15): test_scroll takes about 5 seconds and prints a line
-  per case. Run make soak before accepting a change to scrolling or
-  src/ui/frame.c.
-
-  W48 on dev (0.6.13): a scrolling list moves its drawn rows and paints
-  only what is new (SP04). A scroll step takes 86 to 94% less time
-  (perf/PR04). Not installed and not tried on screen.
-
-  W47 on dev (0.6.12): fills, blends and glyph masks draw four pixels at
-  a time with SSE2 (SP03). A whole window draws 24 to 27% faster, with
-  the same pixels (perf/PR03). `make plain` tests without SSE2. Not
-  installed and not tried on screen.
-  The MacBook5,1 baseline is still to be taken (SP01, Left over).
-
-  W46 on dev (0.6.11): windows follow the session keyboard layout and
-  group (KB18). Shortcuts stay on the US positions. Needs libtam 0.34.0.
-  Not installed and not tried on screen.
-
-  W45 on dev (0.6.10): rounded rectangles and borders do per-pixel work
-  only in their corners. A whole window draws 30 to 32% faster, with the
-  same pixels (perf/PR02). Not installed and not tried on screen.
-
-  W44 on dev (0.6.9): `make bench` times drawing offscreen, and perf/ holds
-  the first results. The library draws as 0.6.8 did.
-  The speed slices SP01 to SP08 are in plans/P06-drawing-and-motion.md.
-
-  W43 on dev (0.6.8): a layer window sends its settings before it asks for
-  its size, so it draws once. Fred, in tam-dock on a MacBook5,1: "That's
-  better."
-
-  W42 on dev (0.6.7): windows, boxes and scrollers redraw on hover only when
-  the theme has a hover style for them. Fred, in tam-dock on a MacBook5,1:
-  "This is better."
-
-  W41 on dev (0.6.6): the icon and symbol roles find the Nerd Font symbols
-  in Gentoo's /usr/share/fonts/symbols-nerd-font/.
-
-  W40 on dev (0.6.5): The dependency check accepts musl's C library name.
-
-  W39 (documents only). Keyboard slices are in
-  plans/P09-one-stack.md.
-
-  0.6.4 in Tamlinux 0.8.9 (Test; W37): the icon and symbol roles find
-  the Nerd Font symbols in Void's /usr/share/fonts/NerdFonts/ttf/symbols/.
-  atom_font_candidate() lists the built-in font paths. Verified on Void.
-
-  0.6.3 on dev (W35): a key that cannot continue a dead key ends it and is
-  typed. Backspace only cancels it.
-
-  0.6.2 on dev (W34): Compose and dead keys use libtam-keymap (libtam
-  0.31.1). Programs that link libatom.a need libtam-keymap.a too. Enter in
-  an entry ends a pending dead key. See arch/libtam-boundary.md.
-
-  W33 on dev. Describe local Compose and editor responsibilities in Ta. See
-  arch/libtam-boundary.md.
-
-  0.5.3 was in Tamlinux 0.8.8 (Test; W32): finds fonts in Alpine's folders.
-
-  0.5.2 on dev: atom_display_closed() says whether atom_run ended because
-  the compositor closed the connection (W31, for tam-ring-polkit).
-
-  Adopted tam-idol 1.8.1 standard (W30): added tools/make-timer.lua and
-  wired Makefile targets to the 1.8.0 Make script timing standard.
-
-  0.5.1 on dev. Window scheduling and frame repair.
-  See reviews/R1-frame-review.md for checks and open findings.
-
-  W27 adds height-only fitting for dock popups and measurement that
-  includes scrollable content. Existing panel fit uses both axes.
-
-  0.4.17 on dev: per-widget hover observer
-  (atom_win_widget_hover_set), pointer-enter serial accepted for
-  layer-popup grabs, and top-aligned overflowing label text, for
-  tam-dock hover-open panels (W26).
-
-  0.4.14 on dev: atom_entry_insert and atom_entry_selection_get (W25).
-
-  0.4.13 on dev: canvases get wheel scrolls, right and middle buttons
-  with drags, typed characters and app-chosen pointer shapes, for
-  tam-math's 2D and 3D graphs (W25).
-
-  0.4.12 on dev: windows are not laid out before their first configure,
-  so a new popup's scroller no longer opens scrolled to the focus, and
-  the keypad types digits with Num Lock (W24, for tam-dock 0.2.8).
-
-  0.4.11 on dev: antialiased polygon, polyline and disc drawing and a
-  canvas widget with draw and input callbacks, pulled forward from P06
-  for the tam-dock 0.2.6 tide curve (W23).
-
-  0.4.10 on dev: theme metric numbers are parsed with libtam's strict tam_parse_i64
-  (libtam P04).
-
-  0.4.9 on dev: the main loop is libtam's tam_loop (libtam P05; the
-  tam-loop-proof branch landed on current dev). src/loop/ is gone;
-  atom_loop_* are inline wrappers in include/atom/loop.h that keep atom's
-  contract (atom_loop_timer returns 0 on failure), and atom_main_loop()
-  creates the loop on first use, as the static loop worked before
-  atom_init. make test and make sanitize pass; tam-dock and tam-keys
-  pass make test against it.
-
-  0.4.8 on dev: built and tested against libtam 0.20.7, which is
-  now the floor (libtam work/W36).
-
-  Version 0.4.7 on dev. W22 adds button-aware press callbacks.
-  W21 adds passive multiline layer tooltips.
-  W20 adds a whole-surface pointer observer for
-  tam-dock indicator reveal. The toolkit suite passed. W19 adds opt-in premultiplied ARGB layer
-  buffers for tam-dock shortcut menus. W18 adds a window preparation
-  callback and horizontal box fit query for dock overflow. Go proves grabbing
-  layer popups on both edges.
-  See W17. PH01, PH02 and PH03 are done, with live
-  desktop
+  - Removing a real monitor, which W53 rewrote, has not been reported
+    as tried.
+  - A change in src/wl/ also changes the terminal, so run tam-last's
+    tests too.
+  - Run make soak before accepting a change to scrolling or
+    src/ui/frame.c.
+  - `make plain` tests without SSE2.
+  - Programs that link libatom.a need libtam-keymap.a too.
