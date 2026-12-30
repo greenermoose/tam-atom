@@ -59,6 +59,7 @@ $(B)/tests/test_reader $(B)/playpen/document: $(LIBTAM_RENDER)
 # takes only the objects a program uses.
 SRCS = \
 	src/draw/draw.c \
+	src/draw/close.c \
 	src/font/font.c src/font/text.c \
 	src/theme/theme.c src/theme/tamarack.c \
 	src/keys/names.c \

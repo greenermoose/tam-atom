@@ -77,6 +77,14 @@ int atom_draw_polyline(struct atom_surface *s, const float *xy, size_t n,
 int atom_draw_disc(struct atom_surface *s, float cx, float cy, float r,
 	atom_color c);
 
+/* The close X of Tamlinux panels and windows, in the middle of r, for a
+ * program that draws its own header. r is normally 28 logical pixels square;
+ * the X keeps its size in a smaller one. scale120 is the display scale in
+ * 120ths. hover fills r softly, more so when pressed; bright alone only
+ * strengthens the X, for the keyboard's focus. */
+void atom_draw_close(struct atom_surface *s, struct atom_rect r,
+	unsigned scale120, atom_color fg, bool bright, bool hover, bool pressed);
+
 /* Parse "#rgb", "#rrggbb" or "#rrggbbaa". Returns true and sets *c. */
 bool atom_color_parse(const char *text, atom_color *c);
 /* a and b mixed: t = 0 gives a, t = 255 gives b. */

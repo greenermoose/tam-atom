@@ -3,14 +3,10 @@
  * rounded-X close button on the right of both. */
 #include "atom/keys.h"
 #include "atom/proto.h"
-#include "internal.h"
+#include "win.h"
 
+#include <stdio.h>
 #include <string.h>
-
-static atom_color with_alpha(atom_color c, uint8_t alpha)
-{
-	return (c & 0x00ffffffu) | ((uint32_t)alpha << 24);
-}
 
 static void panel_close_measure(atom_widget *w, enum atom_orient o,
 	int for_size, int *min, int *nat)
@@ -25,33 +21,10 @@ static void panel_close_draw(atom_widget *w, struct atom_surface *s)
 {
 	atom_color fg = atom_widget_color(w, "fg");
 	int rad = atom__px(w, 6);
-	if (w->pressed && w->hover)
-		atom_draw_rrect(s, w->geom, rad, with_alpha(fg, 40));
-	else if (w->hover)
-		atom_draw_rrect(s, w->geom, rad, with_alpha(fg, 26));
-
-	float cx = (float)w->geom.x + (float)w->geom.w * 0.5f;
-	float cy = (float)w->geom.y + (float)w->geom.h * 0.5f;
-	float sc = (float)atom__px(w, 100) / 100.0f;
-	if (sc < 1.0f)
-		sc = 1.0f;
-
-	bool bright = w->hover || w->pressed ||
-		(w->focused && atom__focus_visible(w));
-	atom_color ic = bright ? fg : with_alpha(fg, 210);
-
-	float r = 5.2f * sc;
-	float stroke = 2.0f * sc;
-	float d1[4] = { cx - r, cy - r, cx + r, cy + r };
-	float d2[4] = { cx + r, cy - r, cx - r, cy + r };
-	atom_draw_polyline(s, d1, 2, stroke, ic);
-	atom_draw_polyline(s, d2, 2, stroke, ic);
-
-	float cap = stroke * 0.48f;
-	atom_draw_disc(s, cx - r, cy - r, cap, ic);
-	atom_draw_disc(s, cx + r, cy + r, cap, ic);
-	atom_draw_disc(s, cx + r, cy - r, cap, ic);
-	atom_draw_disc(s, cx - r, cy + r, cap, ic);
+	struct atom_win *win = atom__win(w);
+	atom_draw_close(s, w->geom,
+		win != NULL && win->scale120 > 0 ? win->scale120 : 120, fg,
+		w->focused && atom__focus_visible(w), w->hover, w->pressed);
 
 	if (w->focused && atom__focus_visible(w) && !atom_disabled_get(w)) {
 		int ring = atom__px(w, atom_theme_core_metric(atom__theme(), "focus"));
@@ -175,9 +148,11 @@ atom_widget *atom_win_header_add(atom_widget *win, const char *name,
 	atom_style(row, "header");
 	atom_box_spacing_set(row, 4);
 	atom_expand(row, 1, 0);
-	atom_widget *label = atom_label_add(row, name);
-	atom_widget *number = atom_label_add(row, version);
+	char shown[64];
+	snprintf(shown, sizeof shown, "v%s", version != NULL ? version : "");
 	atom_widget *subject = atom_label_add(row, "");
+	atom_widget *label = atom_label_add(row, name);
+	atom_widget *number = atom_label_add(row, shown);
 	if (label == NULL || number == NULL || subject == NULL ||
 	    close_add(&win_close_class, row, win_close_clicked, NULL) == NULL) {
 		atom_del(row);
@@ -195,8 +170,7 @@ atom_widget *atom_win_header_add(atom_widget *win, const char *name,
 
 static atom_widget *win_header_subject(const atom_widget *header)
 {
-	atom_widget *close_btn = atom_win_header_close_get(header);
-	return close_btn != NULL ? close_btn->prev : NULL;
+	return atom_win_header_close_get(header) != NULL ? header->first : NULL;
 }
 
 void atom_win_header_subject_set(atom_widget *header, const char *text)

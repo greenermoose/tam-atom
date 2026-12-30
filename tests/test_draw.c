@@ -269,6 +269,39 @@ static void compare_runs(void)
 	CHECK(differ == 0);
 }
 
+/* A lower header, such as tam-last's, gives the X a smaller square. The X
+ * itself is the same, pixel for pixel, at every scale. */
+static void test_close_x(void)
+{
+	enum { N = 72 };
+	static uint32_t big[N * N], small[N * N];
+	static const unsigned scales[] = { 120, 150, 180, 200, 240 };
+	const atom_color fg = ATOM_RGB(220, 230, 240);
+	for (size_t i = 0; i < sizeof scales / sizeof *scales; i++) {
+		int side = (int)((28 * scales[i] + 60) / 120);
+		int lit = 0;
+		struct atom_surface a, b;
+		memset(big, 0, sizeof big);
+		memset(small, 0, sizeof small);
+		atom_surface_init(&a, big, N, N, N);
+		atom_surface_init(&b, small, N, N, N);
+		atom_draw_close(&a, (struct atom_rect){ 4, 4, side, side },
+			scales[i], fg, false, false, false);
+		atom_draw_close(&b, (struct atom_rect){ 6, 6, side - 4, side - 4 },
+			scales[i], fg, false, false, false);
+		for (size_t p = 0; p < N * N; p++)
+			lit += (big[p] & 0xffffffu) != 0;
+		CHECK(lit > 0 && memcmp(big, small, sizeof big) == 0);
+
+		/* The pointer fills the square, with round corners. */
+		int mid = 4 + side / 2;
+		atom_draw_close(&a, (struct atom_rect){ 4, 4, side, side },
+			scales[i], fg, false, true, false);
+		CHECK((big[5 * N + mid] & 0xffffffu) != 0);
+		CHECK((big[4 * N + 4] & 0xffffffu) == 0);
+	}
+}
+
 int main(void)
 {
 	clear();
@@ -427,6 +460,7 @@ int main(void)
 	compare_blends();
 	compare_coverage();
 	compare_runs();
+	test_close_x();
 
 	CHECK_DONE("test_draw");
 }

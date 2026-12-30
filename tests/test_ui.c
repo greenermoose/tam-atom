@@ -1878,8 +1878,13 @@ static void test_win_header(unsigned scale120)
 	struct atom_rect rx = atom_geometry(x);
 	CHECK(r.x == 0 && r.y == 0 && r.w == width && r.h >= px);
 	CHECK(rx.w == px && rx.h == px && rx.x + rx.w <= width && width - rx.x < 2 * px);
-	CHECK(strcmp(atom_label_text_get(header->first), "tam-test") == 0);
-	CHECK(strcmp(atom_label_text_get(header->first->next), "1.2.3") == 0);
+	/* The name and version stand next to the X, at the right. */
+	atom_widget *number = x->prev, *label = number->prev;
+	CHECK(strcmp(atom_label_text_get(label), "tam-test") == 0);
+	CHECK(strcmp(atom_label_text_get(number), "v1.2.3") == 0);
+	struct atom_rect rn = atom_geometry(number), rl = atom_geometry(label);
+	CHECK(rl.x > width / 2 && rn.x >= rl.x + rl.w && rx.x >= rn.x + rn.w &&
+		rx.x - rn.x - rn.w < px / 2);
 	CHECK(atom_win_header_close_get(body) == NULL);
 
 	/* The longest subject never moves the X, or pushes it out. */
@@ -1892,6 +1897,8 @@ static void test_win_header(unsigned scale120)
 	CHECK(strcmp(atom_win_header_subject_get(header), name) == 0);
 	struct atom_rect now = atom_geometry(x);
 	CHECK(now.x == rx.x && now.y == rx.y && now.w == rx.w);
+	now = atom_geometry(label);
+	CHECK(now.x == rl.x && now.w == rl.w);
 	atom_win_header_subject_set(header, NULL);
 	CHECK(strcmp(atom_win_header_subject_get(header), "") == 0);
 

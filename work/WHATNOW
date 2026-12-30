@@ -3,9 +3,13 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-30, with W68
+Updated: 2026-12-30, with W69
 
 STATE
+
+  W69 (0.6.37): the window header has what the window shows at the left,
+  and name, version and X at the right, as tam-last does. tam-last draws
+  its X with atom_draw_close(), the code behind every X here.
 
   W68 (0.6.36): atom/grid.h, a grid of character cells with a cursor and a
   scrollbar, for programs that lay out their own text in cells. tam-edit
@@ -16,7 +20,7 @@ STATE
   window starts with: name, version, what it shows, and the panels' close
   X, which asks the window to close as the compositor does.
 
-  Version 0.6.36 on dev. A toolkit library: windows, widgets, layer
+  Version 0.6.37 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
 

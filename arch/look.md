@@ -89,9 +89,11 @@ comes first. Sizes: 14 pixels for
 text, 12 for small, 17 for titles (logical).
 
 Every program window starts with the same header, `atom_win_header_add()`:
-the name in the accent colour, the version in the muted one, what the window
-shows, and the close X of the panels at the right. A program draws no other
-close button and shows its version nowhere else in the window.
+what the window shows at the left, and at the right the name in the accent
+colour, the version in the muted one, and the close X of the panels. A
+program draws no other close button and shows its version nowhere else in
+the window. A program that draws its own header, as `tam-last` does, puts
+the same things in the same places and draws the X with `atom_draw_close()`.
 
 ## Checking the look
 

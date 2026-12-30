@@ -1,0 +1,33 @@
+W69 NAME AND VERSION BY THE X, AND ONE X (0.6.37)
+
+Date: 2026-12-30
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+Commits: this one
+
+GUIDANCE
+
+  Fred: "Move tam-edit 1.7.1 to be right aligned next to the X, as tam-last
+  v0.3.29 is done in tam-last. Fix the X in tam-last: it looks slight
+  different than the X in tam-edit."
+
+DONE
+
+  - The window header shows the file or folder at the left, then name,
+    version and X at the right. The version has a v, as in tam-last.
+  - atom_draw_close() in draw.h draws the X for panels, program windows and
+    tam-last, which draws its own header.
+
+CHECKED
+
+  - make test and make sanitize. The name and version stay next to the X with
+    a very long subject, at two scales.
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - Programs show the new header when they are built again. They need no
+    change.
