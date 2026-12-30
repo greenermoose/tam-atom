@@ -49,6 +49,11 @@ LDLIBS = $(LIBTAM_KEYMAP) $(LIBTAM) -lm
 # so programs built on tam-atom need not name the archives.
 LIBTAM_FONT ?= $(dir $(LIBTAM))libtam-font.a
 LIBTAM_WIRE ?= $(dir $(LIBTAM))libtam-wire.a
+# Only the test and the playpen program of the document view render Markdown.
+# The library uses the types in tam_render.h and links nothing from it.
+LIBTAM_RENDER ?= $(dir $(LIBTAM))libtam-render.a
+$(B)/tests/test_reader $(B)/playpen/document: override LDLIBS := $(LIBTAM_RENDER) $(LDLIBS)
+$(B)/tests/test_reader $(B)/playpen/document: $(LIBTAM_RENDER)
 
 # The layers, bottom up (arch/layers.md). One archive: static linking
 # takes only the objects a program uses.
@@ -62,16 +67,17 @@ SRCS = \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
 	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
 	src/ui/panes.c src/ui/dialog.c src/ui/popup.c src/ui/frame.c \
-	src/ui/canvas.c src/ui/panel_header.c
+	src/ui/canvas.c src/ui/panel_header.c src/ui/reader.c \
+	src/ui/status.c src/ui/find_bar.c src/ui/commands.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS))
 VERSION_H = $(B)/include/atom/version.h
 
 TESTS = $(B)/tests/test_loop $(B)/tests/test_draw \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
 	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames \
-	$(B)/tests/test_scroll
+	$(B)/tests/test_scroll $(B)/tests/test_reader $(B)/tests/test_bars
 
-PLAY = orbit-courier palette-lab signal-decoder
+PLAY = orbit-courier palette-lab signal-decoder document
 PLAYPEN_BINS = playpen/atom-demo playpen/layer-smoke \
 	$(addprefix playpen/,$(PLAY))
 
@@ -180,11 +186,11 @@ test:
 	+@$(RUN_SESSION) "tam-atom: test" $(MAKE) --no-print-directory _test
 
 _test:
-	+@$(RUN_STAGE) "Build tests and demos" $(MAKE) $(PAR) --no-print-directory $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/playpen/signal-decoder
+	+@$(RUN_STAGE) "Build tests and demos" $(MAKE) $(PAR) --no-print-directory $(TESTS) $(B)/atom-demo $(B)/layer-smoke $(B)/playpen/signal-decoder $(B)/playpen/document
 	@$(RUN_EACH) "Unit tests" $(TESTS)
 	@$(RUN_STAGE) "Version check" sh -c 'test "$$($(B)/atom-demo --version)" = "atom-demo $(VERSION)" || { echo "version: FAILED (atom-demo does not say $(VERSION))"; exit 1; }; echo "version: atom-demo $(VERSION): ok"'
 	@$(RUN_STAGE) "Dependency check" sh -c 'sh tests/deps.sh $(B)/atom-demo && sh tests/deps.sh $(B)/layer-smoke'
-	@$(RUN_STAGE) "Headless check" sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/playpen/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke
+	@$(RUN_STAGE) "Headless check" sh tests/headless.sh $(B)/atom-demo $(TAM_PANE) $(B)/playpen/signal-decoder $(B)/tests/test_ui $(B)/layer-smoke $(B)/playpen/document
 
 soak:
 	+@$(RUN_SESSION) "tam-atom: soak" $(MAKE) --no-print-directory _soak

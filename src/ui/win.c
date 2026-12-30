@@ -762,6 +762,12 @@ static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 	if (!repeat && accelerator(root, code, mods & ~(unsigned)ATOM_MOD_ALTGR))
 		return false;
 	if (code == ATOM_KEY_TAB && (mods & ~(unsigned)ATOM_MOD_SHIFT) == 0) {
+		if (win->focus != NULL && win->focus->cls->takes_tab &&
+		    send(win->focus, &(struct atom_event){ .type = ATOM_EV_KEY,
+			.key = code, .mods = mods, .repeat = repeat }))
+			return true;
+		if (root->dead)
+			return true;
 		atom_widget *n = atom__focus_next(root, win->focus,
 			(mods & ATOM_MOD_SHIFT) != 0);
 		if (n != NULL)

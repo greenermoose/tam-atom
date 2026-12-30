@@ -4,7 +4,7 @@
 # atom-demo (which closes itself after a moment), and logs the window it
 # maps. Modelled on tam-last's tests/headless.sh.
 #
-#   tests/headless.sh ATOM_DEMO TAM_PANE SIGNAL_DECODER TEST_UI LAYER_SMOKE
+#   tests/headless.sh ATOM_DEMO TAM_PANE SIGNAL_DECODER TEST_UI LAYER_SMOKE DOCUMENT
 #
 # Skipped (not failed) when the tam-pane build is missing.
 set -u
@@ -13,6 +13,7 @@ pane=$2
 signal=$3
 ui=$4
 layer=$5
+document=$6
 
 if [ ! -x "$pane" ]; then
 	echo "headless: skipped (no tam-pane build at $pane)"
@@ -23,6 +24,7 @@ case $demo in /*) ;; *) demo="$(pwd)/$demo" ;; esac
 case $signal in /*) ;; *) signal="$(pwd)/$signal" ;; esac
 case $ui in /*) ;; *) ui="$(pwd)/$ui" ;; esac
 case $layer in /*) ;; *) layer="$(pwd)/$layer" ;; esac
+case $document in /*) ;; *) document="$(pwd)/$document" ;; esac
 dir=$(mktemp -d "${TMPDIR:-/tmp}/tam-atom-headless.XXXXXX") || exit 1
 chmod 700 "$dir"
 cleanup() { rm -rf "$dir"; }
@@ -34,6 +36,7 @@ cat >"$dir/run.sh" <<EOF
 layer=\$!
 "$demo" --exit-after 1000 2>"$dir/demo.err" &&
 "$signal" --smoke 2>>"$dir/demo.err" &&
+"$document" --smoke 2>>"$dir/demo.err" &&
 "$ui" --headless-popups >"$dir/popups.out" 2>>"$dir/demo.err"
 status=\$?
 wait "\$layer" || status=\$?
@@ -73,6 +76,12 @@ if grep -q 'window mapped:.*signal-decoder' "$dir/log" 2>/dev/null; then
 	echo "headless: Signal Decoder window mapped: ok"
 else
 	echo "headless: Signal Decoder window mapped: FAILED"
+	fail=1
+fi
+if grep -q 'window mapped:.*Document' "$dir/log" 2>/dev/null; then
+	echo "headless: document window mapped: ok"
+else
+	echo "headless: document window mapped: FAILED"
 	fail=1
 fi
 if grep -q 'layer surface mapped: org.tamlinux.layer-smoke (layer 2, excl 32, kb 0)' "$dir/log" 2>/dev/null; then

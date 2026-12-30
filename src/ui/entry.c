@@ -686,6 +686,13 @@ static void move_caret(atom_widget *w, size_t pos, bool extend)
 	invalidate(w, true);
 }
 
+void atom__entry_select_all(atom_widget *w)
+{
+	struct entry *e = w->priv;
+	e->edit.anchor = 0;
+	move_caret(w, strlen(value(e)), true);
+}
+
 static size_t hit_text(atom_widget *w, size_t row, int x)
 {
 	struct entry *e = w->priv;

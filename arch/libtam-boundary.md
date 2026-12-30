@@ -20,6 +20,8 @@ libtam's P11 have the slices that move them.
 | `tam_ttf_*`, `tam_raster*` (`tam_font.h`) | glyph outlines, kerning, filling |
 | `tam_wire_*` (`tam_wire.h`) | Wayland messages, object ids, descriptors, protocol tables |
 | `tam_log_warn`, `tam_log_error` | messages about themes and the display |
+| types in `tam_render.h` | styles, links and blocks for the document view; nothing is linked |
+| `tam_key_event_t`, `tam_kbd_event` | keys given to a document's model |
 
 Apps built on tam-atom use the rest of libtam directly: `tam_str_*`,
 `tam_fs_*`, `tam_exec`, `tam_sock_*`, `tam_which` and the others. tam-atom

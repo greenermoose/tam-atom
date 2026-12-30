@@ -28,7 +28,9 @@ NEEDED; `tests/deps.sh` checks it on every `make test`.
     0.41.0 or later) parses and fills TrueType; `libatom.a` carries it. From 0.6.18 the
     keyboard state is libtam's `tam_kbd` (libtam 0.42.0 or later). From
     0.6.19 `libtam-wire.a` (libtam 0.43.1 or later) speaks the Wayland
-    protocol; `libatom.a` carries it too.
+    protocol; `libatom.a` carries it too. From
+    0.6.32 the document view uses the types in `tam_render.h` (libtam 0.60.0
+    or later) and links nothing from libtam-render.
   - **Planned exit:** none; it is the goal.
 
 ## Build-time only

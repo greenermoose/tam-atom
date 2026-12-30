@@ -7,7 +7,7 @@
 
 #include <atom/atom.h>
 
-static int play_args(int argc, char **argv, const char *description, bool *smoke)
+static inline int play_args(int argc, char **argv, const char *description, bool *smoke)
 {
 	if (argc == 1)
 		return 0;
@@ -42,7 +42,7 @@ static bool play_stop(void *data)
 	return false;
 }
 
-static int play_run(bool smoke)
+static inline int play_run(bool smoke)
 {
 	if (smoke)
 		atom_loop_timer(atom_main_loop(), 350, play_stop, NULL);

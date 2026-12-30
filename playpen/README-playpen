@@ -27,6 +27,7 @@ IN THIS REPOSITORY
   Run make playpen from the repository root, then run these from this
   directory. A regular make also builds them here.
 
+    ./document       Read a Markdown file in a window: ./document FILE.md
     ./orbit-courier  Collect three signals and bring them back to the dock.
                      Use the arrows or click a direction. Space waits and
                      R restarts. The drone moves with each turn.

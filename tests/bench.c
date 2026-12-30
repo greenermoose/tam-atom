@@ -213,6 +213,52 @@ static void side_step(void *arg)
 	atom_win_render(s->win);
 }
 
+/* A document of wrapped paragraphs, as large as the whole window. */
+
+static const char paragraph[] =
+	"Moves the focused window to another workspace and keeps the keyboard "
+	"focus where it was, so the next key goes to the window that is left "
+	"behind. The other windows close the gap, and the bar shows the new "
+	"count of windows for both workspaces.\n\n";
+#define PARAGRAPHS 200
+#define DOCUMENT ((off_t)(sizeof(paragraph) - 1) * PARAGRAPHS)
+
+static size_t document_read(void *data, off_t at, char *buf, size_t cap)
+{
+	(void)data;
+	size_t n = 0;
+	for (; n < cap && at < DOCUMENT; n++, at++)
+		buf[n] = paragraph[(size_t)at % (sizeof(paragraph) - 1)];
+	return n;
+}
+
+static off_t document_size(void *data)
+{
+	(void)data;
+	return DOCUMENT;
+}
+
+static bool build_document(struct scene *s, unsigned scale120)
+{
+	static struct tam_render_block items[PARAGRAPHS];
+	static const struct tam_render_blocks blocks = { items, PARAGRAPHS, 0 };
+	const off_t n = sizeof(paragraph) - 1;
+	for (int i = 0; i < PARAGRAPHS; i++)
+		items[i] = (struct tam_render_block){ .start = i * n, .end = i * n + n - 1,
+			.kind = TAM_RENDER_BLOCK_PARAGRAPH };
+	*s = (struct scene){ .win = atom_win_offscreen(1040, 720, scale120) };
+	if (s->win == NULL)
+		return false;
+	atom_widget *r = atom_reader_add(s->win, &(struct atom_reader_model){
+		.read = document_read, .size = document_size });
+	atom_reader_tables_set(r, NULL, NULL, &blocks);
+	if (r == NULL || atom_win_render(s->win) == NULL)
+		return false;
+	centre(r, scale120, &s->scroller_x, &s->scroller_y);
+	atom__test_pointer(s->win, s->scroller_x, s->scroller_y);
+	return true;
+}
+
 /* The drawing calls alone, on a card-sized area. */
 
 struct raw {
@@ -327,6 +373,13 @@ int main(int argc, char **argv)
 			return 1;
 		}
 		bench("sideways scroll", side_step, &more);
+		atom_del(more.win);
+		if (!build_document(&more, scales[i])) {
+			fprintf(stderr, "bench: cannot build the window\n");
+			return 1;
+		}
+		bench("document", redraw, more.win);
+		bench("document scroll", scroll_step, &more);
 		atom_del(more.win);
 		if (!build_more(&more, scales[i], true)) {
 			fprintf(stderr, "bench: cannot build the window\n");

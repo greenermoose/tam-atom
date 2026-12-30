@@ -9,7 +9,8 @@
 #include "frame.h"
 #include "internal.h"
 
-#define ATOM_WIN_FONTS 12
+/* A document has about nine at one text size, and people change the size. */
+#define ATOM_WIN_FONTS 24
 #define ATOM_WIN_KEYS 32
 
 struct atom_popup_state {
@@ -80,8 +81,10 @@ struct atom_win {
 		int px; /* device pixels */
 		struct atom_font font;
 		bool ok;
+		uint64_t used;
 	} fonts[ATOM_WIN_FONTS];
 	int nfonts;
+	uint64_t font_use;
 	struct {
 		atom_widget *scope;
 		unsigned mods;
@@ -111,6 +114,20 @@ atom_widget *atom__focus_next(atom_widget *root, atom_widget *from,
 atom_widget *atom__focus_direction(atom_widget *root, atom_widget *from,
 	uint32_t code);
 
+/* What takes over the window until answered. finish runs after closing;
+ * drop, if set, frees data in the end, however the dialog went away. */
+struct atom__dialog {
+	atom_widget *owner, *prior;
+	int width;   /* logical */
+	void (*finish)(atom_widget *owner, bool accepted, void *data);
+	void (*drop)(void *data);
+	void *data;
+};
+/* An empty column to fill, or NULL. Nothing shows before atom__dialog_open.
+ * When filling it fails, atom_del its parent; data is then still yours. */
+atom_widget *atom__dialog_add(atom_widget *owner);
+void atom__dialog_open(atom_widget *body, const struct atom__dialog *dialog,
+	atom_widget *focus);
 void atom__dialog_finish(atom_widget *root, bool accepted, bool notify);
 void atom__dialog_unref(atom_widget *root, atom_widget *gone);
 void atom__layer_popup_unref(atom_widget *gone);

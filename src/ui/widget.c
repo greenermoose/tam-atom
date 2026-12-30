@@ -320,12 +320,23 @@ struct atom_font *atom__font(const atom_widget *w, enum atom_font_role role,
 		return NULL;
 	int px = atom__px(w, logical_px > 0 ? logical_px : 14);
 	for (int i = 0; i < win->nfonts; i++)
-		if (win->fonts[i].role == role && win->fonts[i].px == px)
+		if (win->fonts[i].role == role && win->fonts[i].px == px) {
+			win->fonts[i].used = ++win->font_use;
 			return win->fonts[i].ok ? &win->fonts[i].font : NULL;
-	if (win->nfonts >= ATOM_WIN_FONTS)
-		return win->nfonts > 0 && win->fonts[0].ok ? &win->fonts[0].font :
-			NULL;
-	int i = win->nfonts++;
+		}
+	/* When full, the one not used for the longest makes room. Callers keep
+	 * a font only while they measure or draw one row. */
+	int i = 0;
+	if (win->nfonts < ATOM_WIN_FONTS) {
+		i = win->nfonts++;
+	} else {
+		for (int k = 1; k < win->nfonts; k++)
+			if (win->fonts[k].used < win->fonts[i].used)
+				i = k;
+		if (win->fonts[i].ok)
+			atom_font_close(&win->fonts[i].font);
+	}
+	win->fonts[i].used = ++win->font_use;
 	win->fonts[i].role = role;
 	win->fonts[i].px = px;
 	win->fonts[i].ok = false;

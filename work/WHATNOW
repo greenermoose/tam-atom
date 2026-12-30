@@ -3,13 +3,19 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-30, with W63
+Updated: 2026-12-30, with W64
 
 STATE
 
-  Version 0.6.31 on dev. A toolkit library: windows, widgets, layer
+  Version 0.6.32 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
+
+  W64 (0.6.32): the parts of a document window: a document view
+  (atom/reader.h), and a status line, find bar and Commands menu
+  (atom/bars.h). tam-view 0.5.0 is the first program to use them;
+  tam-file follows. Needs libtam 0.60.0. Try ./document FILE.md in
+  playpen/.
 
   W63 (0.6.31): atom_panel_header_add() and atom_panel_header_close_get()
   provide a shared panel header row with a standard 28x28 rounded-X close
@@ -98,6 +104,10 @@ WATCH OUT
   - Link order for static archives: libatom.a, then
     libtam-keymap.a, then libtam.a, with -lm last. Programs
     that link libatom.a need libtam-keymap.a too.
+
+  - Hiding a widget drops the keys bound to it with
+    atom_scope_key. Bind them again when it shows, as
+    src/ui/find_bar.c does.
 
   - ATOM_FONT_FALLBACKS is 4 since 0.6.28 and struct atom_font
     is larger than before. Rebuild everything that links

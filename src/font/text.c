@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Measuring, fitting, drawing and breaking UTF-8 text. Pen positions are
  * kept in 1/64 pixel so widths add up exactly. */
-#include "atom/font.h"
+#include "pen.h"
 
 #include <math.h>
 #include <tam_uni.h>
 #include <tam.h>
-/* tam_keymap_from_xkb_v1 came in libtam 0.34.0. */
-#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 34
-#error "tam-atom needs libtam 0.34.0 or later"
+/* The blocks of a document came in libtam 0.60.0. */
+#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 60
+#error "tam-atom needs libtam 0.60.0 or later"
 #endif
 
 #define ELLIPSIS "\xe2\x80\xa6" /* U+2026 */
@@ -26,13 +26,7 @@ static uint32_t next_cp(const char *s, size_t len, size_t *pos)
 	return cp;
 }
 
-struct pen {
-	int64_t x;
-	uint16_t gid;
-	uint8_t face;
-};
-
-static int64_t adjustment(struct atom_font *f, const struct pen *p,
+static int64_t adjustment(struct atom_font *f, const struct atom__pen *p,
 	const struct atom_glyph *g)
 {
 	if (p->gid == 0 || p->face != g->face_index)
@@ -42,7 +36,7 @@ static int64_t adjustment(struct atom_font *f, const struct pen *p,
 		face->sx * 64);
 }
 
-static void step(struct atom_font *f, struct pen *p, uint32_t cp,
+void atom__pen_step(struct atom_font *f, struct atom__pen *p, uint32_t cp,
 	struct atom_surface *dst, int y, atom_color color)
 {
 	const struct atom_glyph *g = atom_font_glyph(f, cp, 0);
@@ -69,7 +63,7 @@ static void step(struct atom_font *f, struct pen *p, uint32_t cp,
 			g->w, g->h, g->w, color);
 }
 
-static void run(struct atom_font *f, struct pen *p, const char *s, size_t len,
+static void run(struct atom_font *f, struct atom__pen *p, const char *s, size_t len,
 	struct atom_surface *dst, int y, atom_color color)
 {
 	size_t pos = 0;
@@ -77,7 +71,7 @@ static void run(struct atom_font *f, struct pen *p, const char *s, size_t len,
 		uint32_t cp = next_cp(s, len, &pos);
 		if (cp == '\n')
 			break;
-		step(f, p, cp, dst, y, color);
+		atom__pen_step(f, p, cp, dst, y, color);
 	}
 }
 
@@ -88,21 +82,21 @@ static int round_up(int64_t x)
 
 int atom_text_width(struct atom_font *f, const char *s, size_t len)
 {
-	struct pen p = {0};
+	struct atom__pen p = {0};
 	run(f, &p, s, len, NULL, 0, 0);
 	return round_up(p.x);
 }
 
 size_t atom_text_fit(struct atom_font *f, const char *s, size_t len, int maxw)
 {
-	struct pen p = {0};
+	struct atom__pen p = {0};
 	int64_t limit = (int64_t)maxw * 64;
 	size_t pos = 0, last = 0;
 	while (pos < len) {
 		uint32_t cp = next_cp(s, len, &pos);
 		if (cp == '\n')
 			break;
-		step(f, &p, cp, NULL, 0, 0);
+		atom__pen_step(f, &p, cp, NULL, 0, 0);
 		if (p.x <= limit)
 			last = pos;
 	}
@@ -113,11 +107,11 @@ size_t atom_text_fit(struct atom_font *f, const char *s, size_t len, int maxw)
  * wrapping calls this repeatedly on the remainder of a paragraph. */
 size_t atom__text_fit_row(struct atom_font *f, const char *s, size_t len, int maxw)
 {
-	struct pen p = {0};
+	struct atom__pen p = {0};
 	int64_t limit = (int64_t)maxw * 64;
 	for (size_t pos = 0; pos < len;) {
 		size_t at = pos;
-		step(f, &p, next_cp(s, len, &pos), NULL, 0, 0);
+		atom__pen_step(f, &p, next_cp(s, len, &pos), NULL, 0, 0);
 		if (p.x > limit)
 			return at;
 	}
@@ -127,7 +121,7 @@ size_t atom__text_fit_row(struct atom_font *f, const char *s, size_t len, int ma
 int atom_text_draw(struct atom_surface *dst, struct atom_font *f, int x,
 	int y, const char *s, size_t len, atom_color c)
 {
-	struct pen p = {.x = (int64_t)x * 64};
+	struct atom__pen p = {.x = (int64_t)x * 64};
 	run(f, &p, s, len, dst, y, c);
 	return round_up(p.x);
 }
@@ -141,32 +135,32 @@ void atom_text_draw_fit(struct atom_surface *dst, struct atom_font *f, int x,
 		atom_text_draw(dst, f, x, y, s, len, c);
 		return;
 	}
-	struct pen p = {0};
+	struct atom__pen p = {0};
 	size_t n = 0, pos = 0;
 	int64_t limit = (int64_t)maxw * 64;
 	while (pos < len) {
 		uint32_t cp = next_cp(s, len, &pos);
 		if (cp == '\n')
 			break;
-		step(f, &p, cp, NULL, 0, 0);
+		atom__pen_step(f, &p, cp, NULL, 0, 0);
 		if (cp == ' ')
 			continue;
-		struct pen with_suffix = p;
-		step(f, &with_suffix, 0x2026, NULL, 0, 0);
+		struct atom__pen with_suffix = p;
+		atom__pen_step(f, &with_suffix, 0x2026, NULL, 0, 0);
 		if (with_suffix.x <= limit)
 			n = pos;
 	}
 	if (n == 0 && atom_text_width(f, ELLIPSIS, sizeof(ELLIPSIS) - 1) > maxw)
 		return;
-	p = (struct pen){.x = (int64_t)x * 64};
+	p = (struct atom__pen){.x = (int64_t)x * 64};
 	run(f, &p, s, n, dst, y, c);
-	step(f, &p, 0x2026, dst, y, c);
+	atom__pen_step(f, &p, 0x2026, dst, y, c);
 }
 
 size_t atom_text_break(struct atom_font *f, const char *s, size_t len,
 	int maxw, size_t *next)
 {
-	struct pen p = {0};
+	struct atom__pen p = {0};
 	int64_t limit = (int64_t)(maxw > 0 ? maxw : 1) * 64;
 	size_t pos = 0;
 	size_t last_space = (size_t)-1; /* byte offset of a breakable space */
@@ -177,7 +171,7 @@ size_t atom_text_break(struct atom_font *f, const char *s, size_t len,
 			*next = pos;
 			return at;
 		}
-		step(f, &p, cp, NULL, 0, 0);
+		atom__pen_step(f, &p, cp, NULL, 0, 0);
 		if (cp == ' ') {
 			last_space = at;
 			continue;

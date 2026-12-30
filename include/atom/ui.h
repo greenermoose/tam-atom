@@ -224,6 +224,7 @@ void atom_win_click_set(atom_widget *win, atom_surface_click_cb cb, void *data);
 
 /* Lay out and draw an offscreen window now; its pixels. */
 const struct atom_surface *atom_win_render(atom_widget *win);
+/* Style class for a window: flush, with no space around its content. */
 void atom_win_title_set(atom_widget *win, const char *title);
 /* A request can be queued (0) before the compositor confirms it. Returns
  * -1 when capture cannot be requested. The active getter requires both

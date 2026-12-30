@@ -129,6 +129,26 @@ A table uses zero-based row and column coordinates. Create a cell with
 several tracks. For overlapping cells, add the background first. Use
 `atom_table_column_expand_set()` to assign each column a share of extra width.
 
+## A document window
+
+`atom/reader.h` shows a document of any length, and `atom/bars.h` has what
+goes around it. `playpen/document.c` puts them together.
+
+- **`atom_reader_add`** takes a model of callbacks that give out the text by
+  byte offset. Pass the styles, links and blocks from libtam-render's reader
+  forms to `atom_reader_tables_set` for wrapped prose; without blocks it is
+  plain text in a fixed-width font. The program links `-ltam-render` itself.
+- **A place is the byte a row starts at.** `atom_reader_next`, `_back`,
+  `_page_back` and `_align` move by rows, so a program's own commands work
+  the same in a window as in a terminal, where rows are different.
+- **Keys go to the model first,** Tab and repeats too. What it does not use
+  scrolls the view.
+- **`atom_status_add`** is one line of small text, **`atom_find_bar_add`** a
+  field that also asks for a line number or a name, and
+  **`atom_commands_open`** a menu of commands with their keys. Put the find
+  bar in the same box as the reader: closing it gives the reader the focus.
+- Give the window the style `flush` so that the document reaches its edge.
+
 ## Text entry
 
 Use `atom_entry_add()` for one line and `atom_text_view_add()` for a

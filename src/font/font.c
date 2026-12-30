@@ -65,11 +65,19 @@ static const char *const candidates[ATOM_FONT_ROLES][8] = {
 		"/usr/share/fonts/TTF/DejaVuSans.ttf",
 		"/usr/share/fonts/dejavu/DejaVuSans.ttf",
 		NULL },
+	[ATOM_FONT_SANS_ITALIC] = {
+		"/usr/share/fonts/noto/NotoSans-Italic.ttf",
+		"/usr/share/fonts/TTF/NotoSans-Italic.ttf",
+		"/usr/share/fonts/liberation/LiberationSans-Italic.ttf",
+		"/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf",
+		"/usr/share/fonts/dejavu/DejaVuSans-Oblique.ttf",
+		NULL },
 };
 
 static const char *const role_env[ATOM_FONT_ROLES] = {
 	"ATOM_FONT_SANS", "ATOM_FONT_SANS_BOLD", "ATOM_FONT_MONO",
-	"ATOM_FONT_ICONS", "ATOM_FONT_SYMBOLS", "ATOM_FONT_SHAPES"
+	"ATOM_FONT_ICONS", "ATOM_FONT_SYMBOLS", "ATOM_FONT_SHAPES",
+	"ATOM_FONT_SANS_ITALIC"
 };
 
 const char *atom_font_candidate(enum atom_font_role role, int i)

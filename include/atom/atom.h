@@ -5,15 +5,18 @@
  *   atom/loop.h    main loop             atom/draw.h    software drawing
  *   atom/font.h    TrueType text         atom/theme.h   theme tokens
  *   atom/keys.h    keyboard state        atom/wl.h      Wayland windows
- *   atom/ui.h      widgets
+ *   atom/ui.h      widgets               atom/reader.h  the document view
+ *   atom/bars.h    status line, find bar and Commands menu
  */
 #ifndef ATOM_ATOM_H
 #define ATOM_ATOM_H
 
+#include "atom/bars.h"
 #include "atom/draw.h"
 #include "atom/font.h"
 #include "atom/keys.h"
 #include "atom/loop.h"
+#include "atom/reader.h"
 #include "atom/theme.h"
 #include "atom/ui.h"
 #include "atom/version.h"

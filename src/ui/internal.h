@@ -70,6 +70,8 @@ struct atom_class {
 	/* Hover shows only where the theme styles it, so entering and
 	 * leaving need no redraw otherwise. */
 	bool hover_themed;
+	/* Tab goes to the widget first, and moves the focus when unused. */
+	bool takes_tab;
 };
 
 struct atom_handler {
@@ -147,6 +149,8 @@ void atom__entry_ime_sync(atom_widget *w);
 void atom__entry_ime_batch(atom_widget *w, unsigned before, unsigned after,
 	const char *commit, const char *preedit, int32_t cursor);
 bool atom__entry_is(const atom_widget *w);
+/* Select it all, so that typing replaces it. */
+void atom__entry_select_all(atom_widget *w);
 
 /* Widget classes. */
 extern const struct atom_class atom__win_class;
@@ -157,6 +161,7 @@ extern const struct atom_class atom__separator_class;
 extern const struct atom_class atom__scroller_class;
 extern const struct atom_class atom__list_class;
 extern const struct atom_class atom__canvas_class;
+extern const struct atom_class atom__reader_class;
 /* A canvas with an input callback takes every pointer button. */
 bool atom__canvas_takes_input(const atom_widget *w);
 /* Show w's cursor now if the pointer is over it or w holds it. */
