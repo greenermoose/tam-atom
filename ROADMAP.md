@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.6.37 (`dev`)
+- **Current version:** 0.6.39 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -169,6 +169,8 @@ the next work slice for tam-atom" to continue.
 | 0.6.35 | The header of every program window: name, version, what it shows, close X | Done (2026-12-30). [W67](work/W67-window-header) |
 | 0.6.36 | A character grid, and bars that take a typed command | Done (2026-12-30). [W68](work/W68-character-grid) |
 | 0.6.37 | Name and version next to the X; one X for every header | Done (2026-12-30). [W69](work/W69-one-close-x) |
+| 0.6.38 | Reload the active desktop theme | Done (2026-12-30). [W70](work/W70-live-theme-reload) |
+| 0.6.39 | Wrapping navigation and colored preformatted artwork | Done (2026-12-31). [W71](work/W71-navigation-rows) |
 | 0.9.0 | tam-last has no copies of shared layers (LG06) | Done early, in tam-last 0.3.27 (2026-12-25) |
 | 0.9.1 | API review, man pages, examples | Planned |
 | 1.0.0 | API frozen; ready for the tam-gooee consolidation (D269) | Planned |

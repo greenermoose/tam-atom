@@ -39,6 +39,9 @@ struct atom_reader_model {
 	 * widget's size. */
 	void (*columns)(void *data, int columns);
 	void *data;
+	/* Return true to draw this preformatted row without its code panel,
+	 * using the supplied ink. The offset identifies the logical line. */
+	bool (*illustration)(void *data, off_t line, atom_color *ink);
 };
 
 /* The model is copied. Scrolling by the user emits ATOM_CHANGED. */

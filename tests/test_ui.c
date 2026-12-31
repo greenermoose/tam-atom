@@ -2149,11 +2149,26 @@ static void test_win_header(unsigned scale120)
 	settle();
 }
 
+static void test_navigation_rows(void)
+{
+	atom_widget *win = atom_win_offscreen(180, 400, 150);
+	atom_widget *box = atom_box_add(win, ATOM_VERTICAL);
+	atom_widget *first = atom_button_add(box, "A heading that needs several lines to fit");
+	atom_widget *next = atom_button_add(box, "Next");
+	atom_style(first, "nav");
+	atom_style(next, "current");
+	atom_win_render(win);
+	struct atom_rect a = atom_geometry(first), b = atom_geometry(next);
+	CHECK(a.h > b.h && a.y + a.h <= b.y);
+	atom_del(win);
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 2 && strcmp(argv[1], "--headless-popups") == 0)
 		return probe_popups();
 	CHECK(atom_init() == 0);
+	test_navigation_rows();
 	/* The tests use their own theme so a user's file cannot change them. */
 	struct atom_theme t;
 	atom_theme_defaults(&t);

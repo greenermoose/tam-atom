@@ -288,7 +288,7 @@ void atom_label_text_set(atom_widget *label, const char *text);
 const char *atom_label_text_get(const atom_widget *label);
 void atom_label_wrap_set(atom_widget *label, bool wrap);
 
-/* Buttons emit ATOM_CLICKED. Style classes: accent, danger, flat. */
+/* Buttons emit ATOM_CLICKED. Style classes: accent, danger, flat. Use nav or current for wrapping, left-aligned rows with a parent-supplied width. */
 atom_widget *atom_button_add(atom_widget *parent, const char *text);
 void atom_button_text_set(atom_widget *button, const char *text);
 

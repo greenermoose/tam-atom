@@ -194,18 +194,18 @@ static struct atom_font *sized(const atom_widget *w, enum atom_font_role role,
 		atom__font(w, ATOM_FONT_SANS, max_int(6, logical * p->zoom / 100));
 }
 
-static int metric(const char *prop)
+static int metric(atom_widget *w, const char *prop)
 {
-	return atom_theme_metric(atom__theme(), "reader", "", NULL, prop);
+	return atom_theme_metric(atom__theme(), "reader", w->style, NULL, prop);
 }
 
-static void read_theme(struct reader *p)
+static void read_theme(atom_widget *w, struct reader *p)
 {
-	p->font = metric("font");
-	p->mono = metric("mono");
-	p->heading[0] = metric("h1");
-	p->heading[1] = metric("h2");
-	p->heading[2] = metric("h3");
+	p->font = metric(w, "font");
+	p->mono = metric(w, "mono");
+	p->heading[0] = metric(w, "h1");
+	p->heading[1] = metric(w, "h2");
+	p->heading[2] = metric(w, "h3");
 }
 
 static struct atom_font *font_for(const atom_widget *w, const struct row *r,
@@ -1143,7 +1143,10 @@ static void draw_row(atom_widget *w, struct atom_surface *s,
 			thin }, c->muted);
 		return;
 	}
-	if (r->kind == CODE)
+	atom_color tint = 0;
+	bool art = r->kind == CODE && p->model.illustration &&
+		p->model.illustration(p->model.data, line, &tint);
+	if (r->kind == CODE && !art)
 		atom_draw_fill(s, (struct atom_rect){ left, top, width, r->height }, c->code_bg);
 	if (r->kind == QUOTE)
 		atom_draw_fill(s, (struct atom_rect){ left + zoomed(w, 2), top,
@@ -1211,7 +1214,7 @@ static void draw_row(atom_widget *w, struct atom_surface *s,
 		struct walk look = k;
 		if (!walk_next(&look, r->end, NULL, 0, 0, 0))
 			break;
-		atom_color color = ink(c, r, look.style);
+		atom_color color = art ? tint : ink(c, r, look.style);
 		walk_next(&k, r->end, s, x, base, color);
 		int x0 = x + (int)(k.x0 / 64), x1 = x + (int)((k.x1 + 63) / 64);
 		bool link = link_at(p, k.from) >= 0;
@@ -1270,7 +1273,7 @@ static void allocate(atom_widget *w)
 	struct reader *p = w->priv;
 	int bar = min_int(w->geom.w, max_int(1, atom__metric(w, "bar")));
 	int font = p->font, mono = p->mono, h1 = p->heading[0];
-	read_theme(p);
+	read_theme(w, p);
 	bool reflow = font != p->font || mono != p->mono || h1 != p->heading[0] ||
 		p->view.w != w->geom.w - bar || p->scale != atom__win(w)->scale120;
 	p->scale = atom__win(w)->scale120;
@@ -1334,7 +1337,7 @@ atom_widget *atom_reader_add(atom_widget *parent,
 	p->zoom = 100;
 	p->current = -1;
 	forget(p);
-	read_theme(p);
+	read_theme(w, p);
 	p->current_link = p->hover_link = p->pressed_link = -1;
 	p->stale = true;
 	w->expand_x = w->expand_y = 1;

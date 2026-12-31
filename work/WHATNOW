@@ -3,9 +3,13 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-30, with W69
+Updated: 2026-12-31, with W71
 
 STATE
+
+  W71 (0.6.39) adds wrapping navigation buttons and an optional reader
+  illustration callback. Rebuild desktop Guide against the new headers.
+  W70 (0.6.38) loads and watches the active Tamlinux theme.
 
   W69 (0.6.37): the window header has what the window shows at the left,
   and name, version and X at the right, as tam-last does. tam-last draws
@@ -20,7 +24,7 @@ STATE
   window starts with: name, version, what it shows, and the panels' close
   X, which asks the window to close as the compositor does.
 
-  Version 0.6.37 on dev. A toolkit library: windows, widgets, layer
+  Version 0.6.39 on dev. A toolkit library: windows, widgets, layer
   surfaces, drawing, fonts and input. Low-level font, keyboard and
   wire code lives in libtam; see arch/libtam-boundary.md.
 
