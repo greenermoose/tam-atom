@@ -671,8 +671,15 @@ static void on_button(void *ud, uint32_t button, bool pressed, uint32_t time)
 		atom__hit(root, win->pointer_x, win->pointer_y) : NULL;
 	unsigned mods = tam_kbd_mods(&win->kbd);
 	if (layer_popup != NULL && layer_popup != root) {
-		if (pressed)
+		if (pressed) {
+			if (hit != NULL && mods == 0 && win->button_press &&
+			    win->button_press(hit, win->pointer_logical_x,
+				    win->pointer_logical_y,
+				    (enum atom_pointer_button)button,
+				    win->button_press_data))
+				return;
 			atom_del(layer_popup);
+		}
 		return;
 	}
 	if (pressed && win->sticky_scroll != NULL && win->sticky_locked) {
