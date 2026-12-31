@@ -77,6 +77,13 @@ int atom_display_sync(void (*fn)(void *data), void *data);
 const struct atom_theme *atom_theme_get(void);
 /* Replace the theme for every window (copied). */
 void atom_theme_set(const struct atom_theme *t);
+/* Reload the user theme from disk, run registered reload callbacks, and
+ * relayout and redraw every open window. */
+void atom_theme_reload(void);
+/* Register a callback run whenever atom_theme_reload() reloads the theme
+ * (for example, to re-apply application-specific [style] rules). */
+typedef void (*atom_theme_reload_cb)(struct atom_theme *t, void *data);
+int atom_theme_on_reload(atom_theme_reload_cb cb, void *data);
 /* The last error, for messages. */
 const char *atom_error(void);
 

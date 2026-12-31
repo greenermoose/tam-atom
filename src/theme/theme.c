@@ -83,6 +83,24 @@ void atom_theme_defaults(struct atom_theme *t)
 	atom_theme_load_string(t, atom_theme_tamarack_dark);
 }
 
+static char *tamlinux_theme_path(void)
+{
+	const char *xdg = getenv("XDG_STATE_HOME");
+	char buf[512];
+	int n;
+	if (xdg != NULL && xdg[0] == '/') {
+		n = snprintf(buf, sizeof(buf), "%s/tamlinux/current/theme/atom.ini", xdg);
+	} else {
+		const char *home = getenv("HOME");
+		if (home == NULL || home[0] == '\0')
+			return NULL;
+		n = snprintf(buf, sizeof(buf), "%s/.local/state/tamlinux/current/theme/atom.ini", home);
+	}
+	if (n <= 0 || (size_t)n >= sizeof(buf))
+		return NULL;
+	return strdup(buf);
+}
+
 void atom_theme_load_user(struct atom_theme *t)
 {
 	atom_theme_defaults(t);
@@ -95,6 +113,14 @@ void atom_theme_load_user(struct atom_theme *t)
 			tam_log_warn("atom: theme %s: line %d not understood", env, r);
 		return;
 	}
+	char *state_path = tamlinux_theme_path();
+	if (state_path != NULL && access(state_path, R_OK) == 0) {
+		int r = atom_theme_load_file(t, state_path);
+		if (r > 0)
+			tam_log_warn("atom: theme %s: line %d not understood",
+				state_path, r);
+	}
+	free(state_path);
 	char *path = tam_xdg_path(TAM_XDG_CONFIG, "atom", "theme.ini", false);
 	if (path != NULL && access(path, R_OK) == 0) {
 		int r = atom_theme_load_file(t, path);

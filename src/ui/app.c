@@ -1,21 +1,34 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The application: one main loop, one theme, one Wayland connection that
  * every window shares, and the trash of deleted widgets. */
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/inotify.h>
+#include <unistd.h>
 
 #include <tam.h>
 
 #include "win.h"
 
 #define ATOM_APP_WINS 16
+#define ATOM_THEME_RELOAD_MAX 8
+
+struct atom_theme_reload_slot {
+	atom_theme_reload_cb cb;
+	void *data;
+};
 
 struct atom_app_state {
 	bool inited;
 	bool keep_running;
 	tam_loop_t *loop;
 	struct atom_theme theme;
+	struct atom_theme_reload_slot reload_cbs[ATOM_THEME_RELOAD_MAX];
+	int nreload_cbs;
+	int theme_watch_fd;
+	int theme_watch_wd;
 	struct atom_wl_display dpy;
 	bool dpy_open;
 	bool dpy_closed;
@@ -57,18 +70,79 @@ const char *atom_error(void)
 	return app.err;
 }
 
+static void on_theme_inotify(int fd, unsigned events, void *data)
+{
+	(void)data;
+	if (!(events & ATOM_FD_READ))
+		return;
+	char buf[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
+	bool changed = false;
+	for (;;) {
+		ssize_t n = read(fd, buf, sizeof(buf));
+		if (n <= 0) {
+			if (n < 0 && errno == EINTR)
+				continue;
+			break;
+		}
+		for (char *p = buf; p < buf + n; ) {
+			const struct inotify_event *ev = (const struct inotify_event *)p;
+			if (ev->len > 0 &&
+			    (strcmp(ev->name, "theme.name") == 0 ||
+			     strcmp(ev->name, "theme") == 0))
+				changed = true;
+			p += sizeof(*ev) + ev->len;
+		}
+	}
+	if (changed)
+		atom_theme_reload();
+}
+
+static void watch_theme_dir(void)
+{
+	const char *env = getenv("ATOM_THEME");
+	if (env != NULL && env[0] != '\0')
+		return;
+	const char *xdg = getenv("XDG_STATE_HOME");
+	char dir[512];
+	int n;
+	if (xdg != NULL && xdg[0] == '/') {
+		n = snprintf(dir, sizeof(dir), "%s/tamlinux/current", xdg);
+	} else {
+		const char *home = getenv("HOME");
+		if (home == NULL || home[0] == '\0')
+			return;
+		n = snprintf(dir, sizeof(dir), "%s/.local/state/tamlinux/current", home);
+	}
+	if (n <= 0 || (size_t)n >= sizeof(dir))
+		return;
+	int fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+	if (fd < 0)
+		return;
+	int wd = inotify_add_watch(fd, dir, IN_MOVED_TO | IN_CREATE | IN_CLOSE_WRITE);
+	if (wd < 0) {
+		close(fd);
+		return;
+	}
+	app.theme_watch_fd = fd;
+	app.theme_watch_wd = wd;
+	atom_loop_watch(app.loop, fd, ATOM_FD_READ, on_theme_inotify, NULL);
+}
+
 int atom_init(void)
 {
 	if (app.inited)
 		return 0;
 	tam_loop_t *loop = app.loop;
 	memset(&app, 0, sizeof(app));
+	app.theme_watch_fd = -1;
+	app.theme_watch_wd = -1;
 	app.loop = loop ? loop : tam_loop_new();
 	if (!app.loop) {
 		snprintf(app.err, sizeof(app.err), "out of memory");
 		return -1;
 	}
 	atom_theme_load_user(&app.theme);
+	watch_theme_dir();
 	app.inited = true;
 	return 0;
 }
@@ -77,8 +151,35 @@ void atom_theme_set(const struct atom_theme *t)
 {
 	if (t != &app.theme)
 		memcpy(&app.theme, t, sizeof(app.theme));
-	for (int i = 0; i < app.nwins; i++)
+	for (int i = 0; i < app.nwins; i++) {
 		atom__relayout(app.wins[i]);
+		atom__damage(app.wins[i]);
+	}
+}
+
+int atom_theme_on_reload(atom_theme_reload_cb cb, void *data)
+{
+	if (cb == NULL)
+		return -1;
+	if (atom_init() != 0)
+		return -1;
+	if (app.nreload_cbs >= ATOM_THEME_RELOAD_MAX)
+		return -1;
+	app.reload_cbs[app.nreload_cbs++] = (struct atom_theme_reload_slot){
+		.cb = cb,
+		.data = data,
+	};
+	return 0;
+}
+
+void atom_theme_reload(void)
+{
+	if (!app.inited)
+		return;
+	atom_theme_load_user(&app.theme);
+	for (int i = 0; i < app.nreload_cbs; i++)
+		app.reload_cbs[i].cb(&app.theme, app.reload_cbs[i].data);
+	atom_theme_set(&app.theme);
 }
 
 static void watch_display(void);
@@ -240,6 +341,12 @@ void atom_shutdown(void)
 	while (app.nwins > 0)
 		atom_del(app.wins[0]);
 	empty_trash(NULL);
+	if (app.theme_watch_fd >= 0) {
+		atom_loop_unwatch(app.loop, app.theme_watch_fd);
+		close(app.theme_watch_fd);
+		app.theme_watch_fd = -1;
+		app.theme_watch_wd = -1;
+	}
 	if (app.dpy_open) {
 		atom_loop_unwatch(app.loop, atom_wl_display_fd(&app.dpy));
 		atom_wl_display_close(&app.dpy);

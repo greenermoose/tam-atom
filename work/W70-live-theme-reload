@@ -1,0 +1,22 @@
+W70 LIVE THEME RELOAD (0.6.38)
+
+Date: 2026-12-30
+AI harness: Antigravity CLI
+AI model: Gemini Neon (Medium)
+
+DONE
+
+  - atom_theme_load_user() now loads $XDG_STATE_HOME/tamlinux/current/theme/atom.ini
+    (falling back to ~/.local/state/tamlinux/current/theme/atom.ini) before personal
+    ~/.config/tamlinux/atom/theme.ini overrides (while preserving $ATOM_THEME).
+  - Added atom_theme_reload() and atom_theme_on_reload() so applications with
+    custom [style] overlays (such as tam-dock) preserve them across reloads.
+  - atom_init() watches $XDG_STATE_HOME/tamlinux/current via inotify (zero idle
+    wakeups) and reloads + repaints all open windows when theme.name or theme swaps.
+  - atom_theme_set() now damages all open windows in addition to relayout so
+    color-only theme changes repaint immediately.
+
+CHECKED
+
+  - make test: all unit tests (including test_theme live inotify reload),
+    version check, dependency check, and headless check passed.

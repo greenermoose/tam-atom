@@ -49,7 +49,8 @@ void atom_theme_defaults(struct atom_theme *t);
 int atom_theme_load_string(struct atom_theme *t, const char *text);
 int atom_theme_load_file(struct atom_theme *t, const char *path);
 /* Defaults, then $ATOM_THEME if set, else
- * $XDG_CONFIG_HOME/tamlinux/atom/theme.ini if it exists. */
+ * $XDG_STATE_HOME/tamlinux/current/theme/atom.ini (if it exists) followed by
+ * $XDG_CONFIG_HOME/tamlinux/atom/theme.ini (if it exists). */
 void atom_theme_load_user(struct atom_theme *t);
 
 /* A style value for a widget class. style and state may be NULL. */
