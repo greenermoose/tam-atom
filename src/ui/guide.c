@@ -49,6 +49,7 @@ static void read_page(atom_widget *w, void *data)
 {
 	(void)w;
 	struct guide *g = data;
+	if (g->spec.self_contained) return;
 	g->reading = !g->reading;
 	if (g->reading && !g->article->first) {
 		char *page = tam_guide_article(g->spec.program);
@@ -131,11 +132,16 @@ int atom_guide_open(atom_widget *owner, const tam_guide_t *spec)
 	atom_scroller_keyboard_set(g->article, true);
 	atom_expand(g->scroll, 1, 1);
 	atom_expand(g->article, 1, 1);
-	atom_min_size(g->scroll, 0, 350);
-	atom_min_size(g->article, 0, 350);
+	/* A small panel gets a shorter list, which scrolls. */
+	struct atom_rect area = atom_geometry(owner->root);
+	int high = area.h > 0 && area.h * 11 / 20 < 350 ? area.h * 11 / 20 : 350;
+	if (high < 96) high = 96;
+	atom_min_size(g->scroll, 0, high);
+	atom_min_size(g->article, 0, high);
 	atom_visible_set(g->article, false);
 	atom_widget *buttons = atom_box_add(g->body, ATOM_HORIZONTAL);
 	g->read = atom_button_add(buttons, "User Guide");
+	atom_visible_set(g->read, !spec->self_contained);
 	atom_widget *close = atom_button_add(buttons, "Close");
 	if (atom_on(g->read, ATOM_CLICKED, read_page, g) ||
 	    atom_on(close, ATOM_CLICKED, close_guide, g) ||

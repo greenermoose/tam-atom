@@ -7,7 +7,10 @@
 #include "atom/ui.h"
 #include <tam_guide.h>
 
-/* Guide borrows the spec strings and action table until closed. */
+/* atom_guide_bind names the function that opens the window's Guide. It runs
+ * on a Meta+G request, and on g or Ctrl+G when nothing in the window used the
+ * key. The Guide borrows the spec strings and action table until closed;
+ * opening it again closes it. */
 void atom_guide_bind(atom_widget *owner, void (*show)(void *), void *data);
 int atom_guide_open(atom_widget *owner, const tam_guide_t *spec);
 void atom_guide_refresh(atom_widget *owner);

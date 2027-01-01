@@ -879,6 +879,12 @@ static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 	bool handled = send(win->focus, &(struct atom_event){
 		.type = ATOM_EV_KEY, .key = code, .mods = mods, .repeat = repeat,
 		.cp = tam_kbd_char(&win->kbd, code) });
+	/* Nothing typed it: g and Ctrl+G open the window's Guide. */
+	if (!handled && !root->dead && !repeat && win->wl.guide &&
+	    code == ATOM_KEY_G && (mods == 0 || mods == ATOM_MOD_CTRL)) {
+		win->wl.guide(win->wl.guide_data);
+		return true;
+	}
 	if (!handled && !root->dead && arrow && mods == 0) {
 		if (win->need_layout && win->configured)
 			layout(root);
