@@ -66,6 +66,9 @@ void atom_reader_current_set(atom_widget *reader, off_t row, ssize_t link);
  * from a column on. */
 void atom_reader_wrap_set(atom_widget *reader, bool wrap);
 void atom_reader_column_set(atom_widget *reader, int column);
+/* Show one continuous column (default) or a two-column spread.
+ * A heading block with level zero is rendered as a small section label. */
+void atom_reader_flow_set(atom_widget *reader, int columns);
 /* Text size in percent, from 50 to 300. */
 void atom_reader_zoom_set(atom_widget *reader, int percent);
 int atom_reader_zoom_get(const atom_widget *reader);

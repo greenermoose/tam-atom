@@ -1,0 +1,20 @@
+W74 READER SPREADS
+
+Date: 2027-01-01
+AI harness: Codex 0.180.0
+AI model: gpt-6.2-sol
+
+GUIDANCE
+
+  Fred: "Implement the plan."
+
+DONE
+
+  - Added opt-in two-column spreads to the reader. Page turns, pointer
+    hits, selection, and the scrollbar share the document's byte order.
+  - Added a compact presentation for section labels.
+  - The reader suite checks two-column turns, pointer hits and selection.
+
+HANDOFF
+
+  tam-bud 0.130.0 uses this API for the graphical User Guide.

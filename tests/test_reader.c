@@ -528,6 +528,52 @@ static void test_long_line(void)
 	atom_del(win);
 }
 
+static void test_spreads(void)
+{
+	char text[4096] = "";
+	for (int i = 0; i < 90; i++)
+		strcat(text, "One row in the test document.\n");
+	struct doc doc = { .text = text, .len = strlen(text) };
+	atom_widget *win = atom_win_offscreen(1600, 240, 120);
+	CHECK(win);
+	struct atom_reader_model model = model_for(&doc);
+	atom_widget *reader = atom_reader_add(win, &model);
+	atom_expand(reader, 1, 1);
+	atom_reader_flow_set(reader, 2);
+	atom_focus(reader);
+	atom_win_render(win);
+	off_t rows[256];
+	size_t count = atom_reader_rows(reader, rows, 256, NULL);
+	CHECK(count > 15 && count < 90);
+	for (size_t i = 1; i < count; i++)
+		CHECK(rows[i] > rows[i - 1]);
+
+	/* A click on the right hits a later byte at the same height. */
+	struct atom_rect box = atom_geometry(reader);
+	atom__test_pointer(win, box.x + box.w * 5 / 8, box.y + 5);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(doc.clicked > 0 && doc.clicked < rows[count - 1]);
+	atom_reader_selection_set(reader, rows[0], rows[count - 1]);
+	size_t copied = 0;
+	char *selection = atom_reader_selection_text(reader, &copied);
+	CHECK(selection && copied == (size_t)rows[count - 1]);
+	free(selection);
+
+	tap(win, ATOM_KEY_PAGEDOWN);
+	atom_win_render(win);
+	CHECK(atom_reader_top_get(reader) == rows[count - 1] + (off_t)strlen("One row in the test document.\n"));
+	tap(win, ATOM_KEY_PAGEUP);
+	atom_win_render(win);
+	CHECK(atom_reader_top_get(reader) == 0);
+	atom_reader_top_set(reader, (off_t)doc.len - 1);
+	atom_win_render(win);
+	bool end = false;
+	atom_reader_rows(reader, NULL, 0, &end);
+	CHECK(end);
+	atom_del(win);
+}
+
 int main(void)
 {
 	CHECK(atom_init() == 0);
@@ -541,6 +587,7 @@ int main(void)
 	test_scrolling(true, 180);
 	test_plain();
 	test_long_line();
+	test_spreads();
 	atom_shutdown();
 	CHECK_DONE("reader");
 }

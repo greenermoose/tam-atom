@@ -3,9 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-31, with W71
+Updated: 2027-01-01, with W74
 
 STATE
+
+  0.6.42 on dev (W74): the reader offers two-column spreads and section
+  labels for the graphical Guide.
 
   0.6.41 on dev (W73): g and Ctrl+G open a window's bound Guide when nothing
   typed them; the Guide fits small panels.
