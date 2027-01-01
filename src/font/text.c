@@ -7,8 +7,8 @@
 #include <tam_uni.h>
 #include <tam.h>
 /* The blocks of a document came in libtam 0.60.0. */
-#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 60
-#error "tam-atom needs libtam 0.60.0 or later"
+#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 64
+#error "tam-atom needs libtam 0.64.0 or later"
 #endif
 
 #define ELLIPSIS "\xe2\x80\xa6" /* U+2026 */

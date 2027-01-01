@@ -840,6 +840,16 @@ static bool dispatch_key(atom_widget *root, uint32_t code, bool repeat)
 {
 	struct atom_win *win = root->priv;
 	unsigned mods = tam_kbd_mods(&win->kbd);
+	if (win->modal) {
+		struct atom__dialog *dialog = win->modal->priv;
+		if (dialog->filter && !repeat && dialog->filter(dialog->data, code, mods))
+			return false;
+	}
+	if (!repeat && win->modal && win->wl.guide && code == ATOM_KEY_G &&
+	    (mods == ATOM_MOD_CTRL || (!mods && win->focus && strcmp(win->focus->cls->name, "entry")))) {
+		win->wl.guide(win->wl.guide_data);
+		return false;
+	}
 	if (atom__popup_key(root, code, repeat))
 		return atom__win(root)->popup.menu;
 	if (win->modal != NULL && code == ATOM_KEY_ESC) {

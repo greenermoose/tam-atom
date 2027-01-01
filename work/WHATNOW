@@ -7,6 +7,8 @@ Updated: 2026-12-31, with W71
 
 STATE
 
+  0.6.40 on dev (W72): The shared graphical Guide (atom_guide_open), over dialogs; needs libtam 0.64.0.
+
   W71 (0.6.39) adds wrapping navigation buttons and an optional reader
   illustration callback. Rebuild desktop Guide against the new headers.
   W70 (0.6.38) loads and watches the active Tamlinux theme.

@@ -20,6 +20,7 @@
 #include <tam_wire_fractional_protocol.h>
 #include <tam_wire_layer_shell_protocol.h>
 #include <tam_wire_panel_hover_protocol.h>
+#include <tam_wire_guide_protocol.h>
 #include <tam_wire_primary_selection_protocol.h>
 #include <tam_wire_protocol.h>
 #include <tam_wire_shortcuts_inhibit_protocol.h>
@@ -96,6 +97,7 @@ static const struct {
 	GLOBAL(wp_viewporter, 1, viewporter),
 	GLOBAL(wp_fractional_scale_manager_v1, 1, fractional_manager),
 	GLOBAL(wp_cursor_shape_manager_v1, 1, cursor_shape_mgr),
+	GLOBAL(tam_guide_v1, 1, guide),
 	GLOBAL(tam_panel_hover_v1, 1, panel_hover),
 	GLOBAL(zwp_keyboard_shortcuts_inhibit_manager_v1, 1, shortcuts_inhibit_mgr),
 	GLOBAL(data_device_manager, 3, data_mgr),
@@ -195,6 +197,22 @@ static void take_keymap(struct atom_wl_display *dpy, uint32_t format, int fd,
 		dpy->keymap_warned = true;
 	}
 	dpy->keymap = km;
+}
+
+void atom_wl_guide_enable(struct atom_wl_window *win, void (*show)(void *), void *data)
+{
+	win->guide = show;
+	win->guide_data = data;
+	if (!win->dpy || !win->dpy->guide || !win->surface) return;
+	union tam_wire_arg args[] = {{.o = win->surface}};
+	(void)tam_wire_send(win->dpy->wire, win->dpy->guide, 0, args, 1, NULL);
+}
+
+static void on_guide(struct atom_wl_display *dpy, struct tam_wire_closure *c, void *data)
+{
+	(void)data;
+	struct atom_wl_window *win = surface_window(dpy, c->args[0].o);
+	if (win && win == dpy->kbd_focus && win->guide) win->guide(win->guide_data);
 }
 
 static void on_keyboard(struct atom_wl_display *dpy, struct tam_wire_closure *c,
@@ -1030,6 +1048,7 @@ static const struct {
 		void *data);
 } handlers[] = {
 	{ &tam_wire_pointer_interface, on_pointer },
+	{ &tam_wire_tam_guide_v1_interface, on_guide },
 	{ &tam_wire_keyboard_interface, on_keyboard },
 	{ &tam_wire_callback_interface, on_callback },
 	{ &tam_wire_buffer_interface, on_buffer },

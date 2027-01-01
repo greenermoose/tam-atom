@@ -119,6 +119,8 @@ atom_widget *atom__focus_direction(atom_widget *root, atom_widget *from,
  * drop, if set, frees data in the end, however the dialog went away. */
 struct atom__dialog {
 	atom_widget *owner, *prior;
+	atom_widget *under;
+	bool (*filter)(void *, uint32_t, unsigned);
 	int width;   /* logical */
 	void (*finish)(atom_widget *owner, bool accepted, void *data);
 	void (*drop)(void *data);

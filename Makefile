@@ -52,6 +52,7 @@ LIBTAM_WIRE ?= $(dir $(LIBTAM))libtam-wire.a
 # Only the test and the playpen program of the document view render Markdown.
 # The library uses the types in tam_render.h and links nothing from it.
 LIBTAM_RENDER ?= $(dir $(LIBTAM))libtam-render.a
+$(B)/tests/test_guide: override LDLIBS := $(dir $(LIBTAM))libtam-tui.a $(dir $(LIBTAM))libtam-actions.a $(LDLIBS)
 $(B)/tests/test_reader $(B)/playpen/document: override LDLIBS := $(LIBTAM_RENDER) $(LDLIBS)
 $(B)/tests/test_reader $(B)/playpen/document: $(LIBTAM_RENDER)
 
@@ -67,7 +68,7 @@ SRCS = \
 	src/ui/app.c src/ui/widget.c src/ui/win.c src/ui/box.c \
 	src/ui/label.c src/ui/button.c src/ui/separator.c src/ui/version.c \
 	src/ui/scroller.c src/ui/list.c src/ui/table.c src/ui/entry.c \
-	src/ui/panes.c src/ui/dialog.c src/ui/popup.c src/ui/frame.c \
+	src/ui/panes.c src/ui/dialog.c src/ui/guide.c src/ui/popup.c src/ui/frame.c \
 	src/ui/canvas.c src/ui/panel_header.c src/ui/reader.c \
 	src/ui/status.c src/ui/find_bar.c src/ui/commands.c src/ui/rows.c src/ui/grid.c
 OBJS = $(patsubst src/%.c,$(B)/obj/%.o,$(SRCS))
@@ -76,7 +77,7 @@ VERSION_H = $(B)/include/atom/version.h
 TESTS = $(B)/tests/test_loop $(B)/tests/test_draw \
 	$(B)/tests/test_text $(B)/tests/test_theme $(B)/tests/test_keys \
 	$(B)/tests/test_wire $(B)/tests/test_ui $(B)/tests/test_frames \
-	$(B)/tests/test_scroll $(B)/tests/test_reader $(B)/tests/test_bars \
+	$(B)/tests/test_scroll $(B)/tests/test_reader $(B)/tests/test_bars $(B)/tests/test_guide \
 	$(B)/tests/test_rows $(B)/tests/test_grid
 
 PLAY = orbit-courier palette-lab signal-decoder document

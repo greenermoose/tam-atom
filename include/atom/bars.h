@@ -5,6 +5,12 @@
 #define ATOM_BARS_H
 
 #include "atom/ui.h"
+#include <tam_guide.h>
+
+/* Guide borrows the spec strings and action table until closed. */
+void atom_guide_bind(atom_widget *owner, void (*show)(void *), void *data);
+int atom_guide_open(atom_widget *owner, const tam_guide_t *spec);
+void atom_guide_refresh(atom_widget *owner);
 
 /* One line of small text. The right part always shows whole; the left part
  * is cut with an ellipsis. Style class: alert. */

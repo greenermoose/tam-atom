@@ -82,6 +82,7 @@ struct atom_wl_display {
 	uint32_t viewporter, fractional_manager;
 	uint32_t cursor_shape_mgr, cursor_shape_dev;
 	uint32_t panel_hover;
+	uint32_t guide;
 	uint32_t shortcuts_inhibit_mgr;
 	uint32_t data_mgr, data_device;
 	uint32_t primary_mgr, primary_device;
@@ -133,7 +134,10 @@ struct atom_wl_display {
 };
 
 /* One xdg-shell toplevel window attached to a atom_wl_display. */
+void atom_wl_guide_enable(struct atom_wl_window *, void (*show)(void *), void *data);
 struct atom_wl_window {
+	void (*guide)(void *);
+	void *guide_data;
 	struct atom_wl_display *dpy;
 	uint32_t surface, xdg_surface, toplevel, popup;
 	uint32_t layer_surface, output, layer_anchor;

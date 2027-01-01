@@ -58,7 +58,7 @@ void atom__dialog_finish(atom_widget *root, bool accepted, bool notify)
 		return;
 	struct atom__dialog *in = dialog->priv, state = *in;
 	in->drop = NULL; /* data lives until finish has run */
-	win->modal = NULL;
+	win->modal = state.under;
 	atom_del(dialog);
 	atom_focus(state.prior);
 	if (notify && state.finish != NULL && !state.owner->dead)
@@ -123,11 +123,22 @@ void atom__dialog_unref(atom_widget *root, atom_widget *gone)
 		return;
 	if (win->modal == gone) {
 		struct atom__dialog *c = gone->priv;
-		win->modal = NULL;
+		win->modal = c->under;
 		atom_focus(c->prior);
 		return;
 	}
 	struct atom__dialog *c = win->modal->priv;
+	if (c->under == gone) c->under = NULL;
+	if (c->under) {
+		struct atom__dialog *d = c->under->priv;
+		if (d->prior == gone) d->prior = NULL;
+		if (d->owner == gone) {
+			atom_widget *old = c->under;
+			c->under = NULL;
+			c->prior = NULL;
+			atom_del(old);
+		}
+	}
 	for (atom_widget *w = c->prior; w != NULL; w = w->parent)
 		if (w == gone) {
 			c->prior = NULL;
