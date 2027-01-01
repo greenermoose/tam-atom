@@ -1,0 +1,30 @@
+W75 READER PAGE STYLE
+
+Date: 2027-01-01
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  Fred: "Improve the visual appeal and formatting of articles in the User
+  Guide. Use your front-end design skills and make it very pleasant to use
+  and beautiful to behold. Make sure all of the following works and is
+  intuitive from the layout and visual placement of all elements:
+  1) You can show or hide the left rail
+  2) You can click on the pages in the breadcrumb to find your way back
+  3) You can choose the lens (difficulty level) of the content shown (hiding
+  or showing different levels)
+  4) You can choose to display the main text in one or two columns on wide
+  screens so more information fits on one screen without having to scroll
+  Ask of you have questions about how to improve this design."
+
+DONE
+
+  - Optional reader style metrics: leading, heading-space, title-space
+    (with a rule under the title) and a column divider. Zero elsewhere.
+  - Guide theme styles for breadcrumb links, segmented buttons and the
+    sidebar.
+
+HANDOFF
+
+  tam 0.131.0 (W179) uses these. Fred's visual review remains.

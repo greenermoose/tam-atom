@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.6.42 (`dev`)
+- **Current version:** 0.6.43 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -31,6 +31,9 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 ## Decided
 
+- 2027-01-01, 0.6.43: Reader styles can set line leading, heading space, a
+  title rule and a column divider; the theme adds breadcrumb, segmented
+  control and sidebar styles for the graphical Guide.
 - 2027-01-01, 0.6.42: The reader supports optional two-column spreads and
   compact section labels for the graphical Guide.
 

@@ -3,9 +3,12 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2027-01-01, with W74
+Updated: 2027-01-01, with W75
 
 STATE
+
+  0.6.43 on dev (W75): optional reader page typography and Guide styles,
+  used by tam 0.131.0. Fred's visual review remains.
 
   0.6.42 on dev (W74): the reader offers two-column spreads and section
   labels for the graphical Guide.

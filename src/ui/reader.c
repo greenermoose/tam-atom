@@ -66,6 +66,8 @@ struct reader {
 	unsigned scale;
 	int columns;
 	int font, mono, heading[3]; /* the theme's sizes */
+	/* Optional page typography, zero unless the style asks for it. */
+	int leading, heading_space, title_space, divider;
 	off_t line, line_to; /* no newline in between; line is a line's start */
 	off_t spots_line;    /* rows known in a very long line */
 	off_t *spots;
@@ -209,6 +211,10 @@ static void read_theme(atom_widget *w, struct reader *p)
 	p->heading[0] = metric(w, "h1");
 	p->heading[1] = metric(w, "h2");
 	p->heading[2] = metric(w, "h3");
+	p->leading = metric(w, "leading");
+	p->heading_space = metric(w, "heading-space");
+	p->title_space = metric(w, "title-space");
+	p->divider = metric(w, "divider");
 }
 
 static struct atom_font *font_for(const atom_widget *w, const struct row *r,
@@ -380,7 +386,8 @@ static bool row_layout(atom_widget *w, off_t at, struct row *r)
 	if (base == NULL)
 		return false;
 	r->ascent = base->ascent;
-	int leading = r->kind == PLAIN || r->kind == TABLE ? 0 : zoomed(w, 3);
+	int leading = r->kind == PLAIN || r->kind == TABLE ? 0 :
+		zoomed(w, 3 + p->leading);
 	int text_h = base->line_h + leading;
 	r->ascent += leading / 2;
 	int below = 0;
@@ -395,7 +402,10 @@ static bool row_layout(atom_widget *w, off_t at, struct row *r)
 		return true;
 	}
 	if (r->kind == HEADING && r->first && at > 0)
-		r->above = zoomed(w, r->level <= 2 ? 10 : 4);
+		r->above = zoomed(w, r->level <= 2 ? 10 + p->heading_space : 4);
+	/* Air over a page title, which otherwise touches the top edge. */
+	if (r->kind == HEADING && r->level == 1 && at == 0)
+		r->above = zoomed(w, p->title_space);
 	if (r->kind == SECTION_LABEL) {
 		r->above = zoomed(w, 9);
 		r->x += zoomed(w, 8);
@@ -467,6 +477,9 @@ static bool row_layout(atom_widget *w, off_t at, struct row *r)
 	}
 	if (r->kind == CODE && b != NULL && r->next >= b->end)
 		below = zoomed(w, 6);
+	/* Room under a page title for its rule. */
+	if (r->kind == HEADING && r->level == 1 && b != NULL && r->next >= b->end)
+		below = zoomed(w, p->title_space);
 	r->height = r->above + text_h + below;
 	r->ascent += r->above;
 	return true;
@@ -1294,6 +1307,15 @@ static void draw_row(atom_widget *w, struct atom_surface *s,
 	if (r->kind == GAP)
 		return;
 	int text_top = top + r->above, text_h = r->height - r->above;
+	if (r->kind == HEADING && r->level == 1 && p->title_space) {
+		const struct tam_render_block *b = block_at(p, r->at);
+		if (b != NULL && r->next >= b->end) {
+			text_h -= zoomed(w, p->title_space);
+			atom_draw_fill(s, (struct atom_rect){ left,
+				text_top + text_h + zoomed(w, p->title_space) / 2,
+				width, thin }, atom__color(w, "rule"));
+		}
+	}
 	if (r->at == p->current) {
 		atom_draw_fill(s, (struct atom_rect){ left - atom__px(w, 6), text_top,
 			width + atom__px(w, 12), text_h }, c->current);
@@ -1391,6 +1413,13 @@ static void draw(atom_widget *w, struct atom_surface *s)
 		if (!atom_rect_empty(s->clip))
 			draw_row(w, s, r, line_start(p, r->at), &c);
 		atom_draw_clip(s, all);
+	}
+	if (p->flow == 2 && p->divider) {
+		int line = max_int(1, atom__px(w, p->divider));
+		int inset = atom__px(w, 20);
+		atom_draw_fill(s, (struct atom_rect){ p->view.x + (p->view.w - line) / 2,
+			p->view.y + inset, line, max_int(0, p->view.h - 2 * inset) },
+			atom__color(w, "rule"));
 	}
 	atom_draw_clip(s, old);
 	atom_draw_fill(s, p->track, atom__color(w, "track"));
