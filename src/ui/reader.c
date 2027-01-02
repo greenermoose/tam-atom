@@ -496,6 +496,18 @@ static bool row_layout(atom_widget *w, off_t at, struct row *r)
 	/* Room under a page title for its rule. */
 	if (r->kind == HEADING && r->level == 1 && b != NULL && r->next >= b->end)
 		below = zoomed(w, p->title_space);
+	if (b != NULL && b->align != TAM_RENDER_ALIGN_LEFT &&
+	    (r->kind == PROSE || r->kind == HEADING || r->kind == QUOTE)) {
+		struct walk aligned;
+		walk_begin(&aligned, w, r, r->text);
+		while (walk_next(&aligned, r->end, NULL, 0, 0, 0))
+			continue;
+		int row_w = (int)((aligned.pen.x + 63) / 64);
+		if (row_w < width)
+			r->x += b->align == TAM_RENDER_ALIGN_CENTER
+				? (width - row_w) / 2
+				: width - row_w;
+	}
 	r->height = r->above + text_h + below;
 	r->ascent += r->above;
 	return true;

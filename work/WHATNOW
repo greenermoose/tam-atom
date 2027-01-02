@@ -3,9 +3,13 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2027-01-02, with W76
+Updated: 2027-01-02, with W77
 
 STATE
+
+  0.6.45 on dev (W77): `atom_reader` horizontally centers and right-aligns
+  prose, heading, and quote rows according to `tam_render_block.align`
+  (requires libtam 0.66.0). Used by tam 0.132.2.
 
   0.6.44 on dev (W76): in two-column reader mode, a leading level-1
   heading and its rule span both columns, with the columns and vertical

@@ -1,0 +1,25 @@
+W77 READER BLOCK ALIGNMENT
+
+Date: 2027-01-02
+AI harness: agy 1.6.7
+AI model: gemini-hydrogen-high
+Continues: W76
+
+GUIDANCE
+
+  Fred: "Make it so the GUI render centers text correctly."
+
+DONE
+
+  - Updated row_layout() in src/ui/reader.c (0.6.45) to measure wrapped
+    prose, heading, and quote rows when block->align is
+    TAM_RENDER_ALIGN_CENTER or TAM_RENDER_ALIGN_RIGHT and shift r->x
+    within the column or span width. Drawing, selection, and pointer
+    hit-testing all follow r->x automatically.
+  - Added test_alignment() in tests/test_reader.c covering centered,
+    right-aligned, and left-aligned paragraphs and link hit-testing.
+
+HANDOFF
+
+  Build with libtam 0.66.0. tam 0.132.2 propagates alignment from the
+  Guide HTML renderer to atom_reader.

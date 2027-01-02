@@ -3,7 +3,7 @@
 tam-atom is the Tamlinux widget toolkit: C17, only the C library and
 libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
-- **Current version:** 0.6.44 (`dev`)
+- **Current version:** 0.6.45 (`dev`)
 - **Progress:** PH01 is complete (visual review and desktop idle check
   verified). PH02 is complete (0.2.4); the gallery and Signal Decoder
   desktop trial passed. PH03 is complete: the tam-keys Ta port reached
@@ -31,6 +31,8 @@ libtam underneath, EFL's look and modularity with the best of Qt and GTK.
 
 ## Decided
 
+- 2027-01-02, 0.6.45: `atom_reader` centers and right-aligns prose,
+  heading, and quote rows according to `tam_render_block.align`.
 - 2027-01-02, 0.6.44: In two-column reader mode, a leading level-1
   heading (and its rule) spans both columns, with both columns and the
   vertical divider starting below it.

@@ -607,6 +607,61 @@ static void test_spreads(void)
 	tam_render_buf_free(&buf);
 }
 
+static void test_alignment(void)
+{
+	const char html[] =
+		"<p align=\"center\"><a href=\"https://example.org/\">CenterLink</a></p>"
+		"<p align=\"right\"><a href=\"https://example.org/r\">RightLink</a></p>"
+		"<p><a href=\"https://example.org/l\">LeftLink</a></p>";
+	struct tam_render_buf buf = {0};
+	tam_render_html_reader(&buf, html, sizeof(html) - 1, 72);
+	CHECK(!buf.oom && buf.blocks.count == 3 && buf.links.count == 3);
+	struct doc doc = { .text = buf.data, .len = buf.len };
+	atom_widget *win = atom_win_offscreen(900, 400, 120);
+	CHECK(win);
+	struct atom_reader_model model = model_for(&doc);
+	atom_widget *reader = atom_reader_add(win, &model);
+	atom_expand(reader, 1, 1);
+	atom_reader_tables_set(reader, &buf.styles, &buf.links, &buf.blocks);
+	atom_win_render(win);
+	off_t rows[16];
+	size_t count = atom_reader_rows(reader, rows, 16, NULL);
+	CHECK(count >= 5);
+	struct atom_rect box = atom_geometry(reader);
+	/* Clicking near the left margin on the centered row misses CenterLink. */
+	doc.link = -99;
+	atom__test_pointer(win, box.x + 28, box.y + 8);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(doc.clicked == rows[0] && doc.link == -1);
+	/* Clicking the middle of the centered row hits CenterLink (link 0). */
+	doc.link = -99;
+	atom__test_pointer(win, box.x + box.w / 2, box.y + 8);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(doc.clicked == rows[0] && doc.link == 0);
+	/* Clicking near the right edge of the column hits RightLink (link 1). */
+	doc.link = -99;
+	atom__test_pointer(win, box.x + box.w - 85, box.y + 38);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(doc.clicked == rows[2] && doc.link == 1);
+	/* Clicking the middle of the right-aligned row misses RightLink. */
+	doc.link = -99;
+	atom__test_pointer(win, box.x + box.w / 2, box.y + 38);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(doc.clicked == rows[2] && doc.link == -1);
+	/* Clicking near the left edge of the third paragraph hits LeftLink (link 2). */
+	doc.link = -99;
+	atom__test_pointer(win, box.x + 80, box.y + 68);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(doc.clicked == rows[4] && doc.link == 2);
+	atom_del(win);
+	tam_render_buf_free(&buf);
+}
+
 int main(void)
 {
 	CHECK(atom_init() == 0);
@@ -621,6 +676,7 @@ int main(void)
 	test_plain();
 	test_long_line();
 	test_spreads();
+	test_alignment();
 	atom_shutdown();
 	CHECK_DONE("reader");
 }
