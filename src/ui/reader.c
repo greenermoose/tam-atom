@@ -29,6 +29,7 @@ struct row {
 	int level;
 	int x;               /* from the left edge of the view */
 	int column;          /* column of the spread */
+	bool span;           /* spans both columns in two-column mode */
 	int y;               /* once placed: from the top of the view */
 	int above, height;   /* height includes the space above the text */
 	int ascent;
@@ -268,11 +269,21 @@ static int flow_width(const atom_widget *w)
 /* Prose is centred and not too wide; plain text uses the whole view. */
 static void column_of(const atom_widget *w, bool prose, int *left, int *width)
 {
-	const struct reader *p = w->priv;
 	int margin = atom__px(w, prose ? 20 : 8);
 	int room = max_int(1, flow_width(w) - 2 * margin);
 	*width = prose ? min_int(room, zoomed(w, MEASURE)) : room;
 	*left = margin + (room - *width) / 2;
+}
+
+/* Spanning title width across both columns in two-column mode. */
+static void span_of(const atom_widget *w, int *left, int *width)
+{
+	const struct reader *p = w->priv;
+	int col_left, col_width;
+	column_of(w, true, &col_left, &col_width);
+	int right = (p->view.w - flow_width(w)) + col_left + col_width;
+	*left = col_left;
+	*width = max_int(1, right - col_left);
 }
 
 /* Characters one by one, with the font and place of each. */
@@ -377,10 +388,15 @@ static bool row_layout(atom_widget *w, off_t at, struct row *r)
 		r->first = b != NULL && b->start == at;
 		if (r->kind == HEADING && r->level == 0)
 			r->kind = SECTION_LABEL;
+		r->span = p->flow == 2 && b != NULL && b->start == 0 &&
+			r->kind == HEADING && r->level == 1;
 	}
 
 	int left, width;
-	column_of(w, p->blocks != NULL, &left, &width);
+	if (r->span)
+		span_of(w, &left, &width);
+	else
+		column_of(w, p->blocks != NULL, &left, &width);
 	r->x = left;
 	struct atom_font *base = font_for(w, r, TAM_RENDER_STYLE_NONE);
 	if (base == NULL)
@@ -596,16 +612,17 @@ static off_t align(atom_widget *w, off_t byte)
 
 /* A spread starts on a row boundary. Keep a heading or label with the
  * first content row when there is room to move them together. */
-static off_t column_end(atom_widget *w, off_t at)
+static off_t column_end_at(atom_widget *w, off_t at, int y_start)
 {
 	struct reader *p = w->priv;
-	int y = 0;
+	int y = y_start;
 	struct row r;
 	while (row_layout(w, at, &r)) {
-		if (y && y + r.height > p->view.h)
+		if (y > y_start && y + r.height > p->view.h)
 			break;
-		if (y && r.first && (r.kind == HEADING || r.kind == SECTION_LABEL)) {
+		if (y > y_start && r.first && (r.kind == HEADING || r.kind == SECTION_LABEL)) {
 			const struct tam_render_block *block = block_at(p, at);
+			int avail = p->view.h - y_start;
 			int group = r.height;
 			struct row next;
 			int first_content = 0;
@@ -617,12 +634,12 @@ static off_t column_end(atom_widget *w, off_t at)
 					if (next.kind == TABLE)
 						table_rows = 3;
 				}
-				if (group > p->view.h || (first_content && (next.kind != TABLE || table_rows-- <= 0)))
+				if (group > avail || (first_content && (next.kind != TABLE || table_rows-- <= 0)))
 					break;
 			}
-			if (group > p->view.h && first_content)
+			if (group > avail && first_content)
 				group = first_content;
-			if (group <= p->view.h && y + group > p->view.h)
+			if (group <= avail && y + group > p->view.h)
 				break;
 		}
 		y += r.height;
@@ -631,6 +648,20 @@ static off_t column_end(atom_widget *w, off_t at)
 			break;
 	}
 	return at;
+}
+
+static off_t spread_end(atom_widget *w, off_t at)
+{
+	struct reader *p = w->priv;
+	int y = 0;
+	struct row r;
+	while (y < p->view.h && row_layout(w, at, &r) && r.span) {
+		y += r.height;
+		at = r.next;
+	}
+	if (y >= p->view.h || at >= text_size(p))
+		return at;
+	return column_end_at(w, column_end_at(w, at, y), y);
 }
 
 /* Remember boundaries as they are visited so reversing a page turn restores
@@ -654,7 +685,7 @@ static void locate_spread(atom_widget *w)
 	if (!p->nspreads && !spread_push(p, 0)) return;
 	while (p->spreads[p->nspreads - 1] <= p->top) {
 		off_t start = p->spreads[p->nspreads - 1];
-		off_t next = column_end(w, column_end(w, start));
+		off_t next = spread_end(w, start);
 		if (next <= start || next >= text_size(p) || !spread_push(p, next))
 			break;
 	}
@@ -668,6 +699,20 @@ static void locate_spread(atom_widget *w)
 	p->top = p->spreads[lo];
 }
 
+static bool push_row(struct reader *p, struct row r)
+{
+	if (p->nrows == p->cap) {
+		size_t cap = p->cap != 0 ? p->cap * 2 : 64;
+		struct row *rows = realloc(p->rows, cap * sizeof(*rows));
+		if (rows == NULL)
+			return false;
+		p->rows = rows;
+		p->cap = cap;
+	}
+	p->rows[p->nrows++] = r;
+	return true;
+}
+
 /* Lay out the screen. Returns the height of the text on it. */
 static int place(atom_widget *w)
 {
@@ -676,29 +721,37 @@ static int place(atom_widget *w)
 	p->nrows = 0;
 	off_t at = p->top;
 	int column = 0;
-	off_t limit = p->flow == 2 ? column_end(w, at) : text_size(p);
+	int col_top = 0;
+	off_t limit = text_size(p);
+	if (p->flow == 2) {
+		struct row r;
+		while (y < p->view.h && p->nrows < ROWS_MAX &&
+		       row_layout(w, at, &r) && r.span) {
+			r.y = y;
+			r.column = 0;
+			if (!push_row(p, r))
+				break;
+			y += r.height;
+			at = r.next;
+		}
+		col_top = y;
+		limit = column_end_at(w, at, col_top);
+	}
 	while (y < p->view.h && p->nrows < ROWS_MAX) {
 		struct row r;
 		if (!row_layout(w, at, &r))
 			break;
-		if (p->nrows == p->cap) {
-			size_t cap = p->cap != 0 ? p->cap * 2 : 64;
-			struct row *rows = realloc(p->rows, cap * sizeof(*rows));
-			if (rows == NULL)
-				break;
-			p->rows = rows;
-			p->cap = cap;
-		}
 		r.y = y;
 		r.column = column;
-		p->rows[p->nrows++] = r;
+		if (!push_row(p, r))
+			break;
 		y += r.height;
 		at = r.next;
 		if (at >= limit) {
 			if (p->flow != 2 || column || at >= text_size(p)) break;
 			column = 1;
-			y = 0;
-			limit = column_end(w, at);
+			y = col_top;
+			limit = column_end_at(w, at, col_top);
 		}
 	}
 	p->stale = false;
@@ -865,6 +918,11 @@ static const struct row *row_at(atom_widget *w, int x, int y)
 	int column = p->flow == 2 && x >= p->view.x + p->view.w / 2;
 	const struct row *last = NULL;
 	for (size_t i = 0; i < p->nrows; i++) {
+		if (p->rows[i].span) {
+			if (y < p->rows[i].y + p->rows[i].height)
+				return &p->rows[i];
+			continue;
+		}
 		if (p->rows[i].column != column) continue;
 		last = &p->rows[i];
 		if (y < last->y + last->height) break;
@@ -880,7 +938,8 @@ static off_t byte_at(atom_widget *w, int x, int y, ssize_t *link)
 	*link = -1;
 	if (r == NULL)
 		return 0;
-	int64_t want = (int64_t)(x - p->view.x - r->column * (p->view.w - flow_width(w)) - r->x) * 64;
+	int col_x = r->span ? 0 : r->column * (p->view.w - flow_width(w));
+	int64_t want = (int64_t)(x - p->view.x - col_x - r->x) * 64;
 	if (r->kind == PLAIN && !p->wrap)
 		want += (int64_t)p->column * 64;
 	struct walk k;
@@ -1276,8 +1335,11 @@ static void draw_row(atom_widget *w, struct atom_surface *s,
 {
 	struct reader *p = w->priv;
 	int left, width;
-	column_of(w, p->blocks != NULL, &left, &width);
-	int origin = p->view.x + r->column * (p->view.w - flow_width(w));
+	if (r->span)
+		span_of(w, &left, &width);
+	else
+		column_of(w, p->blocks != NULL, &left, &width);
+	int origin = p->view.x + (r->span ? 0 : r->column * (p->view.w - flow_width(w)));
 	int x = origin + r->x, top = p->view.y + r->y;
 	left += origin;
 	if (r->kind == SECTION_LABEL) {
@@ -1403,23 +1465,30 @@ static void draw(atom_widget *w, struct atom_surface *s)
 		.current_link = atom__color(w, "current-link"), .accent = atom__color(w, "accent"),
 	};
 	struct atom_rect old = atom_draw_clip(s, atom_rect_intersect(s->clip, p->view));
+	int inset = atom__px(w, 20);
+	int divider_top = inset;
 	for (size_t i = 0; i < p->nrows; i++) {
 		const struct row *r = &p->rows[i];
+		int col_x = r->span ? p->view.x :
+			p->view.x + r->column * (p->view.w - flow_width(w));
+		int col_w = r->span ? p->view.w : flow_width(w);
+		if (r->span && r->y + r->height > divider_top)
+			divider_top = r->y + r->height;
 		/* Some letters are taller than their row. Cut them there, or what
 		 * shows would depend on which rows were drawn. */
 		struct atom_rect all = atom_draw_clip(s, atom_rect_intersect(s->clip,
-			(struct atom_rect){ p->view.x + r->column * (p->view.w - flow_width(w)),
-				p->view.y + r->y, flow_width(w), r->height }));
+			(struct atom_rect){ col_x, p->view.y + r->y, col_w, r->height }));
 		if (!atom_rect_empty(s->clip))
 			draw_row(w, s, r, line_start(p, r->at), &c);
 		atom_draw_clip(s, all);
 	}
 	if (p->flow == 2 && p->divider) {
 		int line = max_int(1, atom__px(w, p->divider));
-		int inset = atom__px(w, 20);
-		atom_draw_fill(s, (struct atom_rect){ p->view.x + (p->view.w - line) / 2,
-			p->view.y + inset, line, max_int(0, p->view.h - 2 * inset) },
-			atom__color(w, "rule"));
+		int y0 = p->view.y + divider_top;
+		int y1 = p->view.y + p->view.h - inset;
+		if (y1 > y0)
+			atom_draw_fill(s, (struct atom_rect){ p->view.x + (p->view.w - line) / 2,
+				y0, line, y1 - y0 }, atom__color(w, "rule"));
 	}
 	atom_draw_clip(s, old);
 	atom_draw_fill(s, p->track, atom__color(w, "track"));

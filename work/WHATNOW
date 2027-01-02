@@ -3,9 +3,14 @@ WHATNOW
 What tam-atom is doing now and what comes next. Read this first.
 Revise it at the end of every session (work/README-work).
 
-Updated: 2027-01-01, with W75
+Updated: 2027-01-02, with W76
 
 STATE
+
+  0.6.44 on dev (W76): in two-column reader mode, a leading level-1
+  heading and its rule span both columns, with the columns and vertical
+  divider starting below it. Used by tam 0.132.1. Fred's visual review
+  remains.
 
   0.6.43 on dev (W75): optional reader page typography and Guide styles,
   used by tam 0.131.0. Fred's visual review remains.

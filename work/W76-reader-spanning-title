@@ -1,0 +1,26 @@
+W76 READER SPANNING TITLE
+
+Date: 2027-01-02
+AI harness: agy 1.6.7
+AI model: gemini-hydrogen-high
+
+GUIDANCE
+
+  Fred: "5) Have the two page title rows, i.e. the breadcrumb row above
+  the page title, extend across both columns in two-column mode."
+
+  Clarified: "4 no extra horizontal rule. Yes."
+
+DONE
+
+  - In two-column reader mode (`atom_reader_flow_set(..., 2)`), a leading
+    level-1 heading block (`start == 0`, `HEADING`, `level == 1`) now
+    spans across both columns, including its underline rule.
+  - Both columns and the vertical center divider begin below the
+    spanning page title on the first spread.
+  - Added a spanning-title two-column test in tests/test_reader.c.
+
+HANDOFF
+
+  tam 0.132.1 uses this in two-column Guide spreads. Fred's visual review
+  remains.

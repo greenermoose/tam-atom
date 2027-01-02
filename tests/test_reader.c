@@ -572,6 +572,39 @@ static void test_spreads(void)
 	atom_reader_rows(reader, NULL, 0, &end);
 	CHECK(end);
 	atom_del(win);
+
+	/* Leading H1 spans both columns in two-column mode, with body below. */
+	char spanned[4096] = "# A wide guide title extending across both columns on the spread\n\n";
+	for (int i = 0; i < 60; i++)
+		strcat(spanned, "Column body row for the two-column spread test.\n\n");
+	struct tam_render_buf buf;
+	CHECK(render(&buf, spanned, strlen(spanned), 72));
+	struct doc sdoc = { .text = buf.data, .len = buf.len };
+	win = atom_win_offscreen(1600, 320, 120);
+	CHECK(win);
+	model = model_for(&sdoc);
+	reader = atom_reader_add(win, &model);
+	atom_expand(reader, 1, 1);
+	atom_reader_tables_set(reader, &buf.styles, &buf.links, &buf.blocks);
+	atom_reader_flow_set(reader, 2);
+	atom_win_render(win);
+	count = atom_reader_rows(reader, rows, 256, NULL);
+	CHECK(count > 10 && rows[0] == 0);
+	/* Clicking the right half of the top title row stays inside block 0. */
+	box = atom_geometry(reader);
+	sdoc.clicked = -1;
+	atom__test_pointer(win, box.x + box.w * 3 / 4, box.y + 8);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(sdoc.clicked == 0);
+	/* Clicking below the title on the right hits column 1, after column 0. */
+	sdoc.clicked = -1;
+	atom__test_pointer(win, box.x + box.w * 3 / 4, box.y + 80);
+	atom__test_button(win, true);
+	atom__test_button(win, false);
+	CHECK(sdoc.clicked > rows[1]);
+	atom_del(win);
+	tam_render_buf_free(&buf);
 }
 
 int main(void)
